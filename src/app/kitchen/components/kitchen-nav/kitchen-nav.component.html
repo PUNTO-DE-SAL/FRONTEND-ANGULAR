@@ -36,7 +36,7 @@
       <span class="pds-search-icon fa-solid fa-magnifying-glass"></span>
       <app-search-table-input
         class="contents"
-        (value)="tableNumberValue($event)"
+        [(value)]="tableNumber"
       />
     </div>
 
@@ -49,7 +49,7 @@
     <div class="flex items-center gap-2 shrink-0">
       <button
         class="pds-btn-secondary btn-sm gap-1.5"
-        (click)="onOpenMenuDiario()"
+        (click)="openModal.set('menu')"
         title="Gestionar porciones del menú de hoy"
       >
         <span class="fa-solid fa-utensils text-sm text-brand"></span>
@@ -58,7 +58,7 @@
 
       <button
         class="pds-btn-secondary btn-sm gap-1.5"
-        (click)="onSelectedButton()"
+        (click)="openModal.set('products')"
       >
         <span class="fa-solid fa-box-open text-sm"></span>
         <span class="hidden sm:inline">Productos</span>
@@ -66,7 +66,7 @@
 
       <button
         class="pds-btn-secondary btn-sm gap-1.5"
-        (click)="onRefresh()"
+        (click)="refresh.emit()"
         [disabled]="isLoading()"
       >
         <span
@@ -80,32 +80,27 @@
 </header>
 
 <!-- Modal: Productos -->
-@if (modalStatus()) {
+@if (openModal() === 'products') {
   <div class="pds-modal-overlay z-60">
     <div
       class="pds-modal max-w-5xl h-[calc(100vh-8rem)] min-h-[600px] p-2 sm:p-4"
     >
       <div class="w-full h-full">
-        <app-change-status-product
-          [productTypes]="productTypes()"
-          [refreshTrigger]="refreshTrigger()"
-          (updateProductStaus)="onProductStatusUpdated($event)"
-          (closeModal)="onCloseModal()"
-        />
+        <app-change-status-product (closeModal)="openModal.set(null)" />
       </div>
     </div>
   </div>
 }
 
 <!-- Modal: Menú del Día -->
-@if (showMenuDiario()) {
-  <div class="pds-modal-overlay z-60" (click)="onCloseMenuDiario()">
+@if (openModal() === 'menu') {
+  <div class="pds-modal-overlay z-60" (click)="openModal.set(null)">
     <div
       class="pds-modal max-w-2xl h-[calc(100vh-8rem)] min-h-[500px] p-2 sm:p-4"
       (click)="$event.stopPropagation()"
     >
       <div class="w-full h-full">
-        <app-menu-diario-modal (closeModal)="onCloseMenuDiario()" />
+        <app-menu-diario-modal (closeModal)="openModal.set(null)" />
       </div>
     </div>
   </div>

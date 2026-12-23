@@ -1,4 +1,4 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { NotificationsComponent } from '@shared/components/notifications/notifications.component';
 import { SessionWarningComponent } from '@shared/components/session-warning/session-warning.component';
@@ -8,7 +8,6 @@ import { environment } from '@environments/environment';
 @Component({
   selector: 'app-dashboard-page',
   imports: [RouterOutlet, SidebarComponent, NotificationsComponent, SessionWarningComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './dashboard-page.component.html',
 })
 export default class DashboardPageComponent {

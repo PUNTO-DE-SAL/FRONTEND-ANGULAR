@@ -1,9 +1,8 @@
-import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { Client } from '../../interfaces/client.interface';
 
 @Component({
   selector: 'app-client-list',
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: 'client-list.component.html',
 })
 export class ClientListComponent {

@@ -1,6 +1,6 @@
-import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
-import { catchError, forkJoin, map, Observable, of } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { inject, Service } from '@angular/core';
+import { catchError, forkJoin, map, Observable, of, throwError } from 'rxjs';
 
 import { environment } from '@environments/environment';
 import { ContentOrder, OrderStatus, RESTOrder } from '@src/app/orders/interfaces/order.interface';
@@ -19,7 +19,13 @@ export interface DashboardStats {
   completedToday:    number;
 }
 
-@Injectable({ providedIn: 'root' })
+/** Un rol sin permiso ve esa sección vacía; cualquier otro fallo se muestra en vez de parecer un cero. */
+function emptyIfForbidden<T>(empty: T) {
+  return (error: unknown): Observable<T> =>
+    error instanceof HttpErrorResponse && error.status === 403 ? of(empty) : throwError(() => error);
+}
+
+@Service()
 export class DashboardService {
   private http = inject(HttpClient);
   private api  = environment.API_URL;
@@ -90,7 +96,7 @@ export class DashboardService {
       )
       .pipe(
         map(r => r.content ?? []),
-        catchError(() => of([]))
+        catchError(emptyIfForbidden([]))
       );
   }
 
@@ -102,7 +108,7 @@ export class DashboardService {
       })
       .pipe(
         map(r => r.content ?? []),
-        catchError(() => of([]))
+        catchError(emptyIfForbidden([]))
       );
   }
 
@@ -110,7 +116,7 @@ export class DashboardService {
   private fetchTables(): Observable<RESTTable> {
     return this.http
       .get<RESTTable>(`${this.api}/tables`, { params: { page: 1, limit: 50 } })
-      .pipe(catchError(() => of({ content: [], totalPages: 0, totalElements: 0, size: 0, page: 1, empty: true })));
+      .pipe(catchError(emptyIfForbidden({ content: [], totalPages: 0, totalElements: 0, size: 0, page: 1, empty: true })));
   }
 
   /** Pagos cobrados más recientes, para calcular ingresos del día */
@@ -121,7 +127,7 @@ export class DashboardService {
       })
       .pipe(
         map(r => r.content ?? []),
-        catchError(() => of([]))
+        catchError(emptyIfForbidden([]))
       );
   }
 }

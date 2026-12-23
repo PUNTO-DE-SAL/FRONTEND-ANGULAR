@@ -1,71 +1,50 @@
-import {
-  Component,
-  effect,
-  inject,
-  input,
-  output,
-  signal,
-  ChangeDetectionStrategy
-} from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { Component, inject, input, output, signal } from '@angular/core';
+import { form, FormField, FormRoot, min, required } from '@angular/forms/signals';
+import { firstValueFrom } from 'rxjs';
+
+import { Shift } from '@shifts/interfaces/shift.interface';
 import { ShiftService } from '@shifts/services/shift.service';
-import { CloseShiftRequest, Shift } from '@shifts/interfaces/shift.interface';
+import { FieldErrorComponent } from '@shared/components/field-error/field-error.component';
+import { serverError } from '@shared/utils/http-error.utils';
+
+interface CloseShiftForm {
+  finalAmount: number | null;
+  notes: string;
+}
 
 @Component({
   selector: 'app-close-shift-modal',
-  standalone: true,
-  imports: [FormsModule, DatePipe, DecimalPipe],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [FormField, FormRoot, DatePipe, DecimalPipe, FieldErrorComponent],
   templateUrl: './close-shift-modal.component.html',
 })
 export class CloseShiftModalComponent {
-  private shiftService = inject(ShiftService);
+  private readonly shiftService = inject(ShiftService);
 
-  show = input<boolean>(false);
-  shift = input<Shift | null>(null);
+  readonly shift = input.required<Shift>();
 
-  confirmed = output<void>();
-  cancelled = output<void>();
+  readonly confirmed = output<void>();
+  readonly cancelled = output<void>();
 
-  form = signal<CloseShiftRequest>({ finalAmount: 0 });
-  saving = signal(false);
-  error = signal<string | null>(null);
+  protected readonly shiftForm = form(
+    signal<CloseShiftForm>({ finalAmount: 0, notes: '' }),
+    (path) => {
+      required(path.finalAmount, { message: 'Ingresa el monto contado.' });
+      min(path.finalAmount, 0, { message: 'El monto no puede ser negativo.' });
+    },
+    { submission: { action: () => this.closeShift() } },
+  );
 
-  constructor() {
-    effect(() => {
-      if (this.show()) {
-        this.form.set({ finalAmount: 0, notes: '' });
-        this.error.set(null);
-      }
-    });
-  }
-
-  setAmount(v: string) {
-    this.form.update((f) => ({ ...f, finalAmount: +v }));
-  }
-  setNotes(v: string) {
-    this.form.update((f) => ({ ...f, notes: v }));
-  }
-
-  confirm() {
-    const s = this.shift();
-    if (!s) return;
-    if (this.form().finalAmount < 0) {
-      this.error.set('Ingresa un monto válido.');
-      return;
+  private async closeShift() {
+    const { finalAmount, notes } = this.shiftForm().value();
+    try {
+      await firstValueFrom(
+        this.shiftService.closeShift(this.shift().id, { finalAmount: finalAmount ?? 0, notes }),
+      );
+      this.confirmed.emit();
+      return null;
+    } catch (error) {
+      return serverError(error, 'Error al cerrar el turno');
     }
-    this.saving.set(true);
-    this.error.set(null);
-    this.shiftService.closeShift(s.id, this.form()).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.confirmed.emit();
-      },
-      error: (err) => {
-        this.error.set(err?.error?.message ?? 'Error al cerrar el turno');
-        this.saving.set(false);
-      },
-    });
   }
 }

@@ -1,72 +1,65 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, inject, linkedSignal, signal } from '@angular/core';
+import { form, FormField, FormRoot, minLength, pattern, required } from '@angular/forms/signals';
 import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+
 import { AuthService } from '@auth/services/auth.service';
 import { InactivityService } from '@shared/services/inactivity.service';
-import { environment } from '@src/environments/environment';
+import { environment } from '@environments/environment';
+
+const PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,20}$/;
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [FormField, FormRoot],
   templateUrl: './login-page.component.html',
 })
 export class LoginPageComponent {
-  fb = inject(FormBuilder);
-  hasError = signal(false);
-  isPosting = signal(false);
-  showPassword = signal(false);
-  cleanInput = signal(false);
+  private readonly auth = inject(AuthService);
+  private readonly inactivity = inject(InactivityService);
+  private readonly router = inject(Router);
 
-  envs = environment;
+  protected readonly companyName = environment.companyName;
+  protected readonly showPassword = signal(false);
 
-  private authService   = inject(AuthService);
-  private inactivity    = inject(InactivityService);
-  router = inject(Router);
+  private readonly credentials = signal({ username: '', password: '' });
 
-  loginForm = this.fb.group({
-    username: ['', [Validators.required, Validators.minLength(4)]],
-    password: [
-      '',
-      [
-        Validators.required,
-        Validators.minLength(8),
-        Validators.maxLength(20),
-        Validators.pattern(/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{8,20}$/),
-      ],
-    ],
+  /** El aviso desaparece en cuanto el usuario corrige los datos. */
+  protected readonly hasError = linkedSignal({
+    source: this.credentials,
+    computation: () => false,
   });
 
-  togglePasswordVisibility() {
-    this.showPassword.set(!this.showPassword());
+  protected readonly loginForm = form(
+    this.credentials,
+    (path) => {
+      required(path.username);
+      minLength(path.username, 4);
+      required(path.password);
+      pattern(path.password, PASSWORD_PATTERN);
+    },
+    {
+      submission: {
+        action: () => this.login(),
+        onInvalid: () => this.hasError.set(true),
+      },
+    },
+  );
+
+  protected togglePasswordVisibility() {
+    this.showPassword.update((visible) => !visible);
   }
 
-  onSubmit() {
-    if (this.loginForm.invalid) {
-      this.hasError.set(true);
-      setTimeout(() => {
-        this.hasError.set(false);
-      }, 2000);
+  private async login() {
+    const { username, password } = this.credentials();
+
+    if (await firstValueFrom(this.auth.login(username, password))) {
+      this.inactivity.start();
+      this.router.navigateByUrl('/dashboard');
       return;
     }
 
-    const { username = '', password = '' } = this.loginForm.value;
-
-    this.authService
-      .login(username!, password!)
-      .subscribe((isAuthenticated) => {
-        if (isAuthenticated) {
-          this.inactivity.start();
-          this.router.navigateByUrl('/dashboard');
-          return;
-        }
-
-        this.hasError.set(true);
-        this.loginForm.patchValue({ password: '' });
-        setTimeout(() => {
-          this.hasError.set(false);
-        }, 2000);
-        return;
-      });
+    this.credentials.update((current) => ({ ...current, password: '' }));
+    this.hasError.set(true);
   }
 }

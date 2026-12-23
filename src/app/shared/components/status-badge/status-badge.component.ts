@@ -1,4 +1,4 @@
-import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { OrderStatus } from '@src/app/orders/interfaces/order.interface';
 import {
   ORDER_STATUS_BADGE_CLASS,
@@ -7,7 +7,6 @@ import {
 
 @Component({
   selector: 'app-status-badge',
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <span class="badge text-xs font-bold {{ badgeClass() }}">
       {{ label() }}

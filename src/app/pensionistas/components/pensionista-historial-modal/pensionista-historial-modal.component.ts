@@ -1,31 +1,29 @@
-import { Component, computed, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { of } from 'rxjs';
+import { Component, computed, inject, input, output } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+
+import { Pensionista, PensionistaConsumo } from '@pensionistas/interfaces/pensionista.interface';
 import { PensionistaService } from '@pensionistas/services/pensionista.service';
-import { Pensionista } from '@pensionistas/interfaces/pensionista.interface';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { valueOr } from '@shared/utils/resource.utils';
 
 @Component({
   selector: 'app-pensionista-historial-modal',
-  standalone: true,
-  imports: [DatePipe, DecimalPipe],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [DatePipe, DecimalPipe, LoadErrorComponent],
   templateUrl: './pensionista-historial-modal.component.html',
 })
 export class PensionistaHistorialModalComponent {
-  private service = inject(PensionistaService);
+  private readonly service = inject(PensionistaService);
 
-  show       = input<boolean>(false);
-  pensionista = input<Pensionista | null>(null);
+  readonly pensionista = input.required<Pensionista>();
+  readonly closed = output<void>();
 
-  closed = output<void>();
-
-  consumosResource = rxResource({
-    params: () => this.pensionista()?.id,
-    stream: ({ params }) => params != null
-      ? this.service.findConsumos(params)
-      : of([]),
+  protected readonly consumosResource = rxResource({
+    params: () => this.pensionista().id,
+    stream: ({ params }) => this.service.findConsumos(params),
   });
 
-  consumos = computed(() => this.consumosResource.value() ?? []);
+  protected readonly consumos = computed(() =>
+    valueOr<PensionistaConsumo[]>(this.consumosResource, []),
+  );
 }

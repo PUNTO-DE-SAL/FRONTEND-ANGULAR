@@ -1,179 +1,106 @@
-@if (show()) {
-  <div
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-    (click)="cancelled.emit()"
-  >
+<div
+  class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+  (click)="cancelled.emit()"
+>
+  <form
+    class="bg-surface rounded-2xl border border-border w-full max-w-md flex flex-col"
+    (click)="$event.stopPropagation()" [formRoot]="planForm">
     <div
-      class="bg-surface rounded-2xl border border-border w-full max-w-md flex flex-col"
-      (click)="$event.stopPropagation()"
+      class="flex items-center justify-between px-5 py-4 border-b border-border"
     >
-      <div
-        class="flex items-center justify-between px-5 py-4 border-b border-border"
+      <h2 class="font-display font-semibold text-text-primary">
+        {{ editTarget() ? "Editar Pensionista" : "Nuevo Pensionista" }}
+      </h2>
+      <button
+        type="button"
+        class="btn btn-sm btn-ghost text-text-muted"
+        (click)="cancelled.emit()"
       >
-        <h2 class="font-display font-semibold text-text-primary">
-          {{ editTarget() ? "Editar Pensionista" : "Nuevo Pensionista" }}
-        </h2>
-        <button
-          class="btn btn-sm btn-ghost text-text-muted"
-          (click)="cancelled.emit()"
-        >
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="px-5 py-4 space-y-4">
+      <!-- Selección de cliente -->
+      <div>
+        <span class="block text-sm font-ui text-text-secondary mb-1">Cliente *</span>
+        <app-customer-search [formField]="planForm.customer" />
+        <app-field-error [state]="planForm.customer()" />
       </div>
 
-      <div class="px-5 py-4 space-y-4">
-        <!-- Selección de cliente -->
-        <div class="relative">
-          <label class="block text-sm font-ui text-text-secondary mb-1"
-            >Cliente *</label
-          >
-
-          @if (selectedCustomer()) {
-            <div
-              class="flex items-center gap-2 px-3 py-2 rounded-lg bg-brand/10 border border-brand/30"
-            >
-              <i class="fa-solid fa-user text-brand text-sm shrink-0"></i>
-              <div class="flex-1 min-w-0">
-                <span class="font-ui text-sm text-text-primary">{{
-                  selectedCustomer()!.name
-                }}</span>
-              </div>
-              <button
-                class="text-text-muted hover:text-text-primary transition-colors shrink-0"
-                (click)="clearCustomer()"
-              >
-                <i class="fa-solid fa-xmark text-sm"></i>
-              </button>
-            </div>
-          } @else {
-            <input
-              type="text"
-              class="input input-md w-full bg-background-secondary border-border text-text-primary focus:border-brand transition-colors"
-              placeholder="Buscar o crear cliente..."
-              [value]="customerQuery()"
-              (input)="onQueryChange($any($event.target).value)"
-              autocomplete="off"
-            />
-
-            @if (customerDropdownOpen() && customerQuery().length >= 2) {
-              <div
-                class="absolute z-20 w-full mt-1 bg-surface border border-border rounded-xl shadow-xl max-h-48 overflow-y-auto custom-dropdown-scrollbar"
-              >
-                @for (c of customerResults(); track c.id) {
-                  <button
-                    class="w-full px-3 py-2.5 text-left flex items-center gap-2 hover:bg-background-secondary transition-colors"
-                    (click)="selectCustomer(c)"
-                  >
-                    <i
-                      class="fa-solid fa-user text-text-muted text-sm shrink-0"
-                    ></i>
-                    <span class="font-ui text-sm text-text-primary">{{
-                      c.name
-                    }}</span>
-                    @if (c.phone) {
-                      <span class="font-mono text-sm text-text-muted ml-auto">{{
-                        c.phone
-                      }}</span>
-                    }
-                  </button>
-                }
-                <button
-                  class="w-full px-3 py-2.5 text-left flex items-center gap-2 hover:bg-background-secondary transition-colors border-t border-border text-brand"
-                  (click)="createAndSelect(customerQuery())"
-                >
-                  <i class="fa-solid fa-plus text-sm shrink-0"></i>
-                  <span class="font-ui text-sm"
-                    >Crear "{{ customerQuery() }}"</span
-                  >
-                </button>
-              </div>
-            }
-          }
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div class="form-control">
-            <label class="label"
-              ><span class="label-text text-text-secondary"
-                >Créditos (días)</span
-              ></label
-            >
-            <input
-              type="number"
-              min="1"
-              class="input input-md w-full bg-background-secondary border-border text-text-primary"
-              [value]="form().planCredits"
-              (input)="patchForm({ planCredits: +$any($event.target).value })"
-            />
-          </div>
-          <div class="form-control">
-            <label class="label"
-              ><span class="label-text text-text-secondary"
-                >Precio / almuerzo (S/)</span
-              ></label
-            >
-            <input
-              type="number"
-              min="0"
-              step="0.5"
-              class="input input-md w-full bg-background-secondary border-border text-text-primary"
-              [value]="form().planPricePerMeal"
-              (input)="
-                patchForm({ planPricePerMeal: +$any($event.target).value })
-              "
-            />
-          </div>
-        </div>
-
-        <div
-          class="flex items-center justify-between px-3 py-2 rounded-lg bg-brand/10 border border-brand/20"
-        >
-          <span class="text-sm font-ui text-text-secondary"
-            >Total del plan</span
-          >
-          <span class="font-mono font-semibold text-brand"
-            >S/ {{ planTotal() | number: "1.2-2" }}</span
-          >
-        </div>
-
+      <div class="grid grid-cols-2 gap-3">
         <div class="form-control">
           <label class="label"
-            ><span class="label-text text-text-secondary">Notas</span></label
+            ><span class="label-text text-text-secondary"
+              >Créditos (días)</span
+            ></label
           >
-          <textarea
-            class="textarea textarea-sm w-full bg-background-secondary border-border text-text-primary resize-none"
-            rows="2"
-            [value]="form().notes ?? ''"
-            (input)="patchForm({ notes: $any($event.target).value })"
-          ></textarea>
+          <input
+            type="number"
+            class="input input-md w-full bg-background-secondary border-border text-text-primary"
+            [formField]="planForm.planCredits"
+          />
+          <app-field-error [state]="planForm.planCredits()" />
         </div>
-
-        @if (saveError()) {
-          <div class="pds-alert-error">
-            <i class="fa-solid fa-triangle-exclamation shrink-0"></i>
-            {{ saveError() }}
-          </div>
-        }
+        <div class="form-control">
+          <label class="label"
+            ><span class="label-text text-text-secondary"
+              >Precio / almuerzo (S/)</span
+            ></label
+          >
+          <input
+            type="number"
+            step="0.5"
+            class="input input-md w-full bg-background-secondary border-border text-text-primary"
+            [formField]="planForm.planPricePerMeal"
+          />
+          <app-field-error [state]="planForm.planPricePerMeal()" />
+        </div>
       </div>
 
-      <div class="flex justify-end gap-2 px-5 py-4 border-t border-border">
-        <button
-          class="btn btn-sm btn-ghost text-text-secondary"
-          (click)="cancelled.emit()"
+      <div
+        class="flex items-center justify-between px-3 py-2 rounded-lg bg-brand/10 border border-brand/20"
+      >
+        <span class="text-sm font-ui text-text-secondary"
+          >Total del plan</span
         >
-          Cancelar
-        </button>
-        <button
-          class="btn btn-sm bg-brand text-white border-none hover:bg-brand/80"
-          [disabled]="!selectedCustomer() || saving()"
-          (click)="save()"
+        <span class="font-mono font-semibold text-brand"
+          >S/ {{ planTotal() | number: "1.2-2" }}</span
         >
-          @if (saving()) {
-            <span class="loading loading-spinner loading-sm"></span>
-          }
-          Guardar
-        </button>
       </div>
+
+      <div class="form-control">
+        <label class="label"
+          ><span class="label-text text-text-secondary">Notas</span></label
+        >
+        <textarea
+          class="textarea textarea-sm w-full bg-background-secondary border-border text-text-primary resize-none"
+          rows="2"
+          [formField]="planForm.notes"
+        ></textarea>
+      </div>
+
+      <app-field-error [state]="planForm()" />
     </div>
-  </div>
-}
+
+    <div class="flex justify-end gap-2 px-5 py-4 border-t border-border">
+      <button
+        type="button"
+        class="btn btn-sm btn-ghost text-text-secondary"
+        (click)="cancelled.emit()"
+      >
+        Cancelar
+      </button>
+      <button
+        type="submit"
+        class="btn btn-sm bg-brand text-white border-none hover:bg-brand/80"
+        [disabled]="planForm().submitting()"
+      >
+        @if (planForm().submitting()) {
+          <span class="loading loading-spinner loading-sm"></span>
+        }
+        Guardar
+      </button>
+    </div>
+  </form>
+</div>

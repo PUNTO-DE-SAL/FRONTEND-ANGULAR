@@ -1,12 +1,10 @@
-import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { Separacion, SeparacionStatus } from '@separaciones/interfaces/separacion.interface';
 
 @Component({
   selector: 'app-separacion-card',
-  standalone: true,
   imports: [DecimalPipe],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './separacion-card.component.html',
 })
 export class SeparacionCardComponent {

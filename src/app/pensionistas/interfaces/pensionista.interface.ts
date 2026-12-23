@@ -27,3 +27,9 @@ export interface CreatePensionistaRequest {
   planPricePerMeal: number;
   notes?: string | null;
 }
+
+export interface RESTPensionista {
+  content: Pensionista[];
+  totalPages: number;
+  totalElements: number;
+}

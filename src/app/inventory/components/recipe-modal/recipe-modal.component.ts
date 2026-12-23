@@ -1,161 +1,154 @@
-import { Component, inject, input, OnInit, output, signal, ChangeDetectionStrategy } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { applyEach, form, FormField, FormRoot, validate } from '@angular/forms/signals';
 
+import { FieldErrorComponent } from '@shared/components/field-error/field-error.component';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { valueOr } from '@shared/utils/resource.utils';
+import { RecipeItem, round2 } from '../../forms/product.form';
+import {
+  InventoryItem,
+  InventoryType,
+  PaginatedInventoryResponse,
+  UnitOfMeasure,
+} from '../../interfaces/inventory.interface';
 import { InventoryService } from '../../services/inventory.service';
-import { InventoryItem, InventoryType, UnitOfMeasure } from '../../interfaces/inventory.interface';
 
-export interface RecipeItem {
-  inventoryId: number;
-  name: string;
-  quantity: number;
-  unitOfMeasure: UnitOfMeasure;
+const PAGE_SIZE = 5;
+const SEARCH_LIMIT = 100;
+
+function quantityError(quantity: number | null, unit: UnitOfMeasure | undefined) {
+  if (quantity === null || quantity <= 0) {
+    return { kind: 'quantity', message: 'La cantidad debe ser mayor a 0' };
+  }
+  return unit === UnitOfMeasure.UNIDAD && !Number.isInteger(quantity)
+    ? { kind: 'integer', message: 'Las unidades solo aceptan números enteros' }
+    : null;
 }
 
 @Component({
   selector: 'app-recipe-modal',
-  imports: [FormsModule],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [FormField, FormRoot, FieldErrorComponent, LoadErrorComponent],
   templateUrl: './recipe-modal.component.html',
 })
-export class RecipeModalComponent implements OnInit {
-  private inventoryService = inject(InventoryService);
+export class RecipeModalComponent {
+  private readonly inventoryService = inject(InventoryService);
 
-  initialItems = input<RecipeItem[]>([]);
-  close      = output<void>();
-  addRecipe  = output<RecipeItem[]>();
+  readonly initialItems = input<RecipeItem[]>([]);
+  readonly close = output<void>();
+  readonly addRecipe = output<RecipeItem[]>();
 
-  searchTerm    = signal('');
-  searchResults = signal<InventoryItem[]>([]);
-  inventoryItems = signal<InventoryItem[]>([]);
-  selectedItems  = signal<RecipeItem[]>([]);
+  // Ingredientes disponibles, por páginas
+  protected readonly currentPage = signal(1);
+  protected readonly ingredientsResource = rxResource({
+    params: () => this.currentPage(),
+    stream: ({ params: page }) =>
+      this.inventoryService.findAll({ page, limit: PAGE_SIZE }, InventoryType.INGREDIENT),
+  });
+  /** Mientras llega la página siguiente se mantiene la anterior en pantalla. */
+  private readonly ingredientsPage = linkedSignal<
+    PaginatedInventoryResponse | null,
+    PaginatedInventoryResponse | null
+  >({
+    source: () => valueOr<PaginatedInventoryResponse | null>(this.ingredientsResource, null),
+    computation: (page, previous) => page ?? previous?.value ?? null,
+  });
+  protected readonly inventoryItems = computed(() => this.ingredientsPage()?.content ?? []);
+  protected readonly totalPages = computed(() => this.ingredientsPage()?.totalPages ?? 1);
 
-  currentPage = signal(1);
-  pageSize    = signal(5);
-  totalPages  = signal(1);
-
-  currentItem   = signal<InventoryItem | null>(null);
-  quantity      = signal<number | null>(null);
-  quantityError = signal<string | null>(null);
-
-  ngOnInit() {
-    if (this.initialItems().length > 0) {
-      this.selectedItems.set([...this.initialItems()]);
-    }
-    this.loadInventoryItems();
-  }
-
-  loadInventoryItems() {
-    this.inventoryService
-      .findAll({ page: this.currentPage(), limit: this.pageSize() }, InventoryType.INGREDIENT)
-      .subscribe({
-        next: (res) => {
-          this.inventoryItems.set(res.content);
-          this.totalPages.set(res.totalPages);
-        },
-        error: (err) => console.error('Error loading inventory items:', err),
-      });
-  }
-
-  changePage(delta: number) {
-    const newPage = this.currentPage() + delta;
-    if (newPage >= 1 && newPage <= this.totalPages()) {
-      this.currentPage.set(newPage);
-      this.loadInventoryItems();
-    }
-  }
-
-  onSearchChange(value: string): void {
-    this.searchTerm.set(value);
-    if (value.trim()) {
-      this.search();
-    } else {
-      this.searchResults.set([]);
-    }
-  }
-
-  search() {
+  // Búsqueda local sobre los ingredientes, que se piden la primera vez que se busca
+  protected readonly searchTerm = signal('');
+  private readonly hasSearched = linkedSignal<string, boolean>({
+    source: this.searchTerm,
+    computation: (term, previous) => (previous?.value ?? false) || term.trim() !== '',
+  });
+  protected readonly searchResource = rxResource({
+    params: () => this.hasSearched() || undefined,
+    stream: () =>
+      this.inventoryService.findAll({ page: 1, limit: SEARCH_LIMIT }, InventoryType.INGREDIENT),
+  });
+  protected readonly searchResults = computed(() => {
     const term = this.searchTerm().trim().toLowerCase();
-    if (!term) { this.searchResults.set([]); return; }
+    if (!term) return [];
+    return (
+      valueOr<PaginatedInventoryResponse | null>(this.searchResource, null)?.content ?? []
+    ).filter(({ name }) => name.toLowerCase().includes(term));
+  });
 
-    this.inventoryService.findAll({ page: 1, limit: 100 }, InventoryType.INGREDIENT).subscribe({
-      next: (res) => {
-        this.searchResults.set(res.content.filter(item =>
-          item.name.toLowerCase().includes(term)
-        ));
-      },
-      error: (err) => console.error(err),
-    });
+  // Ingrediente que se está agregando
+  protected readonly currentItem = signal<InventoryItem | null>(null);
+  protected readonly itemForm = form(
+    linkedSignal<InventoryItem | null, { quantity: number | null }>({
+      source: this.currentItem,
+      computation: () => ({ quantity: null }),
+    }),
+    (path) =>
+      validate(path.quantity, ({ value }) =>
+        quantityError(value(), this.currentItem()?.unitOfMeasure),
+      ),
+    { submission: { action: async () => this.addItem() } },
+  );
+
+  // Receta en edición
+  protected readonly selectedItems = linkedSignal(() => this.initialItems());
+  protected readonly recipeForm = form(this.selectedItems, (path) =>
+    applyEach(path, (item) =>
+      validate(item.quantity, ({ value, valueOf }) =>
+        quantityError(value(), valueOf(item.unitOfMeasure)),
+      ),
+    ),
+  );
+
+  protected changePage(delta: number) {
+    this.currentPage.update((page) => Math.min(Math.max(page + delta, 1), this.totalPages()));
   }
 
-  selectItem(item: InventoryItem) {
+  protected onSearch(event: Event) {
+    this.searchTerm.set((event.target as HTMLInputElement).value);
+  }
+
+  protected selectItem(item: InventoryItem) {
     this.currentItem.set(item);
-    this.quantity.set(null);
-    this.quantityError.set(null);
+    this.itemForm().reset();
   }
 
-  isDecimalAllowed(unit: string): boolean { return unit !== 'UNIDAD'; }
-  getStep(unit: string): number  { return this.isDecimalAllowed(unit) ? 0.1 : 1; }
-  getMin(unit: string): number   { return this.isDecimalAllowed(unit) ? 0.1 : 1; }
-
-  addItem() {
-    const item = this.currentItem();
-    const qtyValue = this.quantity();
-    if (!item || qtyValue === null || qtyValue <= 0) return;
-
-    const qty = this.isDecimalAllowed(item.unitOfMeasure)
-      ? this.round2(qtyValue)
-      : Math.floor(qtyValue);
-
-    this.selectedItems.update(items => {
-      const idx = items.findIndex(i => i.inventoryId === item.id);
-      if (idx !== -1) {
-        const updated = [...items];
-        updated[idx] = { ...updated[idx], quantity: this.round2(updated[idx].quantity + qty) };
-        return updated;
-      }
-      return [...items, { inventoryId: item.id, name: item.name, quantity: qty, unitOfMeasure: item.unitOfMeasure }];
-    });
-
-    this.currentItem.set(null);
-    this.quantity.set(null);
-    this.searchTerm.set('');
-    this.searchResults.set([]);
+  protected step(unit: UnitOfMeasure): number {
+    return unit === UnitOfMeasure.UNIDAD ? 1 : 0.1;
   }
 
-  removeItem(index: number) {
-    this.selectedItems.update(items => items.filter((_, i) => i !== index));
+  protected removeItem(index: number) {
+    this.selectedItems.update((items) => items.filter((_, i) => i !== index));
   }
 
-  updateItemQuantity(index: number, quantity: number) {
-    if (quantity <= 0) return;
-    this.selectedItems.update(items => {
-      const updated = [...items];
-      const item = updated[index];
-      updated[index] = {
-        ...item,
-        quantity: this.isDecimalAllowed(item.unitOfMeasure) ? this.round2(quantity) : Math.floor(quantity),
-      };
-      return updated;
-    });
-  }
-
-  onQuantityChange(value: number | null): void {
-    if (value === null) { this.quantity.set(null); this.quantityError.set(null); return; }
-
-    const item = this.currentItem();
-    if (item && !this.isDecimalAllowed(item.unitOfMeasure) && !Number.isInteger(value)) {
-      this.quantityError.set('Las unidades solo aceptan números enteros');
-      this.quantity.set(Math.floor(value));
+  protected confirm() {
+    if (this.recipeForm().invalid()) {
+      this.recipeForm().markAsTouched();
       return;
     }
-    this.quantityError.set(null);
-    this.quantity.set(this.isDecimalAllowed(item?.unitOfMeasure ?? 'KG') ? this.round2(value) : value);
-  }
-
-  confirm() {
-    this.addRecipe.emit(this.selectedItems());
+    this.addRecipe.emit(
+      this.selectedItems().map((item) => ({ ...item, quantity: round2(item.quantity) })),
+    );
     this.close.emit();
   }
 
-  private round2(v: number): number { return Math.round(v * 100) / 100; }
+  private addItem() {
+    const item = this.currentItem();
+    const quantity = round2(this.itemForm.quantity().value() ?? 0);
+    if (!item || quantity <= 0) return;
+
+    this.selectedItems.update((items) =>
+      items.some(({ inventoryId }) => inventoryId === item.id)
+        ? items.map((current) =>
+            current.inventoryId === item.id
+              ? { ...current, quantity: round2(current.quantity + quantity) }
+              : current,
+          )
+        : [
+            ...items,
+            { inventoryId: item.id, name: item.name, quantity, unitOfMeasure: item.unitOfMeasure },
+          ],
+    );
+    this.currentItem.set(null);
+    this.searchTerm.set('');
+  }
 }

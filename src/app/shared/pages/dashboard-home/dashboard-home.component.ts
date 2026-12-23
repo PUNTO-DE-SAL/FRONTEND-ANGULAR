@@ -1,20 +1,14 @@
-import {
-  Component,
-  computed,
-  inject,
-  OnDestroy,
-  OnInit,
-  signal,
-  ChangeDetectionStrategy
-} from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { DatePipe, LowerCasePipe, TitleCasePipe } from '@angular/common';
-import { debounceTime, merge, Subject, Subscription } from 'rxjs';
+import { debounceTime, interval, merge, tap } from 'rxjs';
 
 import { DashboardService, DashboardStats } from '../../services/dashboard.service';
 import { WebSocketService } from '../../services/websocket.service';
 import { ContentOrder, OrderStatus } from '@src/app/orders/interfaces/order.interface';
 import { TableStatus } from '@src/app/tables/interfaces/table.interface';
+import { valueOr } from '../../utils/resource.utils';
 import { StatusBadgeComponent } from '../../components/status-badge/status-badge.component';
 import {
   ORDER_STATUS_BG_CLASS,
@@ -29,18 +23,25 @@ const DEBOUNCE_MS = 1_200;
 @Component({
   selector: 'app-dashboard-home',
   imports: [RouterLink, DatePipe, LowerCasePipe, TitleCasePipe, StatusBadgeComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './dashboard-home.component.html',
 })
-export default class DashboardHomeComponent implements OnInit, OnDestroy {
+export default class DashboardHomeComponent {
   private dashboardService = inject(DashboardService);
   private ws               = inject(WebSocketService);
 
-  // Estado
-  stats        = signal<DashboardStats | null>(null);
-  loading      = signal(true);
-  error        = signal<string | null>(null);
-  lastWsUpdate = signal<Date | null>(null);  // timestamp del último update por WS
+  // Al recargar conserva los datos anteriores hasta recibir los nuevos
+  private readonly statsResource = rxResource({ stream: () => this.dashboardService.loadAll() });
+
+  readonly stats   = computed(() => valueOr<DashboardStats | null>(this.statsResource, null));
+  readonly loading = this.statsResource.isLoading;
+  readonly error   = computed(() =>
+    this.statsResource.error()
+      ? 'No se pudo cargar el dashboard. Verifica la conexión.'
+      : null
+  );
+
+  /** Hora de la última actualización recibida por WebSocket */
+  readonly lastWsUpdate = signal<Date | null>(null);
 
   readonly now   = new Date();
   readonly today = this.now.toLocaleDateString('es-PE', {
@@ -52,10 +53,6 @@ export default class DashboardHomeComponent implements OnInit, OnDestroy {
   readonly TableStatus  = TableStatus;
   readonly statusLabels = ORDER_STATUS_LABELS;
   readonly statusBg     = ORDER_STATUS_BG_CLASS;
-
-  private refreshTimer?: ReturnType<typeof setInterval>;
-  private wsSub?: Subscription;
-  private readonly wsRefresh$ = new Subject<void>();
 
   /** KPI: ingresos formateados */
   revenue = computed(() => {
@@ -96,41 +93,21 @@ export default class DashboardHomeComponent implements OnInit, OnDestroy {
     ].filter(b => b.count > 0);
   });
 
-  ngOnInit(): void {
-    this.refresh();
-
-    // ── Actualización por WebSocket ──────────────────────────────
-    // Combina eventos de pedidos y mesas, agrupa ráfagas con debounce
-    this.wsSub = merge(this.ws.orderEvents$, this.ws.tableEvents$)
-      .pipe(debounceTime(DEBOUNCE_MS))
-      .subscribe(() => {
-        this.lastWsUpdate.set(new Date());
-        this.refresh();
-      });
-
-    // ── Fallback: timer de seguridad (60 s) ──────────────────────
-    this.refreshTimer = setInterval(() => this.refresh(), REFRESH_INTERVAL);
-  }
-
-  ngOnDestroy(): void {
-    clearInterval(this.refreshTimer);
-    this.wsSub?.unsubscribe();
+  constructor() {
+    // Eventos de pedidos y mesas agrupados por ráfagas, más una recarga periódica de seguridad
+    merge(
+      merge(this.ws.orderEvents$, this.ws.tableEvents$).pipe(
+        debounceTime(DEBOUNCE_MS),
+        tap(() => this.lastWsUpdate.set(new Date())),
+      ),
+      interval(REFRESH_INTERVAL),
+    )
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.refresh());
   }
 
   refresh(): void {
-    this.loading.set(true);
-    this.error.set(null);
-
-    this.dashboardService.loadAll().subscribe({
-      next: (data) => {
-        this.stats.set(data);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.error.set('No se pudo cargar el dashboard. Verifica la conexión.');
-        this.loading.set(false);
-      },
-    });
+    this.statsResource.reload();
   }
 
   /** Retorna la clase de color para el estado de una mesa */

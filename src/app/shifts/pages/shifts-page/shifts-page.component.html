@@ -5,28 +5,38 @@
     subtitle="Apertura y cierre de caja diario" />
 
   <div class="space-y-6">
-    <app-shift-active-card
-      [shift]="currentShift()"
-      [loading]="currentShiftResource.isLoading()"
-      (openShift)="showOpenModal.set(true)"
-      (closeShift)="showCloseModal.set(true)" />
+    <app-load-error [resource]="currentShiftResource" fallback="No se pudo consultar el turno actual." />
+    <app-load-error [resource]="historyResource" fallback="No se pudo cargar el historial de turnos." />
+    <app-load-error [resource]="employeesResource" fallback="No se pudieron cargar los empleados." />
 
-    <app-shift-history-table
-      [shifts]="shifts()"
-      [loading]="historyResource.isLoading()"
-      [hasActiveShift]="!!currentShift()"
-      (openShift)="showOpenModal.set(true)" />
+    @if (!currentShiftResource.error()) {
+      <app-shift-active-card
+        [shift]="currentShift()"
+        [loading]="currentShiftResource.isLoading()"
+        (openShift)="showOpenModal.set(true)"
+        (closeShift)="showCloseModal.set(true)" />
+    }
+
+    @if (!historyResource.error()) {
+      <app-shift-history-table
+        [shifts]="shifts()"
+        [loading]="historyResource.isLoading()"
+        [hasActiveShift]="!!currentShift()"
+        (openShift)="showOpenModal.set(true)" />
+    }
   </div>
 </main>
 
-<app-open-shift-modal
-  [show]="showOpenModal()"
-  [employees]="employees()"
-  (confirmed)="onShiftOpened()"
-  (cancelled)="showOpenModal.set(false)" />
+@if (showOpenModal()) {
+  <app-open-shift-modal
+    [employees]="employees()"
+    (confirmed)="onShiftOpened()"
+    (cancelled)="showOpenModal.set(false)" />
+}
 
-<app-close-shift-modal
-  [show]="showCloseModal()"
-  [shift]="currentShift()"
-  (confirmed)="onShiftClosed()"
-  (cancelled)="showCloseModal.set(false)" />
+@if (showCloseModal() && currentShift(); as shift) {
+  <app-close-shift-modal
+    [shift]="shift"
+    (confirmed)="onShiftClosed()"
+    (cancelled)="showCloseModal.set(false)" />
+}

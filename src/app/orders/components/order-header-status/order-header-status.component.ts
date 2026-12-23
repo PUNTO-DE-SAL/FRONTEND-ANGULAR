@@ -1,4 +1,4 @@
-import { Component, computed, output, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, model } from '@angular/core';
 import { OrderStatus } from '@src/app/orders/interfaces/order.interface';
 import { SearchInputComponent } from '@src/app/tables/components/search-input/search-input.component';
 
@@ -12,37 +12,17 @@ interface StatusFilter {
 @Component({
   selector: 'app-order-header-status',
   imports: [SearchInputComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './order-header-status.component.html',
 })
 export class OrderStatusComponent {
-  status = output<OrderStatus | null>();
-  value = output<number>();
+  readonly selectedStatus = model<OrderStatus | null>(null);
+  readonly tableNumber = model<number | null>(null);
 
-  orderStatus = OrderStatus;
+  protected readonly selectedFilterLabel = computed(
+    () => this.statusFilters.find(({ status }) => status === this.selectedStatus())?.label ?? 'Todos',
+  );
 
-  selectedStatus = signal<OrderStatus | null>(null);
-  inputValue = signal<number | null>(null);
-
-  tableNumberValue(number: number) {
-    this.value.emit(number);
-  }
-
-  selectStatus(newStatus: OrderStatus | null) {
-    this.selectedStatus.set(newStatus);
-    this.status.emit(newStatus);
-  }
-
-  isStatusSelected(status: OrderStatus): boolean {
-    return this.selectedStatus() === status;
-  }
-
-  selectedFilterLabel = computed(() => {
-    const filter = this.statusFilters.find(f => f.status === this.selectedStatus());
-    return filter?.label ?? 'Todos';
-  });
-
-  statusFilters: StatusFilter[] = [
+  protected readonly statusFilters: StatusFilter[] = [
     {
       status: null,
       label: 'Todos',

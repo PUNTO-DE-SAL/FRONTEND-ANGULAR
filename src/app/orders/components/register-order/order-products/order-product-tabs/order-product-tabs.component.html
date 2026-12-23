@@ -24,7 +24,7 @@
               class="text-sm rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-nav"
               [class.bg-surface-nav]="selectedCategory() === category"
               [class.text-brand]="selectedCategory() === category"
-              (click)="selectCategory(category)"
+              (click)="selectedCategory.set(category)"
             >
               {{ category.name | titlecase }}
               @if (selectedCategory() === category) {
@@ -43,7 +43,7 @@
       @for (category of productCategories(); track category.id) {
         <button
           class="py-2 px-3 md:px-4 text-sm sm:text-sm md:text-base text-text-muted hover:text-brand cursor-pointer border-b-2 transition-colors whitespace-nowrap active:scale-95 shrink-0"
-          (click)="selectCategory(category)"
+          (click)="selectedCategory.set(category)"
           [class.text-brand]="selectedCategory() === category"
           [class.border-brand]="selectedCategory() === category"
           [class.border-transparent]="selectedCategory() !== category"

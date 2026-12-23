@@ -1,102 +1,76 @@
-import { inject, Injectable, NgZone, OnDestroy, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
+import { DestroyRef, inject, Service, signal } from '@angular/core';
+
 import { AuthService } from '@auth/services/auth.service';
 
 const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutos de inactividad
-const WARNING_BEFORE_MS     =      60 * 1000;  // advertir el último 1 minuto
-const TICK_MS               =       1 * 1000;  // 1 segundo para countdown preciso
+const WARNING_SECONDS = 60; // advertir el último minuto
+const TICK_MS = 1000;
 
 const TRACKED_EVENTS = [
   'mousemove', 'mousedown', 'keydown',
   'touchstart', 'scroll', 'click', 'wheel',
 ] as const;
 
-@Injectable({ providedIn: 'root' })
-export class InactivityService implements OnDestroy {
-  private doc         = inject(DOCUMENT);
-  private authService = inject(AuthService);
-  private ngZone      = inject(NgZone);
+@Service()
+export class InactivityService {
+  private readonly doc = inject(DOCUMENT);
+  private readonly authService = inject(AuthService);
 
   private lastActivity = Date.now();
-  private intervalId: ReturnType<typeof setInterval> | null = null;
-  private boundReset   = () => this._resetTimer();
-
-  // ── Señales públicas ─────────────────────────────────────────────
+  private tracking?: AbortController;
 
   /** Muestra el toast de advertencia (último minuto) */
-  readonly warningActive  = signal<boolean>(false);
+  readonly warningActive = signal(false);
   /** Segundos restantes mostrados en el countdown */
-  readonly countdown      = signal<number>(60);
-  /** La sesión ya expiró — mostrar modal de expiración */
-  readonly sessionExpired = signal<boolean>(false);
+  readonly countdown = signal(WARNING_SECONDS);
 
-  // ── Control ──────────────────────────────────────────────────────
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.stop());
+  }
 
-  /** Inicia el tracking. Llamar desde App root. */
+  /** Inicia el tracking al entrar en una ruta autenticada. */
   start(): void {
-    if (this.intervalId) return;
+    if (this.tracking) return;
 
-    this.ngZone.runOutsideAngular(() => {
-      for (const event of TRACKED_EVENTS) {
-        this.doc.addEventListener(event, this.boundReset, { passive: true });
-      }
+    // Tras volver a iniciar sesión no debe contar la inactividad anterior
+    this.lastActivity = Date.now();
+    this.tracking = new AbortController();
+    const { signal: aborted } = this.tracking;
+    const onActivity = () => (this.lastActivity = Date.now());
+    for (const event of TRACKED_EVENTS) {
+      this.doc.addEventListener(event, onActivity, { passive: true, signal: aborted });
+    }
 
-      this.intervalId = setInterval(() => {
-        const elapsed    = Date.now() - this.lastActivity;
-        const remaining  = INACTIVITY_TIMEOUT_MS - elapsed;
-
-        if (remaining <= 0) {
-          this.ngZone.run(() => this._onExpired());
-        } else if (remaining <= WARNING_BEFORE_MS) {
-          const secs = Math.ceil(remaining / 1000);
-          this.ngZone.run(() => {
-            this.warningActive.set(true);
-            this.countdown.set(secs);
-          });
-        } else {
-          // Fuera de la zona de advertencia — limpia si quedó activa
-          if (this.warningActive()) {
-            this.ngZone.run(() => {
-              this.warningActive.set(false);
-              this.countdown.set(60);
-            });
-          }
-        }
-      }, TICK_MS);
-    });
+    const interval = setInterval(() => this.tick(), TICK_MS);
+    aborted.addEventListener('abort', () => clearInterval(interval));
   }
 
   stop(): void {
-    for (const event of TRACKED_EVENTS) {
-      this.doc.removeEventListener(event, this.boundReset);
-    }
-    if (this.intervalId) {
-      clearInterval(this.intervalId);
-      this.intervalId = null;
-    }
+    this.tracking?.abort();
+    this.tracking = undefined;
   }
 
   /** El usuario confirmó que quiere seguir — reinicia el temporizador */
   extendSession(): void {
-    this._resetTimer();
-    this.warningActive.set(false);
-    this.countdown.set(60);
-  }
-
-  ngOnDestroy(): void {
-    this.stop();
-  }
-
-  // ── Privado ──────────────────────────────────────────────────────
-
-  private _resetTimer(): void {
     this.lastActivity = Date.now();
+    this.warn(null);
   }
 
-  private _onExpired(): void {
+  private tick(): void {
+    const secondsLeft = Math.ceil((INACTIVITY_TIMEOUT_MS - (Date.now() - this.lastActivity)) / 1000);
+    if (secondsLeft <= 0) this.expire();
+    else this.warn(secondsLeft <= WARNING_SECONDS ? secondsLeft : null);
+  }
+
+  private warn(secondsLeft: number | null): void {
+    this.warningActive.set(secondsLeft !== null);
+    this.countdown.set(secondsLeft ?? WARNING_SECONDS);
+  }
+
+  private expire(): void {
     this.stop();
     this.warningActive.set(false);
-    this.sessionExpired.set(true);
     // Limpia el estado de auth pero NO navega — el modal maneja la confirmación
     this.authService.expireByInactivity();
   }

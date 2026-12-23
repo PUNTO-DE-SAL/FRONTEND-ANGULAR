@@ -1,27 +1,16 @@
-import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 
-import { OrderStatus, UUID } from '../../interfaces/order.interface';
+import { UUID } from '../../interfaces/order.interface';
 
 @Component({
   selector: 'app-confirm-status-modal',
-  standalone: true,
-  imports: [],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './confirm-status-modal.component.html',
 })
 export class ConfirmStatusModalComponent {
-  isOpen = input<boolean>(false);
-  orderId = input<UUID>('');
-  confirmText = input<string>('Cambiar Estado');
-  statusQuery = input<OrderStatus>();
-  confirm = output<any>();
-  cancel = output<void>();
+  readonly isOpen = input(false);
+  readonly orderId = input.required<UUID>();
+  readonly confirmText = input('Cambiar Estado');
 
-  onConfirm(): void {
-    this.confirm.emit(this.statusQuery());
-  }
-
-  onCancel(): void {
-    this.cancel.emit();
-  }
+  readonly confirm = output<void>();
+  readonly cancel = output<void>();
 }

@@ -17,7 +17,8 @@
         type="text"
         placeholder="Buscar por nombre o documento..."
         class="w-full pl-9 pr-4 py-2 bg-surface border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand transition-colors"
-        (input)="onSearchInput($event)"
+        [value]="query()"
+        (input)="onSearch($event)"
       />
     </div>
     <button
@@ -36,6 +37,7 @@
     <app-list-state
       [loading]="isLoading()"
       [error]="loadError()"
+      (retry)="clientsResource.reload()"
       [empty]="isEmpty()"
       emptyIcon="users"
       emptyTitle="Sin clientes"
@@ -133,15 +135,16 @@
 </div>
 
 <!-- Form Modal -->
-<app-client-form-modal
-  [isOpen]="showFormModal()"
-  [client]="selectedClient()"
-  (saved)="onFormSaved()"
-  (cancel)="onFormCancel()"
-/>
+@if (showFormModal()) {
+  <app-client-form-modal
+    [client]="selectedClient()"
+    (saved)="onFormSaved()"
+    (cancel)="showFormModal.set(false)"
+  />
+}
 
 <!-- Delete Confirm Modal -->
-@if (showDeleteConfirm()) {
+@if (clientToDelete(); as target) {
   <div
     class="fixed inset-0 bg-overlay z-50 flex items-center justify-center p-4"
   >
@@ -166,7 +169,7 @@
         <p class="text-sm text-text-secondary mb-4">
           ¿Eliminar a
           <span class="font-medium text-text-primary">{{
-            getFullName(clientToDelete()!)
+            getFullName(target)
           }}</span
           >?
         </p>
@@ -182,7 +185,7 @@
         <div class="flex gap-3 justify-end">
           <button
             class="px-4 py-2 text-sm text-text-secondary hover:text-text-primary border border-border rounded-lg transition-colors"
-            (click)="cancelDelete()"
+            (click)="clientToDelete.set(null)"
             [disabled]="isDeleting()"
           >
             Cancelar

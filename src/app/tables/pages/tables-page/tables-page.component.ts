@@ -1,210 +1,132 @@
-import { Component, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { of, tap } from 'rxjs';
+import { firstValueFrom, merge } from 'rxjs';
 
-import { PaginationComponent } from '@src/app/shared/components/pagination/pagination.component';
-import { ProductService } from '@src/app/products/services/product.service';
-import { OrderService } from '@src/app/orders/services/order.service';
-import {
-  ContentOrder,
-  OrderStatus,
-  RequestOrder,
-  UUID,
-} from '@src/app/orders/interfaces/order.interface';
-
+import { OrderUpdated } from '@orders/components/register-order/register-order.component';
+import { ContentOrder, OrderStatus, RequestOrder, UUID } from '@orders/interfaces/order.interface';
+import { OrderCartService } from '@orders/services/order-cart.service';
+import { OrderService } from '@orders/services/order.service';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 import { PaginationService } from '@shared/components/pagination/pagination.service';
-
-import { TableService } from '../../services/table.service';
-import { TableStatus } from '../../interfaces/table.interface';
-import { TableListComponent } from '../../components/table-list/table-list.component';
+import { NotificationService } from '@shared/services/notification.service';
+import { OrderSyncService } from '@shared/services/order-sync.service';
+import { TableSyncService } from '@shared/services/table-sync.service';
+import { errorMessage } from '@shared/utils/http-error.utils';
+import { valueOr } from '@shared/utils/resource.utils';
 import { TableHeaderStatusComponent } from '../../components/table-header-status/table-header-status.component';
-import { OrderSyncService } from '@src/app/shared/services/order-sync.service';
-import { TableSyncService } from '@src/app/shared/services/table-sync.service';
+import { TableListComponent } from '../../components/table-list/table-list.component';
+import { RESTTable, TableStatus } from '../../interfaces/table.interface';
+import { TableService } from '../../services/table.service';
 
 @Component({
-  selector: 'app-orders-page',
-  imports: [
-    TableListComponent,
-    TableHeaderStatusComponent,
-    PaginationComponent,
-  ],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  selector: 'app-tables-page',
+  imports: [TableListComponent, TableHeaderStatusComponent, PaginationComponent],
   templateUrl: './tables-page.component.html',
 })
 export class TablesPageComponent {
-  tableService = inject(TableService);
-  productService = inject(ProductService);
-  private orderService = inject(OrderService);
-  private orderSyncService = inject(OrderSyncService);
-  private tableSyncService = inject(TableSyncService);
-  paginationService = inject(PaginationService);
+  private readonly tableService = inject(TableService);
+  private readonly orderService = inject(OrderService);
+  private readonly cart = inject(OrderCartService);
+  private readonly orderSync = inject(OrderSyncService);
+  private readonly notifications = inject(NotificationService);
+  private readonly pagination = inject(PaginationService);
 
-  selectedTableStatus = signal<TableStatus | null>(null);
-  productNameQuery = signal<string | null>(null);
-  modifyStatusChanged = signal<boolean>(false);
-  errorMessage = signal<string | null>(null);
+  protected readonly currentPage = this.pagination.currentPage;
+  protected readonly status = signal<TableStatus | null>(null);
 
-  constructor() {
-    // Refrescar cuando otro usuario crea/modifica/cambia estado de un pedido
-    this.orderSyncService.orderUpdates$.pipe(takeUntilDestroyed()).subscribe(update => {
-      if (update.remote) {
-        this.refreshResources();
-      }
-    });
-    // Refrescar cuando cambia el estado de una mesa (otro usuario)
-    this.tableSyncService.tableUpdates$.pipe(takeUntilDestroyed()).subscribe(update => {
-      if (update.remote) {
-        this.refreshResources();
-      }
-    });
-  }
-
-  private currentTableIds = signal<number[]>([]);
-
-  tablesResource = rxResource({
-    params: () => ({
-      status: this.selectedTableStatus(),
-      page: this.paginationService.currentPage(),
-    }),
-
-    stream: ({ params }) => {
-      if (params.status !== null)
-        return this.tableService.fetchTables({
-          status: params.status,
-          page: params.page,
-        });
-
-      return this.tableService.fetchTables({ page: params.page });
-    },
+  protected readonly tablesResource = rxResource({
+    params: () => ({ page: this.currentPage(), status: this.status() }),
+    stream: ({ params: { page, status } }) => this.tableService.fetchTables(page, status),
   });
 
-  private syncTableIdsEffect = effect(() => {
-    const tablesData = this.tablesResource.value();
-    const isLoading = this.tablesResource.isLoading();
+  private readonly result = computed(() => valueOr<RESTTable | null>(this.tablesResource, null));
+  protected readonly tables = computed(() => this.result()?.content ?? []);
+  protected readonly totalPages = computed(() => this.result()?.totalPages ?? 0);
 
-    if (tablesData?.content && !isLoading) {
-      const tableIds = tablesData.content.map((table) => table.id);
-      this.currentTableIds.set(tableIds);
-    } else if (!isLoading) {
-      this.currentTableIds.set([]);
-    }
+  /** Al recargar las mismas mesas no cambia, así los pedidos no desaparecen mientras se recargan. */
+  private readonly tableIds = computed(() => this.tables().map(({ id }) => id), {
+    equal: (a, b) => a.length === b.length && a.every((id, index) => id === b[index]),
   });
 
-  activeOrdersResource = rxResource({
-    params: () => {
-      const tablesData = this.tablesResource.value();
-      const isTablesLoaded = !this.tablesResource.isLoading() && tablesData;
-
-      return {
-        tableIds: isTablesLoaded
-          ? tablesData.content?.map((table) => table.id) || []
-          : [],
-        isTablesLoaded,
-      };
-    },
-
-    stream: ({ params }) => {
-      if (
-        !params.isTablesLoaded ||
-        !params.tableIds ||
-        params.tableIds.length === 0
-      ) {
-        return of([]);
-      }
-
-      return this.orderService.fetchOrderByTablesIds(params.tableIds, {});
-    },
+  protected readonly activeOrdersResource = rxResource({
+    params: () => (this.tableIds().length > 0 ? this.tableIds() : undefined),
+    stream: ({ params }) => this.orderService.fetchActiveByTables(params),
   });
 
-  tablesLoadError = computed(() =>
-    (this.tablesResource.error() as Error | undefined)?.message ?? null
+  protected readonly activeOrdersByTable = computed(
+    () =>
+      new Map(
+        valueOr<ContentOrder[]>(this.activeOrdersResource, []).map((order) => [
+          order.tableId,
+          order,
+        ]),
+      ),
   );
 
-  activeOrdersByTable = computed(() => {
-    const orders = this.activeOrdersResource.value() || [];
-    const ordersByTable = new Map<number, ContentOrder>();
-
-    orders.forEach((order) => {
-      ordersByTable.set(order.tableId, order);
-    });
-
-    return ordersByTable;
+  /** Sin los pedidos en curso una mesa ocupada parecería libre: se espera a tener ambos. */
+  protected readonly isLoading = computed(
+    () =>
+      this.tablesResource.status() === 'loading' ||
+      this.activeOrdersResource.status() === 'loading',
+  );
+  protected readonly loadError = computed(() => {
+    const error = this.tablesResource.error() ?? this.activeOrdersResource.error();
+    return error ? errorMessage(error, 'Error al cargar las mesas') : null;
   });
 
-  onModifyStatusChanged(status: boolean) {
-    this.modifyStatusChanged.set(status);
+  constructor() {
+    // Cambios hechos por otros usuarios
+    merge(this.orderSync.orderUpdates$, inject(TableSyncService).tableUpdates$)
+      .pipe(takeUntilDestroyed())
+      .subscribe(({ remote }) => {
+        if (remote) this.refresh();
+      });
   }
 
-  getActiveOrderByTable(tableId: number): ContentOrder | null {
-    return this.activeOrdersByTable().get(tableId) || null;
+  protected onStatusFilter(status: TableStatus | null) {
+    this.status.set(status);
+    this.pagination.resetPage();
   }
 
-  onRefresh() {
-    this.tableService.clearCache();
-    this.orderService.clearCache();
+  protected refresh() {
     this.tablesResource.reload();
     this.activeOrdersResource.reload();
   }
 
-  onOrderUpdated(id: UUID, order: RequestOrder) {
-    this.errorMessage.set(null); // Clear previous errors
-    
-    this.orderService.updateOrder(id, order).subscribe({
-      next: () => {
-        this.refreshResources();
-      },
-      error: (error) => {
-        console.error('Error updating order:', error);
-        // Extract error message from backend response
-        const message = error.error?.message || error.message || 'Error al actualizar el pedido';
-        this.errorMessage.set(message);
-        
-        // Auto-clear after 10 seconds
-        setTimeout(() => this.errorMessage.set(null), 10000);
-      },
-    });
+  protected async onOrderCreated(order: RequestOrder) {
+    const items = this.cart.takeCart(order.tableId);
+    try {
+      const { id, tableId } = await firstValueFrom(this.orderService.createOrder(order));
+      this.orderSync.notifyOrderCreated(id, tableId);
+      this.refresh();
+    } catch (error) {
+      // El pedido no se guardó: la mesa recupera sus productos y el comentario
+      this.cart.restoreCart(order.tableId, items, order.comment);
+      this.showError(error, 'Error al crear el pedido');
+    }
   }
 
-  onOrderCreated(orderData: RequestOrder) {
-    this.errorMessage.set(null); // Clear previous errors
-    
-    this.orderService.createOrder(orderData).subscribe({
-      next: (createdOrder) => {
-        this.orderSyncService.notifyOrderCreated(
-          createdOrder.id,
-          createdOrder.tableId
-        );
-
-        this.refreshResources();
-      },
-      error: (error) => {
-        console.error('Error creating order:', error);
-        // Show error message to user
-        const message = error.error?.message || error.message || 'Error al crear el pedido';
-        this.errorMessage.set(message);
-        
-        // Auto-clear after 8 seconds
-        setTimeout(() => this.errorMessage.set(null), 8000);
-      },
-    });
+  protected async onOrderUpdated({ id, order }: OrderUpdated) {
+    this.cart.takeCart(order.tableId);
+    try {
+      await firstValueFrom(this.orderService.updateOrder(id, order));
+      this.refresh();
+    } catch (error) {
+      this.showError(error, 'Error al actualizar el pedido');
+    }
   }
 
-  onStatusChange(orderId: UUID, newStatus: OrderStatus) {
-    this.orderService.updateOrderStatus(orderId, newStatus).subscribe({
-      next: (response) => {
-        this.refreshResources();
-        this.orderSyncService.notifyStatusChange(orderId);
-      },
-      error: (error) => {
-        console.error('Error change order:', error);
-      },
-    });
+  protected async onStatusChange(orderId: UUID, newStatus: OrderStatus) {
+    try {
+      await firstValueFrom(this.orderService.updateOrderStatus(orderId, newStatus));
+      this.orderSync.notifyStatusChange(orderId);
+      this.refresh();
+    } catch (error) {
+      this.showError(error, 'Error al actualizar el estado de la orden');
+    }
   }
 
-  private refreshResources() {
-    this.tableService.clearCache();
-    this.orderService.clearCache();
-    this.tablesResource.reload();
-    this.activeOrdersResource.reload();
+  private showError(error: unknown, fallback: string) {
+    this.notifications.showError('Error en el pedido', errorMessage(error, fallback));
   }
 }

@@ -2,46 +2,40 @@
   <h2 class="text-base font-display font-semibold text-text-primary">Cuenta</h2>
 
   <!-- Username -->
-  <div class="space-y-2">
-    <label class="text-xs font-ui text-text-secondary">Nombre de usuario</label>
+  <form class="space-y-2" [formRoot]="usernameForm">
+    <label class="text-xs font-ui text-text-secondary" for="profile-username">Nombre de usuario</label>
     <div class="flex gap-2">
-      <input type="text" placeholder="username" class="pds-input flex-1"
-             [value]="username()"
-             (input)="setUsername($any($event.target).value)" />
-      <button class="pds-btn-secondary btn-sm shrink-0"
-              [disabled]="usernameLoading()"
-              (click)="saveUsername()">
-        @if (usernameLoading()) { <span class="loading loading-spinner loading-xs"></span> }
+      <input id="profile-username" type="text" placeholder="username" class="pds-input flex-1"
+             [formField]="usernameForm.username" />
+      <button type="submit" class="pds-btn-secondary btn-sm shrink-0"
+              [disabled]="usernameForm().submitting()">
+        @if (usernameForm().submitting()) { <span class="loading loading-spinner loading-xs"></span> }
         @else { Guardar }
       </button>
     </div>
     @if (usernameSuccess()) {
-      <p class="text-xs text-status-ready font-ui">{{ usernameSuccess() }}</p>
+      <p class="text-xs text-status-ready font-ui">Usuario actualizado.</p>
     }
-    @if (usernameError()) {
-      <p class="text-xs text-status-cancelled font-ui">{{ usernameError() }}</p>
-    }
-  </div>
+    <app-field-error [state]="usernameForm.username()" />
+    <app-field-error [state]="usernameForm()" />
+  </form>
 
   <!-- Email -->
-  <div class="space-y-2">
-    <label class="text-xs font-ui text-text-secondary">Correo electrónico</label>
+  <form class="space-y-2" [formRoot]="emailForm">
+    <label class="text-xs font-ui text-text-secondary" for="profile-email">Correo electrónico</label>
     <div class="flex gap-2">
-      <input type="email" placeholder="correo@ejemplo.com" class="pds-input flex-1"
-             [value]="email()"
-             (input)="setEmail($any($event.target).value)" />
-      <button class="pds-btn-secondary btn-sm shrink-0"
-              [disabled]="emailLoading()"
-              (click)="saveEmail()">
-        @if (emailLoading()) { <span class="loading loading-spinner loading-xs"></span> }
+      <input id="profile-email" type="email" placeholder="correo@ejemplo.com" class="pds-input flex-1"
+             [formField]="emailForm.email" />
+      <button type="submit" class="pds-btn-secondary btn-sm shrink-0"
+              [disabled]="emailForm().submitting()">
+        @if (emailForm().submitting()) { <span class="loading loading-spinner loading-xs"></span> }
         @else { Guardar }
       </button>
     </div>
     @if (emailSuccess()) {
-      <p class="text-xs text-status-ready font-ui">{{ emailSuccess() }}</p>
+      <p class="text-xs text-status-ready font-ui">Correo actualizado.</p>
     }
-    @if (emailError()) {
-      <p class="text-xs text-status-cancelled font-ui">{{ emailError() }}</p>
-    }
-  </div>
+    <app-field-error [state]="emailForm.email()" />
+    <app-field-error [state]="emailForm()" />
+  </form>
 </div>

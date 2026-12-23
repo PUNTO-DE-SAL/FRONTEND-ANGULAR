@@ -1,8 +1,9 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Service, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import {
-  catchError, finalize, map, Observable, of, shareReplay, switchMap, throwError,
+  catchError, finalize, interval, map, Observable, of, shareReplay, switchMap, throwError,
 } from 'rxjs';
 
 import { User } from '../interfaces/user.interfaces';
@@ -28,7 +29,7 @@ function parseTokenExpiry(token: string): number | null {
   }
 }
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class AuthService {
   private http   = inject(HttpClient);
   private router = inject(Router);
@@ -38,18 +39,24 @@ export class AuthService {
   private _tokens      = signal<Tokens | null>(null);
   private _sessionAlert = signal<SessionAlertType>('none');
 
-  readonly authStatus   = computed(() => this._status());
-  readonly user         = computed(() => this._user());
-  readonly token        = computed(() => this._tokens());
+  readonly authStatus   = this._status.asReadonly();
+  readonly user         = this._user.asReadonly();
+  readonly token        = this._tokens.asReadonly();
   /** Tipo de alerta de sesión activa ('none' = sin alerta) */
-  readonly sessionAlert = computed(() => this._sessionAlert());
+  readonly sessionAlert = this._sessionAlert.asReadonly();
 
   /** Segundos restantes hasta que expire el access token. null = sin token. */
-  readonly tokenSecondsLeft = signal<number | null>(null);
+  readonly tokenSecondsLeft = computed(() => {
+    const token = this._tokens()?.accessToken;
+    const expiry = token ? parseTokenExpiry(token) : null;
+    return expiry === null ? null : Math.max(0, Math.floor((expiry - this.now()) / 1000));
+  });
+  private readonly now = toSignal(interval(1000).pipe(map(() => Date.now())), {
+    initialValue: Date.now(),
+  });
 
   constructor() {
     this._initFromStorage();
-    this._startTokenCountdown();
   }
 
   // ─── Inicialización ─────────────────────────────────────────────
@@ -269,16 +276,5 @@ export class AuthService {
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
-  }
-
-  private _startTokenCountdown(): void {
-    setInterval(() => {
-      const token = this.getAccessToken();
-      if (!token) { this.tokenSecondsLeft.set(null); return; }
-      const expiry = parseTokenExpiry(token);
-      if (!expiry) { this.tokenSecondsLeft.set(null); return; }
-      const secs = Math.floor((expiry - Date.now()) / 1000);
-      this.tokenSecondsLeft.set(secs > 0 ? secs : 0);
-    }, 1000);
   }
 }

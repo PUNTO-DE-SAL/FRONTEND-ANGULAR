@@ -8,21 +8,31 @@
   <div class="space-y-6">
     <app-reports-filter (apply)="onFilterApply($event)" />
 
-    <app-reports-kpi-cards
-      [summary]="summary()"
-      [loading]="summaryResource.isLoading()"
-    />
+    <app-load-error [resource]="summaryResource" fallback="No se pudo cargar el resumen de ventas." />
+    <app-load-error [resource]="dailyResource" fallback="No se pudieron cargar las ventas diarias." />
+    <app-load-error [resource]="topProductsResource" fallback="No se pudieron cargar los productos más vendidos." />
+
+    @if (!summaryResource.error()) {
+      <app-reports-kpi-cards
+        [summary]="summary()"
+        [loading]="summaryResource.isLoading()"
+      />
+    }
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <app-reports-daily-sales
-        [sales]="dailySales()"
-        [loading]="dailyResource.isLoading()"
-      />
+      @if (!dailyResource.error()) {
+        <app-reports-daily-sales
+          [sales]="dailySales()"
+          [loading]="dailyResource.isLoading()"
+        />
+      }
 
-      <app-reports-top-products
-        [products]="topProducts()"
-        [loading]="topProductsResource.isLoading()"
-      />
+      @if (!topProductsResource.error()) {
+        <app-reports-top-products
+          [products]="topProducts()"
+          [loading]="topProductsResource.isLoading()"
+        />
+      }
     </div>
   </div>
 </main>

@@ -1,309 +1,189 @@
-import { Component, inject, OnInit, signal, computed, ChangeDetectionStrategy } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { FormsModule } from '@angular/forms';
-import { forkJoin, of } from 'rxjs';
-import { switchMap } from 'rxjs/operators';
+import { Component, computed, inject, input, linkedSignal, numberAttribute, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { form, FormRoot } from '@angular/forms/signals';
+import { Router } from '@angular/router';
+import { firstValueFrom, forkJoin } from 'rxjs';
 
-import { ProductService } from '@src/app/products/services/product.service';
-import {
-  Product,
-  ProductType,
-} from '@src/app/products/interfaces/product.type';
-import { InventoryService } from '../../services/inventory.service';
+import { Product, ProductType } from '@products/interfaces/product.type';
+import { ProductService } from '@products/services/product.service';
+import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
+import { FieldErrorComponent } from '@shared/components/field-error/field-error.component';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { errorMessage, serverError } from '@shared/utils/http-error.utils';
+import { valueOr } from '@shared/utils/resource.utils';
 import { ProductFieldsComponent } from '../../components/product-fields/product-fields.component';
+import { RecipeModalComponent } from '../../components/recipe-modal/recipe-modal.component';
 import { RecipeSectionComponent } from '../../components/recipe-section/recipe-section.component';
 import { StockSectionComponent } from '../../components/stock-section/stock-section.component';
 import {
-  RecipeModalComponent,
+  EMPTY_PRODUCT,
+  hasOwnStock,
+  ProductForm,
+  productSchema,
   RecipeItem,
-} from '../../components/recipe-modal/recipe-modal.component';
+  round2,
+  toRecipeRequest,
+} from '../../forms/product.form';
+import { ProductInventoryResponse } from '../../interfaces/inventory.interface';
+import { InventoryService } from '../../services/inventory.service';
+
+interface ProductDetail {
+  product: Product;
+  types: ProductType[];
+  recipe: ProductInventoryResponse[];
+}
 
 @Component({
   selector: 'app-edit-product-page',
-  imports: [FormsModule, RecipeModalComponent, ProductFieldsComponent, RecipeSectionComponent, StockSectionComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [
+    FormRoot,
+    RecipeModalComponent,
+    ProductFieldsComponent,
+    RecipeSectionComponent,
+    StockSectionComponent,
+    FieldErrorComponent,
+    LoadErrorComponent,
+    ConfirmDialogComponent,
+  ],
   templateUrl: './edit-product-page.component.html',
 })
-export class EditProductPageComponent implements OnInit {
-  private productService = inject(ProductService);
-  private inventoryService = inject(InventoryService);
-  private router = inject(Router);
-  private route = inject(ActivatedRoute);
+export class EditProductPageComponent {
+  private readonly productService = inject(ProductService);
+  private readonly inventoryService = inject(InventoryService);
+  private readonly router = inject(Router);
 
-  // Item original
-  productId = signal<number>(0);
-  originalProduct = signal<Product | null>(null);
+  /** Parámetro `:id` de la ruta. */
+  readonly id = input.required({ transform: numberAttribute });
 
-  // Form state
-  name = signal('');
-  price = signal<number>(0);
-  description = signal('');
-  selectedTypeId = signal<number>(0);
-  originalTypeId = signal<number>(0); // Tipo original para detectar cambios
-
-  // Para bebidas y descartables - cantidad en inventario
-  inventoryQuantity = signal<number>(0);
-  inventoryId = signal<number | null>(null); // ID del registro en inventory
-
-  // Recipe state
-  showRecipeModal = signal(false);
-  recipeItems = signal<RecipeItem[]>([]);
-
-  // UI state
-  isLoading = signal(true);
-  isSubmitting = signal(false);
-  isDeleting = signal(false);
-  errorMessage = signal<string | null>(null);
-
-  // Opciones
-  productTypes = signal<ProductType[]>([]);
-
-  // Computed: detectar si es bebida o descartable
-  isBeverageOrDisposable = computed(() => {
-    const typeId = this.selectedTypeId();
-    if (!typeId) return false;
-    const type = this.productTypes().find((t) => t.id === typeId);
-    if (!type) return false;
-    const typeName = type.name.toUpperCase();
-    return typeName === 'BEBIDAS' || typeName === 'DESCARTABLES';
+  protected readonly detailResource = rxResource({
+    params: () => this.id(),
+    stream: ({ params: id }) =>
+      forkJoin({
+        product: this.productService.fetchProductById(id),
+        types: this.productService.fetchProductsType(),
+        recipe: this.inventoryService.getRecipe(id),
+      }),
   });
+  private readonly detail = computed(() =>
+    valueOr<ProductDetail | null>(this.detailResource, null),
+  );
+  protected readonly originalProduct = computed(() => this.detail()?.product ?? null);
+  protected readonly productTypes = computed(() => this.detail()?.types ?? []);
 
-  // Computed: nombre del tipo seleccionado
-  selectedTypeName = computed(() => {
-    const typeId = this.selectedTypeId();
-    if (!typeId) return '';
-    const type = this.productTypes().find((t) => t.id === typeId);
-    return type?.name || '';
-  });
+  /** Si el producto guardado se controla por stock propio (bebida o descartable). */
+  protected readonly hadOwnStock = computed(() =>
+    hasOwnStock(this.findType(String(this.originalProduct()?.productTypeId))),
+  );
+  /** Registro de stock del producto; en un plato las filas de la receta son sus ingredientes. */
+  protected readonly stock = computed(() =>
+    this.hadOwnStock() ? (this.detail()?.recipe[0] ?? null) : null,
+  );
 
-  // Computed: detectar si el tipo ORIGINAL era bebida o descartable
-  wasOriginallyBeverageOrDisposable = computed(() => {
-    const typeId = this.originalTypeId();
-    if (!typeId) return false;
-    const type = this.productTypes().find((t) => t.id === typeId);
-    if (!type) return false;
-    const typeName = type.name.toUpperCase();
-    return typeName === 'BEBIDAS' || typeName === 'DESCARTABLES';
-  });
-
-  // Computed: detectar si hubo cambio de categoría que implica pérdida de datos
-  categoryChangeWarning = computed(() => {
-    const currentTypeId = this.selectedTypeId();
-    const originalTypeId = this.originalTypeId();
-
-    if (currentTypeId === originalTypeId) return null;
-
-    const wasBevorDisp = this.wasOriginallyBeverageOrDisposable();
-    const isNowBevOrDisp = this.isBeverageOrDisposable();
-
-    if (wasBevorDisp && !isNowBevOrDisp) {
-      // De bebida/descartable a plato
-      return 'Al cambiar a esta categoría, se eliminará el registro de inventario asociado y deberás configurar una receta.';
-    }
-
-    if (!wasBevorDisp && isNowBevOrDisp) {
-      // De plato a bebida/descartable
-      return 'Al cambiar a esta categoría, se eliminará la receta actual y se creará un registro de inventario.';
-    }
-
-    return null; // Cambio sin pérdida de datos (ej: de entrada a segundo, o de bebida a descartable)
-  });
-
-  ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id');
-    if (id) {
-      this.productId.set(+id);
-      this.loadData(+id);
-    }
-  }
-
-  private loadData(id: number): void {
-    this.isLoading.set(true);
-
-    forkJoin({
-      product: this.productService.fetchProductById(id),
-      types: this.productService.fetchProductsType(),
-      recipe: this.inventoryService.getRecipe(id),
-    }).subscribe({
-      next: ({ product, types, recipe }) => {
-        this.originalProduct.set(product);
-        this.name.set(product.name);
-        this.price.set(product.price);
-        this.description.set(product.description);
-        this.selectedTypeId.set(product.productTypeId);
-        this.originalTypeId.set(product.productTypeId); // Guardar tipo original
-        this.productTypes.set(types);
-
-        // Map recipe response to RecipeItem
-        const mappedRecipe: RecipeItem[] = recipe.map((item) => ({
-          inventoryId: item.inventoryId,
-          name: item.inventoryName || 'Ingrediente',
-          quantity: item.quantity,
-          unitOfMeasure: item.unitOfMeasure,
-        }));
-        this.recipeItems.set(mappedRecipe);
-
-        // Para bebidas/descartables, obtener la cantidad del inventario y el inventoryId
-        if (recipe.length > 0) {
-          this.inventoryQuantity.set(recipe[0].inventoryQuantityAvailable || 0);
-          this.inventoryId.set(recipe[0].inventoryId);
-        }
-
-        this.isLoading.set(false);
-      },
-      error: (err) => {
-        console.error('Error loading data:', err);
-        this.errorMessage.set('No se pudo cargar el producto');
-        this.isLoading.set(false);
-      },
-    });
-  }
-
-  onTypeChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.selectedTypeId.set(+target.value);
-  }
-
-  openRecipeModal() {
-    this.showRecipeModal.set(true);
-  }
-
-  closeRecipeModal() {
-    this.showRecipeModal.set(false);
-  }
-
-  onRecipeAdded(items: RecipeItem[]) {
-    this.recipeItems.set(items);
-    this.closeRecipeModal();
-  }
-
-  removeRecipeItem(index: number) {
-    this.recipeItems.update((items) => items.filter((_, i) => i !== index));
-  }
-
-  onSubmit(event: Event): void {
-    event.preventDefault();
-
-    if (!this.name().trim()) {
-      this.errorMessage.set('El nombre es requerido');
-      return;
-    }
-
-    if (this.price() <= 0) {
-      this.errorMessage.set('El precio debe ser mayor a 0');
-      return;
-    }
-
-    // Validar según el tipo de producto actual/nuevo
-    const changingToBevOrDisp =
-      !this.wasOriginallyBeverageOrDisposable() &&
-      this.isBeverageOrDisposable();
-    const stayingAsPlato = !this.isBeverageOrDisposable();
-
-    // Solo validar receta para platos que NO están cambiando a bebida/descartable
-    if (
-      stayingAsPlato &&
-      !changingToBevOrDisp &&
-      this.recipeItems().length === 0
-    ) {
-      this.errorMessage.set('Debe agregar al menos un ingrediente a la receta');
-      return;
-    }
-
-    this.errorMessage.set(null);
-    this.isSubmitting.set(true);
-
-    const request: any = {
-      name: this.name().trim(),
-      price: this.price(),
-      description: this.description().trim(),
-      productTypeId: this.selectedTypeId(),
-      active: this.originalProduct()?.active ?? true,
+  private readonly product = linkedSignal<ProductForm>(() => {
+    const detail = this.detail();
+    if (!detail) return EMPTY_PRODUCT;
+    const { product, recipe } = detail;
+    return {
+      name: product.name,
+      price: product.price,
+      description: product.description ?? '',
+      typeId: String(product.productTypeId),
+      quantity: this.stock()?.inventoryQuantityAvailable ?? 0,
+      recipe: this.hadOwnStock()
+        ? []
+        : recipe.map(({ inventoryId, inventoryName, quantity, unitOfMeasure }) => ({
+            inventoryId,
+            name: inventoryName || 'Ingrediente',
+            quantity,
+            unitOfMeasure,
+          })),
     };
+  });
 
-    // Si está cambiando de plato a bebida/descartable, enviar cantidad inicial
-    if (changingToBevOrDisp) {
-      request.initialQuantity = this.inventoryQuantity() || 0;
-    }
+  protected readonly selectedType = computed(() => this.findType(this.product().typeId));
+  protected readonly ownStock = computed(() => hasOwnStock(this.selectedType()));
 
-    // Solo enviar receta si NO es bebida/descartable
-    if (!this.isBeverageOrDisposable()) {
-      request.recipe = this.recipeItems().map((item) => ({
-        inventoryId: item.inventoryId,
-        quantity: item.quantity,
-        unitOfMeasure: item.unitOfMeasure,
-      }));
-    }
+  /** Aviso cuando cambiar de categoría elimina la receta o el inventario actual. */
+  protected readonly categoryChangeWarning = computed(() => {
+    if (this.hadOwnStock() === this.ownStock()) return null;
+    return this.ownStock()
+      ? 'Al cambiar a esta categoría, se eliminará la receta actual y se creará un registro de inventario.'
+      : 'Al cambiar a esta categoría, se eliminará el registro de inventario asociado y deberás configurar una receta.';
+  });
 
-    // Actualizar el producto
-    this.productService
-      .updateProductFull(this.productId(), request)
-      .pipe(
-        switchMap(() => {
-          // Si es bebida/descartable y tenemos inventoryId, actualizar la cantidad en inventory
-          if (this.isBeverageOrDisposable() && this.inventoryId()) {
-            return this.inventoryService.update(this.inventoryId()!, {
-              quantity: this.inventoryQuantity(),
-            });
-          }
-          return of(null);
-        }),
-      )
-      .subscribe({
-        next: () => {
-          this.router.navigate(['/inventory']);
-        },
-        error: (err) => {
-          console.error('Error updating product:', err);
-          this.errorMessage.set(
-            err.error?.message || 'Error al actualizar el producto',
-          );
-          this.isSubmitting.set(false);
-        },
-      });
+  protected readonly productForm = form(
+    this.product,
+    productSchema(() => this.ownStock()),
+    { submission: { action: () => this.save() } },
+  );
+
+  protected readonly showRecipeModal = signal(false);
+  protected readonly confirmingDelete = signal(false);
+  protected readonly isDeleting = signal(false);
+  protected readonly deleteError = signal<string | null>(null);
+
+  protected setRecipe(recipe: RecipeItem[]) {
+    this.productForm.recipe().value.set(recipe);
   }
 
-  onPriceChange(value: number): void {
-    this.errorMessage.set(null);
-    this.price.set(this.roundToTwoDecimals(value));
+  protected removeRecipeItem(index: number) {
+    this.setRecipe(this.product().recipe.filter((_, i) => i !== index));
   }
 
-  onInventoryQuantityChange(value: number): void {
-    // Para bebidas/descartables, solo enteros
-    if (!Number.isInteger(value)) {
-      this.errorMessage.set(
-        'La cantidad solo acepta números enteros, no decimales',
-      );
-      this.inventoryQuantity.set(Math.floor(value));
-      return;
-    }
-    this.errorMessage.set(null);
-    this.inventoryQuantity.set(value);
-  }
-
-  private roundToTwoDecimals(value: number): number {
-    return Math.round(value * 100) / 100;
-  }
-
-  onDelete(): void {
-    if (!confirm('¿Estás seguro de que deseas eliminar este producto?')) {
-      return;
-    }
-
-    this.isDeleting.set(true);
-    this.productService.deleteProduct(this.productId()).subscribe({
-      next: () => {
-        this.router.navigate(['/inventory']);
-      },
-      error: (err) => {
-        console.error('Error deleting product:', err);
-        this.errorMessage.set('Error al eliminar el producto');
-        this.isDeleting.set(false);
-      },
-    });
-  }
-
-  goBack(): void {
+  protected goBack() {
     this.router.navigate(['/inventory']);
+  }
+
+  protected askDelete() {
+    this.deleteError.set(null);
+    this.confirmingDelete.set(true);
+  }
+
+  protected async delete() {
+    this.isDeleting.set(true);
+    try {
+      await firstValueFrom(this.productService.deleteProduct(this.id()));
+      this.goBack();
+    } catch (error) {
+      this.deleteError.set(errorMessage(error, 'Error al eliminar el producto'));
+    } finally {
+      this.isDeleting.set(false);
+    }
+  }
+
+  private findType(typeId: string): ProductType | undefined {
+    return this.productTypes().find(({ id }) => String(id) === typeId);
+  }
+
+  private async save() {
+    const { name, price, description, typeId, quantity, recipe } = this.product();
+    const original = this.originalProduct();
+    const stock = this.stock();
+
+    try {
+      await firstValueFrom(
+        this.productService.updateProductFull(this.id(), {
+          name: name.trim(),
+          price: round2(price!),
+          description: description.trim(),
+          productTypeId: Number(typeId),
+          active: original?.active ?? true,
+          available: original?.available ?? true,
+          ...(this.ownStock()
+            ? { initialQuantity: quantity ?? 0 }
+            : { recipe: toRecipeRequest(recipe) }),
+        }),
+      );
+      // El stock existente se actualiza aparte; el de un plato convertido lo crea el backend
+      if (this.ownStock() && stock) {
+        await firstValueFrom(
+          this.inventoryService.update(stock.inventoryId, { quantity: quantity ?? 0 }),
+        );
+      }
+      this.goBack();
+      return null;
+    } catch (error) {
+      return serverError(error, 'Error al actualizar el producto');
+    }
   }
 }

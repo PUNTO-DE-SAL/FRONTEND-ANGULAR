@@ -1,18 +1,18 @@
 <td
   class="pds-table-td font-mono text-brand font-semibold group-hover:text-brand transition-colors"
-  (click)="openPaymentDetails()"
+  (click)="viewDetails.emit(payment())"
 >
   #{{ payment().id }}
 </td>
 
-<td class="pds-table-td-center cursor-pointer" (click)="openPaymentDetails()">
+<td class="pds-table-td-center cursor-pointer" (click)="viewDetails.emit(payment())">
   <div class="flex items-center justify-center gap-2">
     <i class="fa-regular fa-calendar text-text-muted text-sm"></i>
     <span>{{ payment().createdAt | date: "dd/MM/yyyy" }}</span>
   </div>
 </td>
 
-<td class="pds-table-td-center cursor-pointer" (click)="openPaymentDetails()">
+<td class="pds-table-td-center cursor-pointer" (click)="viewDetails.emit(payment())">
   <div class="flex items-center justify-center gap-2">
     <i class="fa-regular fa-clock text-text-muted text-sm"></i>
     <span>{{ payment().createdAt | date: "HH:mm" }}</span>
@@ -21,33 +21,33 @@
 
 <td
   class="pds-table-td-center cursor-pointer font-semibold"
-  (click)="openPaymentDetails()"
+  (click)="viewDetails.emit(payment())"
 >
   <span class="font-bold text-lg text-brand">
-    {{ formatAmount(payment().amount) | currency: "S/ " }}
+    {{ payment().amount / 100 | currency: "S/ " }}
   </span>
 </td>
 
-<td class="pds-table-td-center cursor-pointer" (click)="openPaymentDetails()">
+<td class="pds-table-td-center cursor-pointer" (click)="viewDetails.emit(payment())">
   <div class="flex items-center justify-center gap-2">
     @if (payment().paymentType === paymentType.MOBILE_WALLET) {
       <div class="badge badge-outline gap-2 py-3 px-3">
         <i class="fa-solid fa-mobile-screen-button text-sm"></i>
-        {{ getPaymentTypeText(payment().paymentType) }}
+        {{ typeLabel() }}
       </div>
     } @else {
       <div class="badge badge-outline gap-2 py-3 px-3">
         <i class="fa-solid fa-money-bill-wave text-sm"></i>
-        {{ getPaymentTypeText(payment().paymentType) }}
+        {{ typeLabel() }}
       </div>
     }
   </div>
 </td>
 
-<td class="pds-table-td-center cursor-pointer" (click)="openPaymentDetails()">
+<td class="pds-table-td-center cursor-pointer" (click)="viewDetails.emit(payment())">
   <span
     class="badge {{
-      getStatusClass(payment().state)
+      state().badge
     }} gap-2 py-3 px-3 font-medium"
   >
     @if (payment().state === "paid") {
@@ -59,7 +59,7 @@
     ) {
       <i class="fa-solid fa-circle-xmark text-sm"></i>
     }
-    {{ getStatusText(payment().state) }}
+    {{ state().label }}
   </span>
 </td>
 
@@ -67,7 +67,7 @@
   <div class="flex items-center justify-center">
     <button
       class="pds-btn-primary btn-sm"
-      (click)="onCreateVoucher($event)"
+      (click)="createVoucher.emit(payment())"
       [disabled]="payment().state !== 'paid'"
       title="Generar comprobante"
     >

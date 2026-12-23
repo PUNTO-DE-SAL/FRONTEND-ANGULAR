@@ -1,4 +1,4 @@
-import { Component, input, output, linkedSignal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, output, linkedSignal } from '@angular/core';
 import {
   ContentOrder,
   OrderStatus,
@@ -17,7 +17,6 @@ interface StatusChange {
 @Component({
   selector: 'app-order-list',
   imports: [OrderListItemComponent, OrderViewComponent, PaginationComponent, ListStateComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './order-list.component.html',
 })
 export class OrderListComponent {
@@ -27,6 +26,7 @@ export class OrderListComponent {
   isEmpty      = input<boolean>(false);
   isLoading    = input<boolean>(false);
   errorMessage = input<string | null>(null);
+  retry = output<void>();
 
   /** Al recargar la lista, el detalle abierto toma los datos nuevos del pedido */
   selectedOrder = linkedSignal<ContentOrder[], ContentOrder | null>({

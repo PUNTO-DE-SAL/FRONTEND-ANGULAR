@@ -5,7 +5,7 @@ This file provides guidance to WARP (warp.dev) when working with code in this re
 ## Project Overview
 DclassicApp is a modern Angular 22 application using the latest Angular features including:
 - **Angular 22.3** with the new application builder
-- **Zoneless change detection** (`provideZonelessChangeDetection()`)
+- **Zoneless change detection** (default in Angular 22, no provider needed)
 - **Standalone components** architecture (no NgModules)
 - **Angular Signals** for reactive state management
 - **TypeScript 6.0** with strict configuration
@@ -18,8 +18,8 @@ DclassicApp is a modern Angular 22 application using the latest Angular features
 - `ng build --watch --configuration development` or `npm run watch` - Build in watch mode for development
 
 ### Testing
-- `ng test` or `npm test` - Run unit tests with Karma/Jasmine
-- Tests are configured with Karma, Chrome launcher, and coverage reporting
+- `ng test` or `npm test` - Run unit tests with Vitest (jsdom)
+- `ng test --no-watch` - Run them once
 
 ### Code Generation
 - `ng generate component <name>` - Create new component
@@ -35,7 +35,12 @@ DclassicApp is a modern Angular 22 application using the latest Angular features
 
 ### Component Architecture
 - **Standalone components**: All components use `imports` array instead of NgModules
-- **Signals**: Use `signal()` for reactive state (see `title` signal in App component)
+- **State**: `signal()`, `computed()`, `linkedSignal()`; two-way state with `model()`
+- **Reads**: `rxResource()` with its dependencies in `params`; read it through `valueOr()` because `value()` throws on error, and show failures with `<app-load-error>`
+- **Writes**: imperative, `firstValueFrom()` inside async handlers or the `submission.action` of a form
+- **Forms**: Signal Forms (`form()`, `[formRoot]`, `[formField]`); no `FormsModule` or `ReactiveFormsModule`
+- **Services**: `@Service()` instead of `@Injectable()`
+- **RxJS** stays only for events (WebSocket, order/table sync), HTTP and timers
 - **Component naming**: Uses `App` class name instead of `AppComponent`
 
 ### File Structure Patterns
@@ -52,7 +57,7 @@ DclassicApp is a modern Angular 22 application using the latest Angular features
 ### Routing
 - Uses Angular Router with `provideRouter(routes)`
 - Routes defined in `src/app/app.routes.ts`
-- Currently empty routes array (ready for expansion)
+- Route params reach components as inputs (`withComponentInputBinding()`)
 
 ## Build Configuration
 - **Production builds**: Optimized with budgets (500kB warning, 1MB error)
@@ -61,7 +66,6 @@ DclassicApp is a modern Angular 22 application using the latest Angular features
 - **Global styles**: `src/styles.css`
 
 ## Development Notes
-- This is a fresh Angular CLI project generated with version 20.1.1
 - Uses the modern Angular application builder (`@angular/build:application`)
 - Configured with Prettier for HTML formatting with Angular parser
 - Browser target: Modern browsers supporting ES2022

@@ -1,6 +1,6 @@
 <!-- ── Modal principal: Procesar Pago ──────────────────────────── -->
-@if (isOpen() && !showQrModal() && (!existingOrder() || changingMethod())) {
-  <div class="pds-modal-overlay z-60" (click)="onCancel()">
+@if (step() === 'method') {
+  <div class="pds-modal-overlay z-60" (click)="closed.emit()">
     <div class="pds-modal max-w-md" (click)="$event.stopPropagation()">
       <!-- Header -->
       <div class="pds-modal-header">
@@ -8,7 +8,7 @@
         <h3 class="pds-modal-title">Procesar Pago</h3>
         <button
           class="pds-modal-close"
-          (click)="onCancel()"
+          (click)="closed.emit()"
           aria-label="Cerrar"
         >
           <span class="fa-solid fa-xmark text-sm"></span>
@@ -23,37 +23,37 @@
             <span class="pds-section-title mb-0">Cliente</span>
             <button
               class="pds-btn-primary btn-sm"
-              (click)="onOpenClientSelector()"
+              (click)="clientSelector().open()"
               [disabled]="isProcessing()"
             >
               <span class="fa-solid fa-user-plus text-sm"></span>
-              {{ selectedClient() ? "Cambiar" : "Seleccionar" }}
+              {{ client() ? "Cambiar" : "Seleccionar" }}
             </button>
           </div>
 
-          @if (selectedClient()) {
+          @if (client(); as client) {
             <div class="space-y-1.5 text-sm">
               <p class="font-semibold text-text-primary">
-                {{ getClientFullName() }}
+                {{ client.name }} {{ client.lastname }}
               </p>
               <div class="flex items-center gap-2 text-text-secondary">
                 <span class="fa-solid fa-id-card text-sm"></span>
-                <span>{{ selectedClient()!.documentNumber }}</span>
+                <span>{{ client.documentNumber }}</span>
               </div>
               <div class="flex items-center gap-2 text-text-secondary">
                 <span class="fa-solid fa-envelope text-sm"></span>
-                <span>{{ selectedClient()!.email }}</span>
+                <span>{{ client.email }}</span>
               </div>
               <div class="flex items-center gap-2 text-text-secondary">
                 <span class="fa-solid fa-phone text-sm"></span>
-                <span>{{ selectedClient()!.phone }}</span>
+                <span>{{ client.phone }}</span>
               </div>
             </div>
           } @else {
             <div class="pds-empty py-4">
               <span class="fa-solid fa-user-slash text-2xl"></span>
               <p class="text-sm">No hay cliente seleccionado</p>
-              @if (selectedPaymentMethod() === "cash") {
+              @if (method() === PaymentType.CASH) {
                 <p class="text-sm text-text-muted">
                   Opcional en efectivo; necesario para emitir comprobante
                 </p>
@@ -95,11 +95,11 @@
             <button
               class="btn btn-sm flex-col gap-1 h-auto py-3
                 {{
-                selectedPaymentMethod() === 'mobile_wallet'
+                method() === PaymentType.MOBILE_WALLET
                   ? 'pds-btn-primary'
                   : 'pds-btn-secondary'
               }}"
-              (click)="onSelectPaymentMethod('mobile_wallet')"
+              (click)="method.set(PaymentType.MOBILE_WALLET)"
               [disabled]="isProcessing()"
             >
               <span class="fa-solid fa-mobile-screen text-base"></span>
@@ -108,11 +108,11 @@
             <button
               class="btn btn-sm flex-col gap-1 h-auto py-3
                 {{
-                selectedPaymentMethod() === 'cash'
+                method() === PaymentType.CASH
                   ? 'pds-btn-primary'
                   : 'pds-btn-secondary'
               }}"
-              (click)="onSelectPaymentMethod('cash')"
+              (click)="method.set(PaymentType.CASH)"
               [disabled]="isProcessing()"
             >
               <span class="fa-solid fa-cash-register text-base"></span>
@@ -122,7 +122,7 @@
         </div>
 
         <!-- Info del método -->
-        @if (selectedPaymentMethod() === "mobile_wallet") {
+        @if (method() === PaymentType.MOBILE_WALLET) {
           <div class="pds-alert-info">
             <span class="fa-solid fa-qrcode shrink-0"></span>
             <div class="text-sm">
@@ -154,7 +154,7 @@
 
         <!-- Logotipos -->
         <div class="border-t border-border pt-3">
-          @if (selectedPaymentMethod() === "mobile_wallet") {
+          @if (method() === PaymentType.MOBILE_WALLET) {
             <p class="text-sm text-text-muted text-center mb-2">
               Billeteras aceptadas:
             </p>
@@ -206,7 +206,7 @@
       <div class="pds-modal-footer">
         <button
           class="pds-btn-secondary btn-sm"
-          (click)="onCancel()"
+          (click)="closed.emit()"
           [disabled]="isProcessing()"
         >
           Cancelar
@@ -216,13 +216,13 @@
           (click)="onPay()"
           [disabled]="
             isProcessing() ||
-            (selectedPaymentMethod() === 'mobile_wallet' && !selectedClient())
+            (method() === PaymentType.MOBILE_WALLET && !client())
           "
         >
           @if (isProcessing()) {
             <span class="loading loading-spinner loading-sm"></span>
             Procesando...
-          } @else if (selectedPaymentMethod() === "mobile_wallet") {
+          } @else if (method() === PaymentType.MOBILE_WALLET) {
             <span class="fa-solid fa-qrcode text-sm"></span>
             Generar QR
           } @else {
@@ -236,15 +236,15 @@
 }
 
 <!-- ── Modal: QR generado ─────────────────────────────────────── -->
-@if (showQrModal() && qrResponse()) {
-  <div class="pds-modal-overlay z-60" (click)="closeQrModal()">
+@if (step() === 'qr' && qr(); as qr) {
+  <div class="pds-modal-overlay z-60" (click)="closed.emit()">
     <div class="pds-modal max-w-lg" (click)="$event.stopPropagation()">
       <div class="pds-modal-header">
         <span class="fa-solid fa-qrcode text-brand text-lg shrink-0"></span>
         <h3 class="pds-modal-title">Escanea el QR para Pagar</h3>
         <button
           class="pds-modal-close"
-          (click)="closeQrModal()"
+          (click)="closed.emit()"
           aria-label="Cerrar"
         >
           <span class="fa-solid fa-xmark text-sm"></span>
@@ -256,7 +256,7 @@
         <div class="flex justify-center">
           <div class="bg-white p-3 rounded-xl shadow-lg">
             <img
-              [src]="qrResponse()!.qr"
+              [src]="qr.qr"
               alt="Código QR"
               class="w-56 h-56 sm:w-64 sm:h-64 object-contain"
             />
@@ -268,18 +268,18 @@
           <div class="pds-info-row">
             <span class="pds-info-label">Monto</span>
             <span class="pds-info-value font-mono text-brand text-lg">
-              S/ {{ (qrResponse()!.amount / 100).toFixed(2) }}
+              S/ {{ (qr.amount / 100).toFixed(2) }}
             </span>
           </div>
           <div class="pds-info-row">
             <span class="pds-info-label">Código</span>
             <div class="flex items-center gap-2">
               <span class="pds-info-value font-mono">{{
-                qrResponse()!.payment_code
+                qr.payment_code
               }}</span>
               <button
                 class="pds-btn-icon relative"
-                (click)="copyPaymentCode()"
+                (click)="copyPaymentCode(qr.payment_code)"
                 title="Copiar código"
               >
                 @if (showCopyToast()) {
@@ -295,24 +295,31 @@
           <div class="pds-info-row">
             <span class="pds-info-label">Estado</span>
             <span class="badge badge-warning text-sm">{{
-              qrResponse()!.state
+              qr.state
             }}</span>
           </div>
           <div class="pds-info-row">
             <span class="pds-info-label">Orden</span>
             <span class="pds-info-value font-mono text-sm">{{
-              qrResponse()!.order_number
+              qr.order_number
             }}</span>
           </div>
           <div class="pds-info-row">
             <span class="pds-info-label">Expira</span>
             <span class="pds-info-value text-sm">
               {{
-                qrResponse()!.expiration_date * 1000 | date: "dd/MM/yyyy HH:mm"
+                qr.expiration_date * 1000 | date: "dd/MM/yyyy HH:mm"
               }}
             </span>
           </div>
         </div>
+
+        @if (qrError()) {
+          <div role="alert" class="pds-alert-error">
+            <span class="fa-solid fa-exclamation-triangle shrink-0"></span>
+            <span>{{ qrError() }}</span>
+          </div>
+        }
 
         <!-- Instrucciones -->
         <div class="pds-alert-info">
@@ -322,7 +329,7 @@
             <li>Escanea el código QR</li>
             <li>
               Confirma el pago de
-              <strong>S/ {{ (qrResponse()!.amount / 100).toFixed(2) }}</strong>
+              <strong>S/ {{ (qr.amount / 100).toFixed(2) }}</strong>
             </li>
             <li>Espera la confirmación</li>
           </ol>
@@ -331,7 +338,7 @@
         <!-- Acciones alternativas -->
         <div class="grid grid-cols-2 gap-2">
           <a
-            [href]="qrResponse()!.url_pe"
+            [href]="qr.url_pe"
             target="_blank"
             class="pds-btn-secondary btn-sm justify-center"
           >
@@ -339,7 +346,7 @@
             Abrir en navegador
           </a>
           <a
-            [href]="qrResponse()!.qr"
+            [href]="qr.qr"
             download="qr-pago.png"
             class="pds-btn-secondary btn-sm justify-center"
           >
@@ -376,7 +383,7 @@
         </button>
         <button
           class="pds-btn-primary btn-sm flex-1 justify-center"
-          (click)="closeQrModal()"
+          (click)="closed.emit()"
         >
           <span class="fa-solid fa-check text-sm"></span>
           Entendido
@@ -387,7 +394,7 @@
 }
 
 <!-- ── Modal: Pago QR confirmado ─────────────────────────────── -->
-@if (showPaymentSuccessModal()) {
+@if (step() === 'qr-paid') {
   <div class="pds-modal-overlay z-60">
     <div class="pds-modal max-w-md">
       <div class="pds-modal-body text-center py-6 space-y-4">
@@ -404,20 +411,20 @@
           </p>
         </div>
 
-        @if (qrResponse()) {
+        @if (qr(); as qr) {
           <div
             class="bg-green-500/10 border border-green-500/30 rounded-xl p-4 space-y-2"
           >
             <div class="flex justify-between text-sm">
               <span class="text-green-400">Monto pagado</span>
               <span class="text-green-400 font-bold font-mono">
-                S/ {{ (qrResponse()!.amount / 100).toFixed(2) }}
+                S/ {{ (qr.amount / 100).toFixed(2) }}
               </span>
             </div>
             <div class="flex justify-between text-sm">
               <span class="text-green-400">Orden</span>
               <span class="text-green-400 font-mono">{{
-                qrResponse()!.order_number
+                qr.order_number
               }}</span>
             </div>
           </div>
@@ -427,7 +434,7 @@
       <div class="pds-modal-footer">
         <button
           class="pds-btn-primary btn-sm w-full justify-center"
-          (click)="closePaymentSuccessModal()"
+          (click)="closed.emit()"
         >
           <span class="fa-solid fa-check text-sm"></span>
           Continuar
@@ -438,7 +445,7 @@
 }
 
 <!-- ── Modal: Pago en efectivo confirmado ─────────────────────── -->
-@if (showCashPaymentModal() && cashPaymentData()) {
+@if (cashPayment(); as payment) {
   <div class="pds-modal-overlay z-60">
     <div class="pds-modal max-w-md">
       <div class="pds-modal-body space-y-4 py-6">
@@ -466,13 +473,13 @@
           <div class="flex justify-between text-sm">
             <span class="text-green-400">ID Pago</span>
             <span class="text-green-400 font-mono text-sm"
-              >#{{ cashPaymentData()!.id }}</span
+              >#{{ payment.id }}</span
             >
           </div>
           <div class="flex justify-between">
             <span class="text-green-400 text-sm">Monto pagado</span>
             <span class="text-green-400 text-xl font-bold font-mono">
-              S/ {{ formatAmount(cashPaymentData()!.amount) }}
+              S/ {{ (payment.amount / 100).toFixed(2) }}
             </span>
           </div>
           <div class="flex justify-between text-sm">
@@ -486,31 +493,31 @@
             <span class="text-green-400">Estado</span>
             <span class="badge badge-success badge-sm">Pagado</span>
           </div>
-          @if (cashPaymentData()!.order) {
+          @if (payment.order) {
             <div class="flex justify-between text-sm">
               <span class="text-green-400">Orden</span>
               <span class="text-green-400 font-mono">{{
-                cashPaymentData()!.order.id
+                payment.order.id
               }}</span>
             </div>
             <div class="flex justify-between text-sm">
               <span class="text-green-400">Mesa</span>
               <span class="text-green-400"
-                >Mesa {{ cashPaymentData()!.order.tableId }}</span
+                >Mesa {{ payment.order.tableId }}</span
               >
             </div>
           }
           <div class="flex justify-between text-sm">
             <span class="text-green-400">Fecha</span>
             <span class="text-green-400">{{
-              cashPaymentData()!.paidAt | date: "dd/MM/yyyy HH:mm"
+              payment.paidAt | date: "dd/MM/yyyy HH:mm"
             }}</span>
           </div>
-          @if (cashPaymentData()!.description) {
+          @if (payment.description) {
             <div class="border-t border-green-500/30 pt-2 text-left">
               <p class="text-green-400 text-sm mb-1">Descripción</p>
               <p class="text-text-primary text-sm">
-                {{ cashPaymentData()!.description }}
+                {{ payment.description }}
               </p>
             </div>
           }
@@ -526,7 +533,7 @@
       <div class="pds-modal-footer">
         <button
           class="pds-btn-primary btn-sm w-full justify-center"
-          (click)="closeCashPaymentModal()"
+          (click)="closed.emit()"
         >
           <span class="fa-solid fa-check text-sm"></span>
           Continuar
@@ -537,8 +544,4 @@
 }
 
 <!-- Selector de cliente -->
-<app-client-selector
-  #clientSelector
-  (clientSelected)="onClientSelected($event)"
-  (cancel)="onClientSelectorCancel()"
-/>
+<app-client-selector (clientSelected)="onClientSelected($event)" />

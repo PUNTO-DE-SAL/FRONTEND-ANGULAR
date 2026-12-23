@@ -1,50 +1,50 @@
-import { Component, effect, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { PensionistaService } from '@pensionistas/services/pensionista.service';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { form, FormField, FormRoot, min, required } from '@angular/forms/signals';
+import { firstValueFrom } from 'rxjs';
+
 import { Pensionista } from '@pensionistas/interfaces/pensionista.interface';
+import { PensionistaService } from '@pensionistas/services/pensionista.service';
+import { FieldErrorComponent } from '@shared/components/field-error/field-error.component';
+import { wholeNumber } from '@shared/utils/form-rules.utils';
+import { serverError } from '@shared/utils/http-error.utils';
 
 @Component({
   selector: 'app-pensionista-renew-modal',
-  standalone: true,
-  imports: [DecimalPipe],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [DecimalPipe, FormField, FormRoot, FieldErrorComponent],
   templateUrl: './pensionista-renew-modal.component.html',
 })
 export class PensionistaRenewModalComponent {
-  private service = inject(PensionistaService);
+  private readonly service = inject(PensionistaService);
 
-  show       = input<boolean>(false);
-  pensionista = input<Pensionista | null>(null);
+  readonly pensionista = input.required<Pensionista>();
 
-  confirmed = output<void>();
-  cancelled = output<void>();
+  readonly confirmed = output<void>();
+  readonly cancelled = output<void>();
 
-  credits  = signal(30);
-  saving   = signal(false);
-  error    = signal<string | null>(null);
+  protected readonly renewForm = form(
+    signal<{ credits: number | null }>({ credits: 30 }),
+    (path) => {
+      required(path.credits, { message: 'Ingresa los créditos.' });
+      min(path.credits, 1, { message: 'Debe agregar al menos 1 crédito.' });
+      wholeNumber(path.credits, 'Los créditos deben ser un número entero.');
+    },
+    { submission: { action: () => this.renew() } },
+  );
 
-  constructor() {
-    effect(() => {
-      if (this.show()) {
-        this.credits.set(30);
-        this.error.set(null);
-      }
-    });
-  }
+  protected readonly cost = computed(
+    () => (this.renewForm.credits().value() ?? 0) * this.pensionista().planPricePerMeal,
+  );
 
-  setCredits(v: string) { this.credits.set(+v); }
-
-  renew() {
-    const p = this.pensionista();
-    if (!p || this.credits() < 1) return;
-    this.saving.set(true);
-    this.error.set(null);
-    this.service.renew(p.id, this.credits()).subscribe({
-      next: () => { this.saving.set(false); this.confirmed.emit(); },
-      error: (err) => {
-        this.error.set(err?.error?.message ?? 'Error al renovar');
-        this.saving.set(false);
-      },
-    });
+  private async renew() {
+    try {
+      await firstValueFrom(
+        this.service.renew(this.pensionista().id, this.renewForm.credits().value()!),
+      );
+      this.confirmed.emit();
+      return null;
+    } catch (error) {
+      return serverError(error, 'Error al renovar');
+    }
   }
 }

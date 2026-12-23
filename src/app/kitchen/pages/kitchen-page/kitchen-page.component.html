@@ -2,27 +2,24 @@
 
   <!-- Header / Nav de cocina -->
   <app-kitchen-nav
-    [productTypes]="productTypeResource.value() ?? []"
-    [orders]="ordersResource.value()?.content ?? []"
+    [orders]="orders()"
     [currentPage]="currentPage()"
-    [totalPages]="ordersResource.value()?.totalPages ?? 0"
-    [error]="ordersResource.error()"
+    [totalPages]="totalPages()"
     [isLoading]="ordersResource.isLoading()"
-    [refreshTrigger]="refreshProductsTrigger()"
+    [tableNumber]="tableNumber()"
+    (tableNumberChange)="onTableSearch($event)"
     (refresh)="onRefresh()"
-    (updatedProductStaus)="onProductStatusUpdated($event)"
-    (value)="tableNumber.set($event)"
   />
 
   <!-- Lista de órdenes KDS — ocupa todo el espacio restante -->
   <main class="flex-1 overflow-y-auto min-h-0">
     <app-kitchen-order-list
-      [orders]="ordersResource.value()?.content ?? []"
-      [isLoading]="ordersResource.isLoading() && !ordersResource.error()"
-      [error]="ordersResource.error()"
+      [orders]="orders()"
+      [isLoading]="ordersResource.status() === 'loading'"
+      [errorMessage]="loadError()"
+      (retry)="ordersResource.reload()"
       (statusChange)="onStatusChange($event.orderId, $event.newStatus)"
-      (refresh)="onRefresh()"
-      (servedProductOrder)="onServerProductOrder($event)"
+      (servedProductOrder)="onServeProduct($event)"
     />
   </main>
 

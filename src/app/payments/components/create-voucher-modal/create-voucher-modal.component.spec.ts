@@ -25,7 +25,6 @@ describe('CreateVoucherModalComponent', () => {
       ],
     });
     const fixture = TestBed.createComponent(CreateVoucherModalComponent);
-    fixture.componentRef.setInput('isOpen', false);
     fixture.componentRef.setInput('payment', {
       id: 1,
       amount,

@@ -1,26 +1,15 @@
-import { Component, EventEmitter, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 
 import { UUID } from '../../interfaces/order.interface';
 
 @Component({
   selector: 'app-confirm-modify-modal',
-  standalone: true,
-  imports: [],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './confirm-modify-modal.component.html',
 })
 export class ConfirmModifyModalComponent {
-  isOpen = input<boolean>(false);
-  orderId = input<UUID>('');
+  readonly isOpen = input(false);
+  readonly orderId = input.required<UUID>();
 
-  confirm = output<boolean>();
-  cancel = output<void>();
-
-  onConfirm(): void {
-    this.confirm.emit(true);
-  }
-
-  onCancel(): void {
-    this.cancel.emit();
-  }
+  readonly confirm = output<void>();
+  readonly cancel = output<void>();
 }

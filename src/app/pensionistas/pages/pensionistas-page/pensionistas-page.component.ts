@@ -1,8 +1,10 @@
-import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 
 import { PensionistaService } from '@pensionistas/services/pensionista.service';
-import { Pensionista } from '@pensionistas/interfaces/pensionista.interface';
+import { Pensionista, RESTPensionista } from '@pensionistas/interfaces/pensionista.interface';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { valueOr } from '@shared/utils/resource.utils';
 import { PageHeaderComponent } from '@shared/components/page-header/page-header.component';
 import { KpiCardComponent } from '@shared/components/kpi-card/kpi-card.component';
 import { PensionistaCardComponent } from '@pensionistas/components/pensionista-card/pensionista-card.component';
@@ -12,8 +14,8 @@ import { PensionistaHistorialModalComponent } from '@pensionistas/components/pen
 
 @Component({
   selector: 'app-pensionistas-page',
-  standalone: true,
   imports: [
+    LoadErrorComponent,
     PageHeaderComponent,
     KpiCardComponent,
     PensionistaCardComponent,
@@ -21,7 +23,6 @@ import { PensionistaHistorialModalComponent } from '@pensionistas/components/pen
     PensionistaRenewModalComponent,
     PensionistaHistorialModalComponent,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './pensionistas-page.component.html',
 })
 export default class PensionistasPageComponent {
@@ -29,25 +30,20 @@ export default class PensionistasPageComponent {
 
   pensionistasResource = rxResource({ stream: () => this.service.findAll() });
 
-  pensionistas = computed(() => this.pensionistasResource.value()?.content ?? []);
+  pensionistas = computed(() => valueOr<RESTPensionista | null>(this.pensionistasResource, null)?.content ?? []);
   activos      = computed(() => this.pensionistas().filter(p => p.active).length);
   sinCreditos  = computed(() => this.pensionistas().filter(p => p.creditsRemaining === 0).length);
 
   showForm     = signal(false);
   editTarget   = signal<Pensionista | null>(null);
 
-  showRenew    = signal(false);
   renewTarget  = signal<Pensionista | null>(null);
 
-  showHistorial    = signal(false);
   historialTarget  = signal<Pensionista | null>(null);
 
   openCreate() { this.editTarget.set(null); this.showForm.set(true); }
   openEdit(p: Pensionista) { this.editTarget.set(p); this.showForm.set(true); }
   onFormDone() { this.showForm.set(false); this.pensionistasResource.reload(); }
 
-  openRenew(p: Pensionista) { this.renewTarget.set(p); this.showRenew.set(true); }
-  onRenewDone() { this.showRenew.set(false); this.pensionistasResource.reload(); }
-
-  openHistorial(p: Pensionista) { this.historialTarget.set(p); this.showHistorial.set(true); }
+  onRenewDone() { this.renewTarget.set(null); this.pensionistasResource.reload(); }
 }

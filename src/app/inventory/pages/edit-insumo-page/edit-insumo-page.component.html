@@ -1,8 +1,13 @@
 <div class="pds-modal-overlay" (click)="goBack()">
-  <div class="pds-modal max-w-lg" (click)="$event.stopPropagation()">
-    @if (isLoading()) {
+  <form class="pds-modal max-w-lg" (click)="$event.stopPropagation()" [formRoot]="insumoForm">
+    @if (itemResource.isLoading()) {
       <div class="pds-modal-body flex justify-center py-10">
         <span class="loading loading-bars loading-lg text-brand"></span>
+      </div>
+    } @else if (itemResource.error()) {
+      <div class="pds-modal-body space-y-4">
+        <app-load-error [resource]="itemResource" fallback="No se pudo cargar el insumo" />
+        <button type="button" class="pds-btn-secondary btn-sm" (click)="goBack()">Volver</button>
       </div>
     } @else {
       <div class="pds-modal-header">
@@ -13,41 +18,29 @@
         </div>
         <div class="flex-1 min-w-0">
           <h2 class="pds-modal-title truncate">
-            {{ originalItem()?.name ?? "Ingrediente" }}
+            {{ item()?.name ?? "Ingrediente" }}
           </h2>
           <span
             class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 mt-0.5"
           >
-            {{ typeLabels[selectedType()] }}
+            {{ typeLabels[item()!.type] }}
           </span>
         </div>
-        <button class="pds-modal-close" (click)="goBack()">
+        <button type="button" aria-label="Cerrar" class="pds-modal-close" (click)="goBack()">
           <span class="fa-solid fa-xmark"></span>
         </button>
       </div>
 
       <div class="pds-modal-body">
-        @if (errorMessage()) {
-          <div class="pds-alert-error mb-4">
-            <span class="fa-solid fa-exclamation-circle shrink-0"></span>
-            {{ errorMessage() }}
-          </div>
-        }
+        <app-field-error [state]="insumoForm()" />
 
-        <app-insumo-fields
-          [(name)]="name"
-          [(quantity)]="quantity"
-          [(selectedUnit)]="selectedUnit"
-          [allowedUnits]="allowedUnits"
-          [quantityStep]="quantityStep"
-          (unitChange)="onUnitChange($event)"
-        />
+        <app-insumo-fields [fields]="insumoForm" />
       </div>
 
       <div class="pds-modal-footer">
         <button
           type="button"
-          (click)="onDelete()"
+          (click)="askDelete()"
           [disabled]="isDeleting()"
           class="pds-btn-danger btn-sm disabled:opacity-50 mr-auto"
         >
@@ -66,12 +59,11 @@
           Cancelar
         </button>
         <button
-          type="button"
-          (click)="onSubmit($event)"
-          [disabled]="isSubmitting()"
+          type="submit"
+          [disabled]="insumoForm().submitting()"
           class="pds-btn-primary btn-sm disabled:opacity-50"
         >
-          @if (isSubmitting()) {
+          @if (insumoForm().submitting()) {
             <span class="loading loading-spinner loading-sm"></span>
             Guardando...
           } @else {
@@ -80,5 +72,16 @@
         </button>
       </div>
     }
-  </div>
+  </form>
 </div>
+
+@if (confirmingDelete()) {
+  <app-confirm-dialog
+    title="Eliminar insumo"
+    message="¿Estás seguro de que deseas eliminar este insumo?"
+    [busy]="isDeleting()"
+    [error]="deleteError()"
+    (confirmed)="delete()"
+    (cancelled)="confirmingDelete.set(false)"
+  />
+}

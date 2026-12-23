@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import {
   AppNotification,
@@ -9,7 +9,6 @@ import {
 @Component({
   selector: 'app-notifications',
   imports: [DatePipe],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './notifications.component.html',
 })
 export class NotificationsComponent {

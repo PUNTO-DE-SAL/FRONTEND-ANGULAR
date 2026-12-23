@@ -35,6 +35,8 @@
     <div class="flex justify-center py-20">
       <span class="loading loading-bars loading-lg text-brand"></span>
     </div>
+  } @else if (separacionesResource.error()) {
+    <app-load-error [resource]="separacionesResource" fallback="No se pudieron cargar las separaciones." />
   } @else if (separaciones().length === 0) {
     <div class="pds-card flex flex-col items-center gap-4 py-20 text-center">
       <div class="w-16 h-16 rounded-2xl bg-background-secondary flex items-center justify-center">
@@ -63,12 +65,13 @@
 
 </main>
 
-<app-nueva-separacion-modal
-  [show]="showModal()"
-  [pensionistas]="pensionistas()"
-  [productosParaModal]="productosParaModal()"
-  [menuLoading]="menuResource.isLoading()"
-  [productsLoading]="availableProductsResource.isLoading()"
-  (confirmed)="onModalConfirmed()"
-  (cancelled)="showModal.set(false)"
-/>
+@if (showModal()) {
+  <app-nueva-separacion-modal
+    [pensionistas]="pensionistas()"
+    [productosParaModal]="productosParaModal()"
+    [menuLoading]="menuResource.isLoading()"
+    [productsLoading]="availableProductsResource.isLoading()"
+    (confirmed)="onModalConfirmed()"
+    (cancelled)="showModal.set(false)"
+  />
+}

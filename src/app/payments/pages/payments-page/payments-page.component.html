@@ -1,5 +1,15 @@
 <app-payments-list
-  [payments]="paymentsResource.value() ?? []"
-  (statusChange)="onStatusFilterChange($event)"
-  (paymentTypeChange)="onPaymentTypeFilterChange($event)"
-/>
+  [payments]="result().content"
+  [isLoading]="paymentsResource.status() === 'loading'"
+  [isLoaded]="paymentsResource.hasValue()"
+  [currentPage]="currentPage()"
+  [totalPages]="result().totalPages"
+  [totalElements]="result().totalElements"
+  [(search)]="search"
+  [status]="status()"
+  (statusChange)="onStatusFilter($event)"
+  [paymentType]="paymentType()"
+  (paymentTypeChange)="onTypeFilter($event)"
+>
+  <app-load-error [resource]="paymentsResource" fallback="Error al cargar los pagos" />
+</app-payments-list>

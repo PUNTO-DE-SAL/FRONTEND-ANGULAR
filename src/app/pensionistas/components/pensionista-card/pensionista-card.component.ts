@@ -1,12 +1,10 @@
-import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { Pensionista } from '@pensionistas/interfaces/pensionista.interface';
 
 @Component({
   selector: 'app-pensionista-card',
-  standalone: true,
   imports: [DecimalPipe],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './pensionista-card.component.html',
 })
 export class PensionistaCardComponent {

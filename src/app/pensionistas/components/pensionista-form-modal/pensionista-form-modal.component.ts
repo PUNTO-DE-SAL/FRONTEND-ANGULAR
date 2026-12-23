@@ -1,105 +1,84 @@
-import { Component, computed, effect, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { Component, computed, inject, input, linkedSignal, output } from '@angular/core';
+import { form, FormField, FormRoot, min, required } from '@angular/forms/signals';
+import { firstValueFrom } from 'rxjs';
+
+import {
+  CustomerOption,
+  CustomerSearchComponent,
+} from '@clients/components/customer-search/customer-search.component';
+import { CreatePensionistaRequest, Pensionista } from '@pensionistas/interfaces/pensionista.interface';
 import { PensionistaService } from '@pensionistas/services/pensionista.service';
-import { ClientService } from '@clients/service/client.service';
-import { Pensionista, CreatePensionistaRequest } from '@pensionistas/interfaces/pensionista.interface';
-import { Client } from '@clients/interfaces/client.interface';
+import { FieldErrorComponent } from '@shared/components/field-error/field-error.component';
+import { wholeNumber } from '@shared/utils/form-rules.utils';
+import { serverError } from '@shared/utils/http-error.utils';
+
+interface PensionistaForm {
+  customer: CustomerOption | null;
+  planCredits: number | null;
+  planPricePerMeal: number | null;
+  notes: string;
+}
 
 @Component({
   selector: 'app-pensionista-form-modal',
-  standalone: true,
-  imports: [DecimalPipe],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [DecimalPipe, FormField, FormRoot, CustomerSearchComponent, FieldErrorComponent],
   templateUrl: './pensionista-form-modal.component.html',
 })
 export class PensionistaFormModalComponent {
-  private service       = inject(PensionistaService);
-  private clientService = inject(ClientService);
+  private readonly service = inject(PensionistaService);
 
-  show       = input<boolean>(false);
-  editTarget = input<Pensionista | null>(null);
+  readonly editTarget = input<Pensionista | null>(null);
 
-  confirmed = output<void>();
-  cancelled = output<void>();
+  readonly confirmed = output<void>();
+  readonly cancelled = output<void>();
 
-  selectedCustomer     = signal<Client | null>(null);
-  customerQuery        = signal('');
-  customerResults      = signal<Client[]>([]);
-  customerDropdownOpen = signal(false);
-  private debounce: ReturnType<typeof setTimeout> | null = null;
+  protected readonly planForm = form(
+    linkedSignal<PensionistaForm>(() => {
+      const target = this.editTarget();
+      if (!target) return { customer: null, planCredits: 30, planPricePerMeal: 9, notes: '' };
+      const { customerId, name, planCredits, planPricePerMeal, notes } = target;
+      return {
+        customer: customerId === null ? null : { id: customerId, name },
+        planCredits,
+        planPricePerMeal,
+        notes: notes ?? '',
+      };
+    }),
+    (path) => {
+      required(path.customer, { message: 'Selecciona un cliente.' });
+      required(path.planCredits, { message: 'Ingresa los créditos.' });
+      min(path.planCredits, 1, { message: 'Debe tener al menos 1 crédito.' });
+      wholeNumber(path.planCredits, 'Los créditos deben ser un número entero.');
+      required(path.planPricePerMeal, { message: 'Ingresa el precio.' });
+      min(path.planPricePerMeal, 0, { message: 'El precio no puede ser negativo.' });
+    },
+    { submission: { action: () => this.save() } },
+  );
 
-  form = signal<Omit<CreatePensionistaRequest, 'customerId'>>({
-    planCredits: 30, planPricePerMeal: 9, notes: '',
+  protected readonly planTotal = computed(() => {
+    const { planCredits, planPricePerMeal } = this.planForm().value();
+    return (planCredits ?? 0) * (planPricePerMeal ?? 0);
   });
 
-  saving    = signal(false);
-  saveError = signal<string | null>(null);
-
-  planTotal = computed(() => (this.form().planCredits ?? 0) * (this.form().planPricePerMeal ?? 0));
-
-  constructor() {
-    effect(() => {
-      if (!this.show()) return;
-      const target = this.editTarget();
-      if (target) {
-        this.selectedCustomer.set({ id: target.customerId, name: target.name } as unknown as Client);
-        this.form.set({ planCredits: target.planCredits, planPricePerMeal: target.planPricePerMeal, notes: target.notes ?? '' });
-      } else {
-        this.selectedCustomer.set(null);
-        this.form.set({ planCredits: 30, planPricePerMeal: 9, notes: '' });
-      }
-      this.customerQuery.set('');
-      this.customerResults.set([]);
-      this.customerDropdownOpen.set(false);
-      this.saveError.set(null);
-    });
-  }
-
-  patchForm(partial: Partial<Omit<CreatePensionistaRequest, 'customerId'>>) {
-    this.form.update(f => ({ ...f, ...partial }));
-  }
-
-  onQueryChange(value: string) {
-    this.customerQuery.set(value);
-    this.selectedCustomer.set(null);
-    if (this.debounce) clearTimeout(this.debounce);
-    const q = value.trim();
-    if (q.length < 2) { this.customerResults.set([]); this.customerDropdownOpen.set(false); return; }
-    this.debounce = setTimeout(() => {
-      this.clientService.searchByName(q).subscribe({
-        next: r => { this.customerResults.set(r); this.customerDropdownOpen.set(true); },
-      });
-    }, 300);
-  }
-
-  selectCustomer(c: Client) {
-    this.selectedCustomer.set(c);
-    this.customerDropdownOpen.set(false);
-    this.customerQuery.set('');
-  }
-
-  clearCustomer() {
-    this.selectedCustomer.set(null);
-    this.customerQuery.set('');
-    this.customerDropdownOpen.set(false);
-  }
-
-  createAndSelect(name: string) {
-    this.customerDropdownOpen.set(false);
-    this.clientService.quickCreate(name.trim()).subscribe({ next: c => this.selectCustomer(c) });
-  }
-
-  save() {
-    const customer = this.selectedCustomer();
-    if (!customer) return;
-    this.saving.set(true);
-    this.saveError.set(null);
-    const dto: CreatePensionistaRequest = { ...this.form(), customerId: customer.id };
+  private async save() {
+    const { customer, planCredits, planPricePerMeal, notes } = this.planForm().value();
+    const dto: CreatePensionistaRequest = {
+      customerId: customer!.id,
+      planCredits: planCredits!,
+      planPricePerMeal: planPricePerMeal!,
+      notes,
+    };
     const target = this.editTarget();
-    const req = target ? this.service.update(target.id, dto) : this.service.create(dto);
-    req.subscribe({
-      next: () => { this.saving.set(false); this.confirmed.emit(); },
-      error: err => { this.saveError.set(err?.error?.message ?? 'Error al guardar'); this.saving.set(false); },
-    });
+
+    try {
+      await firstValueFrom(
+        target ? this.service.update(target.id, dto) : this.service.create(dto),
+      );
+      this.confirmed.emit();
+      return null;
+    } catch (error) {
+      return serverError(error, 'Error al guardar');
+    }
   }
 }

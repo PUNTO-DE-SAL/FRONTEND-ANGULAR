@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { LowerCasePipe } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '@auth/services/auth.service';
@@ -17,10 +17,8 @@ interface NavLink {
 
 @Component({
   selector: 'app-sidebar',
-  standalone: true,
   imports: [RouterLink, RouterLinkActive, LowerCasePipe],
   templateUrl: './sidebar.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
   host: { style: 'display: contents' },
 })
 export class SidebarComponent {
@@ -33,7 +31,7 @@ export class SidebarComponent {
   private router = inject(Router);
   envs = environment;
 
-  private userRole = signal('');
+  readonly currentUser = this.authService.user;
 
   readonly navLinks: NavLink[] = [
     { icon: 'fa-solid fa-gauge-high',   label: 'Dashboard',    route: '/dashboard',    exact: true,  color: 'text-brand' },
@@ -51,30 +49,13 @@ export class SidebarComponent {
   ];
 
   visibleLinks = computed(() => {
-    const role = this.userRole().toUpperCase();
+    const role = (this.currentUser()?.role ?? '').toUpperCase();
     if (!role) return this.navLinks;
     if (role === 'ADMINISTRADOR') return this.navLinks;
     return this.navLinks.filter(l =>
       !l.allowedRoles?.length || l.allowedRoles.includes(role)
     );
   });
-
-  get currentUser() {
-    try {
-      const raw = localStorage.getItem('user-data');
-      return raw ? JSON.parse(raw) : null;
-    } catch { return null; }
-  }
-
-  constructor() {
-    try {
-      const raw = localStorage.getItem('user-data');
-      if (raw) {
-        const d = JSON.parse(raw);
-        this.userRole.set(d.role || d.jobTitle || '');
-      }
-    } catch {}
-  }
 
   close() { this.closed.emit(); }
 

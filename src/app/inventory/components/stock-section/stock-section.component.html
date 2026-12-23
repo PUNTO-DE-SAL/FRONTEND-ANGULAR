@@ -13,12 +13,10 @@
       <input
         class="pds-input"
         type="number"
-        min="0"
         step="1"
-        [ngModel]="quantity()"
-        (ngModelChange)="quantity.set($event)"
-        name="stockQuantity"
+        [formField]="quantity()"
       />
+      <app-field-error [state]="quantity()()" />
       @if (!isNew() && typeName()) {
         <p class="text-sm text-text-muted mt-1.5">
           Stock de {{ typeName() }} disponible para venta

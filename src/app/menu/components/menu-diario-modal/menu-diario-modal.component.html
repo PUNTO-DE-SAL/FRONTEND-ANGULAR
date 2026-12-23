@@ -1,4 +1,4 @@
-<div class="h-full flex flex-col font-display">
+<form [formRoot]="portionsForm" class="h-full flex flex-col font-display">
   <!-- Header -->
   <div class="pds-modal-header">
     <div class="flex items-center gap-3">
@@ -12,25 +12,35 @@
         <p class="text-sm text-text-muted">Porciones estimadas para hoy</p>
       </div>
     </div>
-    <button class="pds-modal-close" (click)="close()" aria-label="Cerrar">
+    <button type="button" class="pds-modal-close" (click)="closeModal.emit()" aria-label="Cerrar">
       <span class="fa-solid fa-xmark"></span>
     </button>
   </div>
 
   <!-- Feedback -->
-  @if (saveOk()) {
+  @if (saved()) {
     <div
       class="mx-5 mt-3 flex items-center gap-2 bg-teal-500/10 border border-teal-500/30 text-teal-400 px-4 py-2.5 rounded-lg text-sm"
     >
       <i class="fa-solid fa-check shrink-0"></i> Menú guardado correctamente.
     </div>
   }
-  @if (saveError()) {
+  @for (error of portionsForm().errors(); track $index) {
     <div class="mx-5 mt-3 pds-alert-error">
       <i class="fa-solid fa-triangle-exclamation shrink-0"></i>
-      {{ saveError() }}
+      {{ error.message }}
     </div>
   }
+  <app-load-error
+    class="block mx-5 mt-3"
+    [resource]="productsResource"
+    fallback="Error al cargar los productos"
+  />
+  <app-load-error
+    class="block mx-5 mt-3"
+    [resource]="menuResource"
+    fallback="Error al cargar las porciones de hoy"
+  />
 
   <!-- Tip -->
   <div class="mx-5 mt-3 pds-alert-info text-sm">
@@ -49,6 +59,8 @@
         <span class="loading loading-bars loading-sm text-brand mb-2"></span>
         <span class="text-text-secondary text-sm">Cargando productos...</span>
       </div>
+    } @else if (!isReady()) {
+      <!-- El aviso de error de arriba permite reintentar -->
     } @else if (products().length === 0) {
       <div class="flex flex-col items-center gap-3 py-16 text-center">
         <div
@@ -75,38 +87,36 @@
       </div>
 
       <div class="space-y-2">
-        @for (p of products(); track p.id) {
+        @for (row of rows(); track row.product.id) {
           <div
             class="grid grid-cols-[1fr_auto_auto_auto] gap-7 items-center px-4 py-3 rounded-xl bg-background-secondary border border-border hover:border-border/80 transition-colors"
           >
             <!-- Nombre + tipo -->
             <div class="min-w-0">
               <p class="text-sm font-ui text-text-primary truncate">
-                {{ p.name }}
+                {{ row.product.name }}
               </p>
-              <p class="text-sm text-text-muted">{{ p.productTypeName }}</p>
+              <p class="text-sm text-text-muted">{{ row.product.productTypeName }}</p>
             </div>
 
             <!-- Usadas hoy -->
             <div class="w-14 text-center">
               <span
                 class="font-mono text-sm"
-                [class]="getUsed(p.id) > 0 ? 'text-brand' : 'text-text-muted'"
+                [class]="row.used > 0 ? 'text-brand' : 'text-text-muted'"
               >
-                {{ getUsed(p.id) }}
+                {{ row.used }}
               </span>
             </div>
 
             <!-- Restantes (null = sin límite) -->
             <div class="w-14 text-center">
-              @if (getRemaining(p.id) === null) {
+              @if (row.remaining === null) {
                 <span class="text-sm text-text-muted">—</span>
-              } @else if (getRemaining(p.id) === 0) {
+              } @else if (row.remaining === 0) {
                 <span class="text-sm text-red-400 font-semibold">Agot.</span>
               } @else {
-                <span class="font-mono text-sm text-teal-400">{{
-                  getRemaining(p.id)
-                }}</span>
+                <span class="font-mono text-sm text-teal-400">{{ row.remaining }}</span>
               }
             </div>
 
@@ -114,11 +124,11 @@
             <div class="w-20">
               <input
                 type="number"
-                min="0"
-                step="1"
                 class="input input-sm w-full bg-background border border-border text-text-primary text-center font-mono focus:border-brand focus:outline-none transition-colors"
+                [class.border-red-500]="portionsForm[$index].portions().invalid()"
+                [attr.aria-label]="'Porciones estimadas de ' + row.product.name"
                 placeholder="0"
-                [(ngModel)]="portionInputs[p.id]"
+                [formField]="portionsForm[$index].portions"
               />
             </div>
           </div>
@@ -136,17 +146,18 @@
     </p>
     <div class="flex gap-2">
       <button
+        type="button"
         class="btn btn-sm text-sm btn-ghost text-text-secondary"
-        (click)="close()"
+        (click)="closeModal.emit()"
       >
         Cancelar
       </button>
       <button
+        type="submit"
         class="btn btn-sm text-sm bg-brand text-white border-none hover:bg-brand/80"
-        [disabled]="saving() || isLoading()"
-        (click)="save()"
+        [disabled]="portionsForm().submitting() || !isReady() || isLoading() || saved()"
       >
-        @if (saving()) {
+        @if (portionsForm().submitting()) {
           <span class="loading loading-spinner loading-sm"></span>
         } @else {
           <i class="fa-solid fa-floppy-disk"></i>
@@ -155,4 +166,4 @@
       </button>
     </div>
   </div>
-</div>
+</form>

@@ -1,66 +1,49 @@
-import {
-  Component,
-  effect,
-  inject,
-  input,
-  output,
-  signal,
-  ChangeDetectionStrategy
-} from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { form, FormField, FormRoot } from '@angular/forms/signals';
+import { firstValueFrom } from 'rxjs';
 
 import { ProfileService } from '@profile/services/profile.service';
 import { ProfileResponse } from '@profile/interfaces/profile.interface';
+import { FieldErrorComponent } from '@shared/components/field-error/field-error.component';
+import { serverError } from '@shared/utils/http-error.utils';
 
 @Component({
   selector: 'app-profile-personal-form',
-  standalone: true,
-  imports: [],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [FormField, FormRoot, FieldErrorComponent],
   templateUrl: './profile-personal-form.component.html',
 })
 export class ProfilePersonalFormComponent {
-  private service = inject(ProfileService);
+  private readonly service = inject(ProfileService);
 
-  profile = input.required<ProfileResponse>();
-  saved = output<ProfileResponse>();
+  readonly profile = input.required<ProfileResponse>();
+  readonly saved = output<ProfileResponse>();
 
-  form = signal({ name: '', lastname: '', phone: '' });
+  protected readonly success = signal(false);
 
-  loading = signal(false);
-  success = signal<string | null>(null);
-  error = signal<string | null>(null);
+  // Guardar otra sección renueva el perfil: si estos datos no cambiaron, se respeta lo escrito
+  private readonly savedData = computed(
+    () => {
+      const { name, lastname, phone } = this.profile();
+      return { name: name ?? '', lastname: lastname ?? '', phone: phone ?? '' };
+    },
+    { equal: (a, b) => a.name === b.name && a.lastname === b.lastname && a.phone === b.phone },
+  );
 
-  constructor() {
-    effect(() => {
-      const p = this.profile();
-      this.form.set({
-        name: p.name ?? '',
-        lastname: p.lastname ?? '',
-        phone: p.phone ?? '',
-      });
-    });
-  }
+  protected readonly personalForm = form(
+    linkedSignal(() => this.savedData()),
+    { submission: { action: () => this.save() } },
+  );
 
-  patchForm(
-    partial: Partial<{ name: string; lastname: string; phone: string }>,
-  ) {
-    this.form.update((f) => ({ ...f, ...partial }));
-  }
-
-  save() {
-    this.loading.set(true);
-    this.success.set(null);
-    this.error.set(null);
-    this.service.updatePersonal(this.form()).subscribe({
-      next: (data) => {
-        this.loading.set(false);
-        this.success.set('Datos actualizados correctamente.');
-        this.saved.emit(data);
-      },
-      error: (e) => {
-        this.loading.set(false);
-        this.error.set(e?.error?.message ?? 'Error al actualizar los datos.');
-      },
-    });
+  private async save() {
+    this.success.set(false);
+    try {
+      this.saved.emit(
+        await firstValueFrom(this.service.updatePersonal(this.personalForm().value())),
+      );
+      this.success.set(true);
+      return null;
+    } catch (error) {
+      return serverError(error, 'Error al actualizar los datos.');
+    }
   }
 }

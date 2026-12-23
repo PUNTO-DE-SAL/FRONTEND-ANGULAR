@@ -1,0 +1,69 @@
+<div class="relative">
+  @if (value(); as customer) {
+    <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-brand/10 border border-brand/30">
+      <i class="fa-solid fa-user text-brand text-sm shrink-0"></i>
+      <span class="flex-1 min-w-0 truncate font-ui text-sm text-text-primary">{{ customer.name }}</span>
+      <button
+        type="button"
+        aria-label="Quitar cliente"
+        class="text-text-muted hover:text-text-primary transition-colors shrink-0"
+        (click)="select(null)"
+      >
+        <i class="fa-solid fa-xmark text-sm"></i>
+      </button>
+    </div>
+  } @else {
+    <input
+      type="text"
+      aria-label="Cliente"
+      autocomplete="off"
+      class="input input-md w-full bg-background-secondary border-border text-text-primary focus:border-brand transition-colors"
+      placeholder="Buscar o crear cliente..."
+      [value]="query()"
+      (input)="onQuery($event)"
+      (blur)="touch.emit()"
+      (keydown.enter)="$event.preventDefault()"
+    />
+
+    @if (isOpen()) {
+      <div
+        class="absolute z-20 w-full mt-1 bg-surface border border-border rounded-xl shadow-xl max-h-52 overflow-y-auto custom-dropdown-scrollbar"
+      >
+        @if (results.isLoading()) {
+          <p class="px-3 py-2.5 text-sm text-text-muted">Buscando...</p>
+        } @else if (results.error()) {
+          <p class="px-3 py-2.5 text-sm text-status-cancelled">No se pudo buscar. Intenta nuevamente.</p>
+        }
+        @for (customer of customers(); track customer.id) {
+          <button
+            type="button"
+            class="w-full px-3 py-2.5 text-left flex items-center gap-2 hover:bg-background-secondary transition-colors"
+            (click)="select(customer)"
+          >
+            <i class="fa-solid fa-user text-text-muted text-sm shrink-0"></i>
+            <span class="font-ui text-sm text-text-primary">{{ customer.name }}</span>
+            @if (customer.phone) {
+              <span class="font-mono text-sm text-text-muted ml-auto">{{ customer.phone }}</span>
+            }
+          </button>
+        }
+        <button
+          type="button"
+          class="w-full px-3 py-2.5 text-left flex items-center gap-2 hover:bg-background-secondary transition-colors border-t border-border text-brand"
+          [disabled]="creating()"
+          (click)="create()"
+        >
+          @if (creating()) {
+            <span class="loading loading-spinner loading-xs"></span>
+          } @else {
+            <i class="fa-solid fa-plus text-sm shrink-0"></i>
+          }
+          <span class="font-ui text-sm">Crear "{{ query() }}"</span>
+        </button>
+        @if (createError()) {
+          <p role="alert" class="px-3 pb-2.5 text-sm text-status-cancelled">{{ createError() }}</p>
+        }
+      </div>
+    }
+  }
+</div>

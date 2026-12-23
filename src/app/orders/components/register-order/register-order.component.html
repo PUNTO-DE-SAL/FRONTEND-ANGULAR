@@ -62,9 +62,8 @@
       >
         <div class="p-3 sm:p-4 md:p-5 h-full">
           <app-order-products
-            [productTypes]="productTypeResource.value() ?? []"
             [selectedTable]="selectedTable()"
-            (closeModal)="onCloseModal()"
+            (closeModal)="closeModal.emit()"
           />
         </div>
       </div>
@@ -81,8 +80,7 @@
           <app-order-summary
             [selectedTable]="selectedTable()"
             [activeOrder]="activeOrder()"
-            (createOrder)="onCreateOrder($event)"
-            (updateOrder)="onUpdateOrder($event.id, $event.order)"
+            (save)="pendingOrder.set($event)"
           />
         </div>
       </div>
@@ -92,40 +90,41 @@
   </div>
 
   <!-- ── Modal de confirmación ─────────────────────────────────── -->
-  @if (showCreateConfirmModal()) {
+  @if (pendingOrder(); as order) {
     <div class="pds-modal-overlay z-60">
       <div class="pds-modal max-w-md">
 
         <div class="pds-modal-header">
           <span class="fa-solid fa-plus-circle text-brand text-xl"></span>
-          <h3 class="pds-modal-title">Confirmar Crear Orden</h3>
+          <h3 class="pds-modal-title">
+            {{ activeOrder() ? 'Confirmar cambios del pedido' : 'Confirmar Crear Orden' }}
+          </h3>
         </div>
 
         <div class="pds-modal-body">
           <p class="text-sm text-text-secondary">
-            ¿Estás seguro de que deseas crear una nueva orden para la
-            <strong class="text-text-primary">Mesa {{ selectedTable().number }}</strong>?
+            ¿Estás seguro de que deseas
+            {{ activeOrder() ? 'guardar los cambios del pedido de' : 'crear una nueva orden para' }}
+            la <strong class="text-text-primary">Mesa {{ selectedTable().number }}</strong>?
           </p>
 
-          @if (pendingOrderData()) {
-            <div class="pds-info-panel mt-3">
-              <p class="pds-section-title mb-2">Resumen:</p>
-              <p class="text-sm text-text-primary">
-                <strong>{{ pendingOrderData()?.productOrders?.length || 0 }}</strong>
-                producto{{ (pendingOrderData()?.productOrders?.length || 0) !== 1 ? 's' : '' }}
+          <div class="pds-info-panel mt-3">
+            <p class="pds-section-title mb-2">Resumen:</p>
+            <p class="text-sm text-text-primary">
+              <strong>{{ order.productOrders.length }}</strong>
+              producto{{ order.productOrders.length !== 1 ? 's' : '' }}
+            </p>
+            @if (order.comment) {
+              <p class="text-sm mt-1 text-text-secondary wrap-break-word">
+                <strong>Comentario:</strong> {{ order.comment }}
               </p>
-              @if (pendingOrderData()?.comment) {
-                <p class="text-sm mt-1 text-text-secondary wrap-break-word">
-                  <strong>Comentario:</strong> {{ pendingOrderData()?.comment }}
-                </p>
-              }
-            </div>
-          }
+            }
+          </div>
         </div>
 
         <div class="pds-modal-footer">
-          <button class="pds-btn-secondary btn-sm" (click)="cancelCreateOrder()">Cancelar</button>
-          <button class="pds-btn-primary btn-sm"   (click)="confirmCreateOrder()">Sí, Guardar Orden</button>
+          <button type="button" class="pds-btn-secondary btn-sm" (click)="pendingOrder.set(null)">Cancelar</button>
+          <button type="button" class="pds-btn-primary btn-sm" (click)="confirm(order)">Sí, Guardar Orden</button>
         </div>
 
       </div>

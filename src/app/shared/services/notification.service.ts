@@ -1,4 +1,5 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { inject, Service, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { WebSocketService } from './websocket.service';
 
 export type NotificationType = 'success' | 'info' | 'warning' | 'error';
@@ -20,7 +21,7 @@ const DURATION = {
   long:   8_000,
 };
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class NotificationService {
   private ws = inject(WebSocketService);
 
@@ -52,14 +53,15 @@ export class NotificationService {
     this.notifications.update(list => list.filter(n => n.id !== id));
   }
 
-  clearAll(): void {
-    this.notifications.set([]);
+  /** Aviso de que una acción de este usuario falló. */
+  showError(title: string, message: string): void {
+    this.add({ type: 'error', icon: 'fa-solid fa-circle-exclamation', title, message, duration: DURATION.long });
   }
 
   // ── Escuchas de WebSocket (solo eventos remotos) ─────────────────
 
   private _listenOrders(): void {
-    this.ws.orderEvents$.subscribe(ev => {
+    this.ws.orderEvents$.pipe(takeUntilDestroyed()).subscribe(ev => {
       switch (ev.type) {
 
         case 'ORDER_CREATED':
@@ -107,7 +109,7 @@ export class NotificationService {
   }
 
   private _listenTables(): void {
-    this.ws.tableEvents$.subscribe(ev => {
+    this.ws.tableEvents$.pipe(takeUntilDestroyed()).subscribe(ev => {
       const table = `Mesa ${ev.tableId}`;
 
       switch (ev.tableStatus?.toUpperCase()) {
@@ -122,7 +124,7 @@ export class NotificationService {
   }
 
   private _listenProducts(): void {
-    this.ws.productEvents$.subscribe(ev => {
+    this.ws.productEvents$.pipe(takeUntilDestroyed()).subscribe(ev => {
       if (ev.available) {
         this.add({ type: 'success', icon: 'fa-solid fa-circle-check', title: 'Disponible',      message: ev.productName, duration: DURATION.short  });
       } else {

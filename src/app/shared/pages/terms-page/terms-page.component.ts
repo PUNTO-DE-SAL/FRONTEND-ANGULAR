@@ -1,11 +1,10 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component } from '@angular/core';
 
-import { RouterModule } from '@angular/router';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-terms-page',
-  imports: [RouterModule],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [RouterLink],
   templateUrl: './terms-page.component.html',
 })
 export class TermsPageComponent {

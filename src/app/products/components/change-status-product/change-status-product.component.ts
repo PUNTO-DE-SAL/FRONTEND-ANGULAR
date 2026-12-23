@@ -1,24 +1,13 @@
-import {
-  Component,
-  effect,
-  inject,
-  input,
-  output,
-  signal,
-  ChangeDetectionStrategy
-} from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { of } from 'rxjs';
+import { Component, inject, output, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
-import { Table } from '@src/app/tables/interfaces/table.interface';
-import { OrderProductTabsComponent } from '@src/app/orders/components/register-order/order-products/order-product-tabs/order-product-tabs.component';
-import { OrderProductItemComponent } from '@src/app/orders/components/register-order/order-products/order-product-item/order-product-item.component';
-
-import {
-  ProductType,
-  PartialProductUpdate,
-} from '../../interfaces/product.type';
+import { OrderProductItemComponent } from '@orders/components/register-order/order-products/order-product-item/order-product-item.component';
+import { OrderProductTabsComponent } from '@orders/components/register-order/order-products/order-product-tabs/order-product-tabs.component';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { errorMessage } from '@shared/utils/http-error.utils';
+import { PartialProductUpdate } from '../../interfaces/product.type';
 import { ProductService } from '../../services/product.service';
+import { injectProductCatalog } from '../../utils/product-catalog';
 import { SearchProductInputComponent } from '../search-product-input/search-product-input.component';
 
 @Component({
@@ -27,67 +16,30 @@ import { SearchProductInputComponent } from '../search-product-input/search-prod
     OrderProductTabsComponent,
     OrderProductItemComponent,
     SearchProductInputComponent,
+    LoadErrorComponent,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './change-status-product.component.html',
 })
 export class ChangeStatusProductComponent {
-  private productService = inject(ProductService);
+  private readonly productService = inject(ProductService);
 
-  selectedTable = input<Table | null | undefined>(null);
-  productTypes = input.required<ProductType[]>({});
+  readonly closeModal = output<void>();
 
-  refreshTrigger = input<number>(0);
+  protected readonly catalog = injectProductCatalog();
+  protected readonly updatingId = signal<number | null>(null);
+  protected readonly updateError = signal<string | null>(null);
 
-  refresh = output<void>();
-  closeModal = output<void>();
-
-  updateProductStaus = output<PartialProductUpdate>();
-
-  selectedCategoryId = signal<number | null>(null);
-  debouncedSearch = signal<string | null>(null);
-
-  onProductStatusUpdated(product: PartialProductUpdate) {
-    this.updateProductStaus.emit(product);
-  }
-
-  constructor() {
-    effect(() => {
-      const trigger = this.refreshTrigger();
-      if (trigger > 0) {
-        this.onRefresh();
-      }
-    });
-  }
-
-  filteredProducts = rxResource({
-    params: () => ({
-      categoryId: this.selectedCategoryId(),
-      refreshTrigger: this.productService.refreshTrigger$(),
-      search: this.debouncedSearch(),
-    }),
-    stream: ({ params }) => {
-      if (!params.categoryId) return of([]);
-
-      const search = (params.search ?? '').toString().trim();
-
-      if (search.length > 0) {
-        return this.productService.fetchProductsByNameContainig(search);
-      }
-
-      return this.productService.fetchProductsByTypeId(params.categoryId);
-    },
-  });
-
-  onCloseModal() {
-    this.closeModal.emit();
-  }
-
-  onCategorySelected(category: ProductType) {
-    this.selectedCategoryId.set(category.id);
-  }
-
-  onRefresh() {
-    this.filteredProducts.reload();
+  protected async onProductStatusUpdated(update: PartialProductUpdate) {
+    if (this.updatingId() !== null) return;
+    this.updatingId.set(update.id);
+    this.updateError.set(null);
+    try {
+      // El servicio avisa del cambio y el catálogo se vuelve a cargar solo
+      await firstValueFrom(this.productService.updateProduct(update));
+    } catch (error) {
+      this.updateError.set(errorMessage(error, 'No se pudo cambiar la disponibilidad'));
+    } finally {
+      this.updatingId.set(null);
+    }
   }
 }

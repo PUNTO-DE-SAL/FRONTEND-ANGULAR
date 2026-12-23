@@ -22,32 +22,28 @@
                   type="text"
                   placeholder="Buscar por DNI o RUC..."
                   class="pds-search-input"
-                  [value]="documentQuery()"
-                  (input)="onSearchInput($event)"
+                  [value]="query()"
+                  (input)="onSearch($event)"
                 />
               </div>
 
-              @if (documentQuery()) {
+              @if (query()) {
                 <button
                   class="pds-btn-secondary btn-sm"
-                  (click)="clearSearch()"
+                  (click)="query.set('')"
                 >
                   <span class="fa-solid fa-xmark"></span>
                 </button>
               }
 
-              @if (
-                documentQuery().length >= 8 &&
-                getClients().length === 0 &&
-                !clientsResource.isLoading()
-              ) {
+              @if (canCreate()) {
                 <button
                   class="pds-btn-primary btn-sm"
                   (click)="startClientCreation()"
-                  [disabled]="isLookingUpDocument()"
+                  [disabled]="isLookingUp()"
                   title="Crear nuevo cliente"
                 >
-                  @if (isLookingUpDocument()) {
+                  @if (isLookingUp()) {
                     <span class="loading loading-spinner loading-sm"></span>
                   } @else {
                     <span class="fa-solid fa-plus"></span>
@@ -62,10 +58,10 @@
         }
 
         <!-- Spinner de lookup RENIEC -->
-        @if (isLookingUpDocument()) {
+        @if (isLookingUp()) {
           <div class="pds-alert-warning">
             <span class="loading loading-spinner loading-sm shrink-0"></span>
-            <span>Consultando documento {{ documentQuery() }}...</span>
+            <span>Consultando documento {{ query() }}...</span>
           </div>
         }
 
@@ -87,7 +83,7 @@
             <app-client-form-inline
               [initialData]="createInitialData()"
               (saved)="onClientCreated($event)"
-              (cancel)="cancelCreate()"
+              (cancel)="createInitialData.set(null)"
             />
           </div>
         }
@@ -116,7 +112,7 @@
           <div
             class="max-h-96 overflow-y-auto custom-dropdown-scrollbar space-y-2"
           >
-            @if (getClients().length === 0) {
+            @if (clients().length === 0) {
               <div class="pds-empty">
                 <div class="pds-empty-icon">
                   <span class="fa-solid fa-user-slash"></span>
@@ -124,20 +120,22 @@
                 <p>No se encontraron clientes</p>
               </div>
             } @else {
-              @for (client of getClients(); track client.id) {
+              @for (client of clients(); track client.id) {
                 <app-client-list
                   [client]="client"
                   [selectedClient]="selectedClient()"
-                  (selectClient)="onSelectClient($event)"
+                  (selectClient)="selectedClient.set($event)"
                 />
               }
             }
           </div>
 
-          @if (!documentQuery()) {
+          @if (!query()) {
             <app-pagination
-              [pages]="getTotalPages()"
-              [currentPage]="currentPage()"
+              [pages]="totalPages()"
+              [currentPage]="page()"
+              [syncUrl]="false"
+              (pageChange)="page.set($event)"
             />
           }
         }

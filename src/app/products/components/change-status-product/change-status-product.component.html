@@ -3,8 +3,9 @@
   <div class="pds-modal-header">
     <h1 class="pds-modal-title text-xl sm:text-2xl">Gestión de productos</h1>
     <button
+      type="button"
       class="pds-modal-close"
-      (click)="onCloseModal()"
+      (click)="closeModal.emit()"
       aria-label="Cerrar"
     >
       <span class="fa-solid fa-xmark"></span>
@@ -13,23 +14,39 @@
 
   <!-- Search -->
   <div class="px-5 py-3 border-b border-border">
-    <app-search-product-input (value)="debouncedSearch.set($event)" />
+    <app-search-product-input [(value)]="catalog.searchText" />
   </div>
 
   <!-- Tabs -->
   <div class="px-5 pt-3">
     <app-order-product-tabs
-      [productCategories]="productTypes()"
-      (categorySelected)="onCategorySelected($event)"
+      [productCategories]="catalog.categories()"
+      [(selectedCategory)]="catalog.category"
     />
   </div>
+
+  @if (updateError(); as message) {
+    <div role="alert" class="mx-5 mb-3 pds-alert-error">
+      <span class="fa-solid fa-exclamation-triangle shrink-0"></span>
+      {{ message }}
+    </div>
+  }
+  <app-load-error
+    class="block mx-5"
+    [resource]="catalog.categoriesResource"
+    fallback="Error al cargar las categorías"
+  />
+  <app-load-error
+    class="block mx-5"
+    [resource]="catalog.productsResource"
+    fallback="Error al cargar productos"
+  />
 
   <!-- Products Grid -->
   <div
     class="flex-1 overflow-y-auto px-2 sm:px-4 custom-dropdown-scrollbar pb-4"
   >
-    <!-- Loading state -->
-    @if (filteredProducts.isLoading()) {
+    @if (catalog.isLoading()) {
       <div class="flex flex-col items-center justify-center py-8 sm:py-12">
         <span
           class="loading loading-bars loading-md sm:loading-lg text-brand mb-2"
@@ -38,36 +55,22 @@
           >Cargando productos...</span
         >
       </div>
-    }
-
-    <!-- Error state -->
-    @else if (filteredProducts.error()) {
-      <div class="pds-alert-error justify-center py-4 mx-4 mt-4">
-        <span class="fa-solid fa-exclamation-triangle shrink-0"></span>
-        <div class="text-center">
-          <p class="font-medium">Error al cargar productos</p>
-          <p class="text-xs mt-1 opacity-80">{{ filteredProducts.error() }}</p>
-        </div>
-      </div>
-    }
-
-    <!-- Products grid -->
-    @else if (filteredProducts.value()) {
+    } @else if (catalog.productsResource.hasValue()) {
       <div
         class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2 sm:gap-3 md:gap-4 lg:gap-6"
       >
-        @for (product of filteredProducts.value(); track product.id) {
+        @for (product of catalog.products(); track product.id) {
           <app-order-product-item
             [product]="product"
             [isKitchen]="true"
+            [isUpdating]="updatingId() === product.id"
             (updateProductStatus)="onProductStatusUpdated($event)"
             class="h-full"
           />
         }
       </div>
 
-      <!-- Empty state -->
-      @if (filteredProducts.value()?.length === 0) {
+      @if (catalog.products().length === 0) {
         <div class="pds-empty">
           <div class="pds-empty-icon">
             <span class="fa-solid fa-box-open"></span>
@@ -78,19 +81,6 @@
           </p>
         </div>
       }
-    }
-
-    <!-- Initial state -->
-    @else {
-      <div class="pds-empty">
-        <div class="pds-empty-icon">
-          <span class="fa-solid fa-utensils"></span>
-        </div>
-        <p class="font-medium">Selecciona una categoría</p>
-        <p class="text-xs text-text-muted">
-          Elige una categoría para ver los productos disponibles
-        </p>
-      </div>
     }
   </div>
 </div>

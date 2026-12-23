@@ -24,6 +24,8 @@
     <div class="flex justify-center py-16">
       <span class="loading loading-bars loading-lg text-brand"></span>
     </div>
+  } @else if (pensionistasResource.error()) {
+    <app-load-error [resource]="pensionistasResource" fallback="No se pudieron cargar los pensionistas." />
   } @else if (pensionistas().length === 0) {
     <div class="pds-card flex flex-col items-center gap-3 py-16 text-center">
       <i class="fa-solid fa-id-card text-4xl text-text-muted"></i>
@@ -38,8 +40,8 @@
         <app-pensionista-card
           [pensionista]="p"
           (edit)="openEdit($event)"
-          (renew)="openRenew($event)"
-          (historial)="openHistorial($event)"
+          (renew)="renewTarget.set($event)"
+          (historial)="historialTarget.set($event)"
         />
       }
     </div>
@@ -47,22 +49,25 @@
 
 </main>
 
-<app-pensionista-form-modal
-  [show]="showForm()"
-  [editTarget]="editTarget()"
-  (confirmed)="onFormDone()"
-  (cancelled)="showForm.set(false)"
-/>
+@if (showForm()) {
+  <app-pensionista-form-modal
+    [editTarget]="editTarget()"
+    (confirmed)="onFormDone()"
+    (cancelled)="showForm.set(false)"
+  />
+}
 
-<app-pensionista-renew-modal
-  [show]="showRenew()"
-  [pensionista]="renewTarget()"
-  (confirmed)="onRenewDone()"
-  (cancelled)="showRenew.set(false)"
-/>
+@if (renewTarget(); as pensionista) {
+  <app-pensionista-renew-modal
+    [pensionista]="pensionista"
+    (confirmed)="onRenewDone()"
+    (cancelled)="renewTarget.set(null)"
+  />
+}
 
-<app-pensionista-historial-modal
-  [show]="showHistorial()"
-  [pensionista]="historialTarget()"
-  (closed)="showHistorial.set(false)"
-/>
+@if (historialTarget(); as pensionista) {
+  <app-pensionista-historial-modal
+    [pensionista]="pensionista"
+    (closed)="historialTarget.set(null)"
+  />
+}

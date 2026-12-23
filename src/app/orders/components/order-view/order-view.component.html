@@ -20,7 +20,7 @@
       </div>
       <button
         class="absolute top-3.5 right-4 btn btn-ghost btn-sm btn-circle text-text-muted hover:text-text-primary"
-        (click)="onCloseModal()"
+        (click)="closeModal.emit()"
         aria-label="Cerrar"
       >
         <span class="fa-solid fa-xmark text-base"></span>
@@ -46,8 +46,7 @@
             <span
               class="text-text-primary font-mono text-sm bg-surface px-2 py-1 rounded-md border border-border"
             >
-              {{ activeOrder().createdAt | date: "HH:mm" }}
-              {{ getOrderAmPm(activeOrder()!) }}
+              {{ activeOrder().createdAt | date: "HH:mm a" }}
             </span>
           </div>
 
@@ -101,18 +100,18 @@
         <div class="w-full sm:w-72 space-y-2 text-sm">
           <div class="flex justify-between text-text-secondary">
             <span>Subtotal</span>
-            <span class="font-mono">S/ {{ calcSubtotal().toFixed(2) }}</span>
+            <span class="font-mono">S/ {{ breakdown().subtotal.toFixed(2) }}</span>
           </div>
           <div class="flex justify-between text-text-secondary">
             <span>IGV (18%)</span>
-            <span class="font-mono">S/ {{ calcTax().toFixed(2) }}</span>
+            <span class="font-mono">S/ {{ breakdown().igv.toFixed(2) }}</span>
           </div>
           <div
             class="flex justify-between font-bold text-base text-text-primary border-t border-border pt-2 mt-1"
           >
             <span>Total</span>
             <span class="font-mono text-brand"
-              >S/ {{ calcTotal().toFixed(2) }}</span
+              >S/ {{ total().toFixed(2) }}</span
             >
           </div>
         </div>
@@ -121,7 +120,7 @@
       <!-- Botones de acción -->
       <div class="flex flex-col sm:flex-row gap-2 pt-1">
         @if (canProcessPayment() && isAtm()) {
-          @if (checkingPayment()) {
+          @if (existingPayment.status() === 'loading') {
             <!-- Verificando si ya existe un pago... -->
             <button
               class="flex-1 btn h-11 bg-surface border-border text-text-secondary gap-2"
@@ -164,7 +163,7 @@
         @if (!isAtm()) {
           <button
             class="flex-1 btn h-11 bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-nav gap-2 transition-all"
-            (click)="onStatusConfirmModifyModalChange()"
+            (click)="showConfirmModifyModal.set(true)"
           >
             <span class="fa-solid fa-pen-to-square text-sm"></span>
             Modificar
@@ -184,7 +183,7 @@
         @if (activeOrder().orderStatus !== orderStatus.PAID && !(isAtm() && isPaid())) {
           <button
             class="flex-1 btn h-11 bg-status-to-ready hover:opacity-90 text-white border-0 font-semibold gap-2 transition-all"
-            (click)="onStatusChange()"
+            (click)="showConfirmModal.set(true)"
           >
             <span class="fa-solid fa-check text-sm"></span>
             {{ textConfirm() }}
@@ -195,29 +194,28 @@
   </div>
 </div>
 
-<app-payment-checkout
-  [isOpen]="showPaymentModal()"
-  [order]="activeOrder()"
-  [paymentRequest]="paymentData()"
-  [existingOrder]="culqiOrder()"
-  (paymentSuccess)="onPaymentSuccess($event)"
-  (cashPaid)="onCashPaid($event)"
-  (paymentError)="onPaymentError($event)"
-  (cancel)="onPaymentCancel()"
-/>
+@if (paymentRequest(); as request) {
+  <app-payment-checkout
+    [order]="activeOrder()"
+    [paymentRequest]="request"
+    [existingOrder]="culqiOrder()"
+    (qrChange)="onQrChange($event)"
+    (cashPaid)="onCashPaid($event)"
+    (closed)="paymentRequest.set(null)"
+  />
+}
 
 <app-confirm-modify-modal
   [isOpen]="showConfirmModifyModal()"
   [orderId]="activeOrder().id"
-  (confirm)="confirmStatusModifyModalChange($event)"
-  (cancel)="cancelConfirmModifyModalChange()"
+  (confirm)="confirmModify()"
+  (cancel)="showConfirmModifyModal.set(false)"
 />
 
 <app-confirm-status-modal
   [isOpen]="showConfirmModal()"
   [orderId]="activeOrder().id"
   [confirmText]="textConfirm()"
-  [statusQuery]="changeStatusQuery()"
-  (confirm)="confirmStatusChange($event)"
-  (cancel)="cancelStatusChange()"
+  (confirm)="confirmStatusChange(changeStatusQuery())"
+  (cancel)="showConfirmModal.set(false)"
 />

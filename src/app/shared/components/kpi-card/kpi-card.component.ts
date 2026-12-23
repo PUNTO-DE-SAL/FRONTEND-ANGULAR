@@ -1,8 +1,7 @@
-import { Component, input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 @Component({
   selector: 'app-kpi-card',
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './kpi-card.component.html',
 })
 export class KpiCardComponent {

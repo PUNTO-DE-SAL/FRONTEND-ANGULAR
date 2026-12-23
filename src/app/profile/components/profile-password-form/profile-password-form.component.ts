@@ -1,55 +1,47 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { form, FormField, FormRoot, required, validate } from '@angular/forms/signals';
+import { firstValueFrom } from 'rxjs';
+
 import { ProfileService } from '@profile/services/profile.service';
+import { FieldErrorComponent } from '@shared/components/field-error/field-error.component';
+import { serverError } from '@shared/utils/http-error.utils';
+
+const EMPTY = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
 @Component({
   selector: 'app-profile-password-form',
-  standalone: true,
-  imports: [],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [FormField, FormRoot, FieldErrorComponent],
   templateUrl: './profile-password-form.component.html',
 })
 export class ProfilePasswordFormComponent {
-  private service = inject(ProfileService);
+  private readonly service = inject(ProfileService);
 
-  form = signal({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  protected readonly success = signal(false);
 
-  loading = signal(false);
-  success = signal<string | null>(null);
-  error = signal<string | null>(null);
+  protected readonly passwordForm = form(
+    signal(EMPTY),
+    (path) => {
+      required(path.currentPassword, { message: 'Ingresa tu contraseña actual.' });
+      required(path.newPassword, { message: 'Ingresa la nueva contraseña.' });
+      validate(path.confirmPassword, ({ value, valueOf }) =>
+        value() === valueOf(path.newPassword)
+          ? null
+          : { kind: 'mismatch', message: 'Las contraseñas no coinciden.' },
+      );
+    },
+    { submission: { action: () => this.save() } },
+  );
 
-  patchForm(
-    partial: Partial<{
-      currentPassword: string;
-      newPassword: string;
-      confirmPassword: string;
-    }>,
-  ) {
-    this.form.update((f) => ({ ...f, ...partial }));
-  }
-
-  save() {
-    const { currentPassword, newPassword, confirmPassword } = this.form();
-    if (newPassword !== confirmPassword) {
-      this.error.set('Las contraseñas no coinciden.');
-      return;
+  private async save() {
+    const { currentPassword, newPassword } = this.passwordForm().value();
+    this.success.set(false);
+    try {
+      await firstValueFrom(this.service.updatePassword({ currentPassword, newPassword }));
+      this.passwordForm().reset(EMPTY);
+      this.success.set(true);
+      return null;
+    } catch (error) {
+      return serverError(error, 'Error al cambiar la contraseña.');
     }
-    this.loading.set(true);
-    this.success.set(null);
-    this.error.set(null);
-    this.service.updatePassword({ currentPassword, newPassword }).subscribe({
-      next: () => {
-        this.loading.set(false);
-        this.success.set('Contraseña actualizada correctamente.');
-        this.form.set({
-          currentPassword: '',
-          newPassword: '',
-          confirmPassword: '',
-        });
-      },
-      error: (e) => {
-        this.loading.set(false);
-        this.error.set(e?.error?.message ?? 'Error al cambiar la contraseña.');
-      },
-    });
   }
 }

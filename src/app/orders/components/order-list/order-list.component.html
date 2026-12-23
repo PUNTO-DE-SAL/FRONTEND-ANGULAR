@@ -3,6 +3,7 @@
   <app-list-state
     [loading]="isLoading()"
     [error]="errorMessage()"
+    (retry)="retry.emit()"
     [empty]="isEmpty()"
     emptyIcon="clipboard-list"
     emptyTitle="No se encontraron órdenes"

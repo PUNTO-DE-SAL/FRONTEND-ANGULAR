@@ -1,10 +1,10 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '@environments/environment';
 import { CloseShiftRequest, OpenShiftRequest, RESTShift, Shift } from '../interfaces/shift.interface';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class ShiftService {
   private http = inject(HttpClient);
   private base = `${environment.API_URL}/shifts`;

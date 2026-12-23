@@ -1,156 +1,131 @@
-import { Component, computed, effect, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { SeparacionService } from '@separaciones/services/separacion.service';
-import { ClientService } from '@clients/service/client.service';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { form, FormField, FormRoot, required, validate } from '@angular/forms/signals';
+import { firstValueFrom } from 'rxjs';
+
 import {
-  CreateSeparacionRequest,
-  ProductoParaSeparacion,
-  SeparacionItemRequest,
-} from '@separaciones/interfaces/separacion.interface';
+  CustomerOption,
+  CustomerSearchComponent,
+} from '@clients/components/customer-search/customer-search.component';
 import { Pensionista } from '@pensionistas/interfaces/pensionista.interface';
-import { Client } from '@clients/interfaces/client.interface';
+import { ProductoParaSeparacion } from '@separaciones/interfaces/separacion.interface';
+import { SeparacionService } from '@separaciones/services/separacion.service';
+import { FieldErrorComponent } from '@shared/components/field-error/field-error.component';
+import { serverError } from '@shared/utils/http-error.utils';
 
 interface ItemCart {
   producto: ProductoParaSeparacion;
   quantity: number;
 }
 
-type ClienteMode = 'pensionista' | 'libre';
+interface SeparacionForm {
+  mode: 'pensionista' | 'libre';
+  customer: CustomerOption | null;
+  /** Un `select` nativo trabaja con texto: se convierte a número al enviar. */
+  pensionistaId: string;
+  notes: string;
+  cart: ItemCart[];
+}
 
 @Component({
   selector: 'app-nueva-separacion-modal',
-  standalone: true,
-  imports: [DecimalPipe],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [DecimalPipe, FormField, FormRoot, CustomerSearchComponent, FieldErrorComponent],
   templateUrl: './nueva-separacion-modal.component.html',
 })
 export class NuevaSeparacionModalComponent {
-  private separacionService = inject(SeparacionService);
-  private clientService     = inject(ClientService);
+  private readonly separacionService = inject(SeparacionService);
 
-  show              = input<boolean>(false);
-  pensionistas      = input<Pensionista[]>([]);
-  productosParaModal = input<ProductoParaSeparacion[]>([]);
-  menuLoading       = input<boolean>(false);
-  productsLoading   = input<boolean>(false);
+  readonly pensionistas = input<Pensionista[]>([]);
+  readonly productosParaModal = input<ProductoParaSeparacion[]>([]);
+  readonly menuLoading = input(false);
+  readonly productsLoading = input(false);
 
-  confirmed = output<void>();
-  cancelled = output<void>();
+  readonly confirmed = output<void>();
+  readonly cancelled = output<void>();
 
-  clienteMode   = signal<ClienteMode>('libre');
-  pensionistaId = signal<number | null>(null);
-
-  customerQuery        = signal('');
-  customerResults      = signal<Client[]>([]);
-  selectedCustomer     = signal<Client | null>(null);
-  customerDropdownOpen = signal(false);
-  private debounce: ReturnType<typeof setTimeout> | null = null;
-
-  notes     = signal('');
-  cart      = signal<ItemCart[]>([]);
-  saving    = signal(false);
-  saveError = signal<string | null>(null);
-
-  constructor() {
-    effect(() => {
-      if (!this.show()) return;
-      this.clienteMode.set('libre');
-      this.pensionistaId.set(null);
-      this.customerQuery.set('');
-      this.customerResults.set([]);
-      this.selectedCustomer.set(null);
-      this.customerDropdownOpen.set(false);
-      this.notes.set('');
-      this.cart.set([]);
-      this.saveError.set(null);
-    });
-  }
-
-  setClienteMode(mode: ClienteMode) { this.clienteMode.set(mode); }
-  setPensionistaId(v: string) { this.pensionistaId.set(+v || null); }
-  setNotes(v: string) { this.notes.set(v); }
-
-  onQueryChange(value: string) {
-    this.customerQuery.set(value);
-    this.selectedCustomer.set(null);
-    if (this.debounce) clearTimeout(this.debounce);
-    const q = value.trim();
-    if (q.length < 2) { this.customerResults.set([]); this.customerDropdownOpen.set(false); return; }
-    this.debounce = setTimeout(() => {
-      this.clientService.searchByName(q).subscribe({
-        next: r => { this.customerResults.set(r); this.customerDropdownOpen.set(true); },
-      });
-    }, 300);
-  }
-
-  selectCustomer(c: Client) {
-    this.selectedCustomer.set(c);
-    this.customerDropdownOpen.set(false);
-    this.customerQuery.set('');
-  }
-
-  clearCustomer() {
-    this.selectedCustomer.set(null);
-    this.customerQuery.set('');
-    this.customerDropdownOpen.set(false);
-  }
-
-  createAndSelect(name: string) {
-    this.customerDropdownOpen.set(false);
-    this.clientService.quickCreate(name.trim()).subscribe({ next: c => this.selectCustomer(c) });
-  }
-
-  setQty(productId: number, qty: number) {
-    if (qty <= 0) {
-      this.cart.update(c => c.filter(i => i.producto.productId !== productId));
-      return;
-    }
-    const exists = this.cart().find(i => i.producto.productId === productId);
-    if (exists) {
-      this.cart.update(c => c.map(i => i.producto.productId === productId ? { ...i, quantity: qty } : i));
-    } else {
-      const producto = this.productosParaModal().find(p => p.productId === productId);
-      if (producto) this.cart.update(c => [...c, { producto, quantity: qty }]);
-    }
-  }
-
-  getQty(productId: number): number {
-    return this.cart().find(i => i.producto.productId === productId)?.quantity ?? 0;
-  }
-
-  totalEstimado = computed(() => {
-    if (this.clienteMode() === 'pensionista' && this.pensionistaId() != null) {
-      const p = this.pensionistas().find(p => p.id === this.pensionistaId());
-      return p ? p.planPricePerMeal : 0;
-    }
-    return this.cart().reduce((sum, i) => sum + i.producto.productPrice * i.quantity, 0);
+  private readonly data = signal<SeparacionForm>({
+    mode: 'libre',
+    customer: null,
+    pensionistaId: '',
+    notes: '',
+    cart: [],
   });
 
-  canSave = computed(() =>
-    this.cart().length > 0 &&
-    (this.clienteMode() === 'pensionista'
-      ? this.pensionistaId() != null
-      : this.selectedCustomer() != null)
+  protected readonly separacionForm = form(
+    this.data,
+    (path) => {
+      required(path.customer, {
+        when: ({ valueOf }) => valueOf(path.mode) === 'libre',
+        message: 'Selecciona un cliente.',
+      });
+      required(path.pensionistaId, {
+        when: ({ valueOf }) => valueOf(path.mode) === 'pensionista',
+        message: 'Selecciona un pensionista.',
+      });
+      validate(path.cart, ({ value }) =>
+        value().length ? null : { kind: 'empty', message: 'Agrega al menos un plato.' },
+      );
+    },
+    { submission: { action: () => this.save() } },
   );
 
-  save() {
-    if (!this.canSave()) return;
-    const items: SeparacionItemRequest[] = this.cart().map(i => ({
-      productId: i.producto.productId,
-      quantity:  i.quantity,
+  protected readonly mode = computed(() => this.data().mode);
+  protected readonly cart = computed(() => this.data().cart);
+  private readonly quantities = computed(
+    () => new Map(this.cart().map(({ producto, quantity }) => [producto.productId, quantity])),
+  );
+
+  protected readonly totalEstimado = computed(() => {
+    const { mode, pensionistaId, cart } = this.data();
+    if (mode === 'pensionista' && pensionistaId) {
+      const pensionista = this.pensionistas().find(({ id }) => id === Number(pensionistaId));
+      return pensionista?.planPricePerMeal ?? 0;
+    }
+    return cart.reduce((sum, item) => sum + item.producto.productPrice * item.quantity, 0);
+  });
+
+  protected setMode(mode: SeparacionForm['mode']) {
+    this.data.update((data) => ({ ...data, mode }));
+  }
+
+  protected quantityOf(productId: number): number {
+    return this.quantities().get(productId) ?? 0;
+  }
+
+  protected changeQuantity(producto: ProductoParaSeparacion, delta: number) {
+    const current = this.quantityOf(producto.productId);
+    const quantity = Math.max(0, current + delta);
+    if (quantity === current) return;
+
+    this.data.update((data) => ({
+      ...data,
+      cart:
+        current === 0
+          ? [...data.cart, { producto, quantity }]
+          : data.cart
+              .map((item) =>
+                item.producto.productId === producto.productId ? { ...item, quantity } : item,
+              )
+              .filter((item) => item.quantity > 0),
     }));
-    const dto: CreateSeparacionRequest = {
-      items,
-      notes: this.notes() || null,
-      ...(this.clienteMode() === 'pensionista'
-        ? { pensionistaId: this.pensionistaId() }
-        : { customerId: this.selectedCustomer()!.id }),
-    };
-    this.saving.set(true);
-    this.saveError.set(null);
-    this.separacionService.create(dto).subscribe({
-      next: () => { this.saving.set(false); this.confirmed.emit(); },
-      error: err => { this.saveError.set(err?.error?.message ?? 'Error al guardar la separación'); this.saving.set(false); },
-    });
+  }
+
+  private async save() {
+    const { mode, customer, pensionistaId, notes, cart } = this.data();
+    try {
+      await firstValueFrom(
+        this.separacionService.create({
+          items: cart.map(({ producto, quantity }) => ({ productId: producto.productId, quantity })),
+          notes: notes || null,
+          ...(mode === 'pensionista'
+            ? { pensionistaId: Number(pensionistaId) }
+            : { customerId: customer!.id }),
+        }),
+      );
+      this.confirmed.emit();
+      return null;
+    } catch (error) {
+      return serverError(error, 'Error al guardar la separación');
+    }
   }
 }

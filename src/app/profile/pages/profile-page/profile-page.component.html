@@ -8,7 +8,7 @@
       <h1 class="text-2xl font-display font-bold text-text-primary">Mi perfil</h1>
     </div>
 
-    @if (loading()) {
+    @if (profile.isLoading()) {
       <div class="flex justify-center py-16">
         <span class="loading loading-spinner loading-lg text-brand"></span>
       </div>
@@ -16,11 +16,12 @@
       <div class="bg-surface border border-border rounded-2xl p-8 text-center space-y-3">
         <span class="fa-solid fa-triangle-exclamation text-status-cancelled text-3xl"></span>
         <p class="text-sm text-text-secondary">{{ loadError() }}</p>
-        <button (click)="reload()" class="pds-btn-secondary btn-sm">
+        <button (click)="profile.reload()" class="pds-btn-secondary btn-sm">
           <span class="fa-solid fa-rotate-right mr-1.5"></span>Reintentar
         </button>
       </div>
-    } @else if (profile(); as p) {
+    } @else if (profile.hasValue()) {
+      @let p = profile.value();
       <app-profile-avatar-card [profile]="p" />
       <app-profile-personal-form [profile]="p" (saved)="onSaved($event)" />
       <app-profile-account-form  [profile]="p" (saved)="onSaved($event)" />

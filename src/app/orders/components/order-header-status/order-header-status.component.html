@@ -10,7 +10,7 @@
       <span class="pds-search-icon fa-solid fa-magnifying-glass"></span>
       <app-search-table-input
         class="contents"
-        (value)="tableNumberValue($event)"
+        [(value)]="tableNumber"
       />
     </div>
   </div>
@@ -22,14 +22,14 @@
     @for (filter of statusFilters; track filter.status ?? "all") {
       <button
         class="px-3 py-1.5 rounded-lg text-sm font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer"
-        [class.bg-surface]="isStatusSelected(filter.status!)"
-        [class.shadow-sm]="isStatusSelected(filter.status!)"
+        [class.bg-surface]="selectedStatus() === filter.status"
+        [class.shadow-sm]="selectedStatus() === filter.status"
         [class]="
-          isStatusSelected(filter.status!)
+          selectedStatus() === filter.status
             ? filter.colorClass
             : 'text-text-muted hover:text-text-secondary'
         "
-        (click)="selectStatus(filter.status)"
+        (click)="selectedStatus.set(filter.status)"
       >
         @if (filter.icon) {
           <i [class]="filter.icon" class="mr-1 text-[10px]"></i>
@@ -62,7 +62,7 @@
               class="text-sm rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-nav"
               [class.bg-surface-nav]="selectedStatus() === filter.status"
               [class.text-brand]="selectedStatus() === filter.status"
-              (click)="selectStatus(filter.status)"
+              (click)="selectedStatus.set(filter.status)"
             >
               @if (filter.icon) {
                 <i [class]="filter.icon + ' text-sm'"></i>

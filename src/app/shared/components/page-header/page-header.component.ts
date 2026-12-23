@@ -1,8 +1,7 @@
-import { Component, input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 @Component({
   selector: 'app-page-header',
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './page-header.component.html',
 })
 export class PageHeaderComponent {

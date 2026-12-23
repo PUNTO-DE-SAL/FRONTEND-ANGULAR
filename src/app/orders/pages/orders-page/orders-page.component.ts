@@ -1,101 +1,89 @@
-import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { firstValueFrom } from 'rxjs';
 
-import { OrderService } from '../../services/order.service';
-import { OrderListComponent } from '../../components/order-list/order-list.component';
-import { OrderStatusComponent } from '../../components/order-header-status/order-header-status.component';
-import { OrderStatus, UUID } from '../../interfaces/order.interface';
-import { KpiCardComponent } from '@src/app/shared/components/kpi-card/kpi-card.component';
-
+import { KpiCardComponent } from '@shared/components/kpi-card/kpi-card.component';
 import { PaginationService } from '@shared/components/pagination/pagination.service';
-import { OrderSyncService } from '@src/app/shared/services/order-sync.service';
-
-enum Direction {
-  ASC = 'ASC',
-  DESC = 'DESC',
-}
+import { NotificationService } from '@shared/services/notification.service';
+import { OrderSyncService } from '@shared/services/order-sync.service';
+import { errorMessage } from '@shared/utils/http-error.utils';
+import { debouncedSignal, valueOr } from '@shared/utils/resource.utils';
+import { OrderStatusComponent } from '../../components/order-header-status/order-header-status.component';
+import { OrderListComponent } from '../../components/order-list/order-list.component';
+import { OrderStatus, RESTOrder, UUID } from '../../interfaces/order.interface';
+import { OrderService } from '../../services/order.service';
 
 @Component({
   selector: 'app-orders-page',
   imports: [OrderListComponent, OrderStatusComponent, KpiCardComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './orders-page.component.html',
 })
 export default class OrdersPageComponent {
-  orderService = inject(OrderService);
-  paginationService = inject(PaginationService);
-  private orderSyncService = inject(OrderSyncService);
+  private readonly orderService = inject(OrderService);
+  private readonly orderSync = inject(OrderSyncService);
+  private readonly notifications = inject(NotificationService);
+  private readonly pagination = inject(PaginationService);
 
-  selectedOrderStatus = signal<OrderStatus | null>(null);
-  tableNumber         = signal<number | null>(null);
+  protected readonly currentPage = this.pagination.currentPage;
+  protected readonly status = signal<OrderStatus | null>(null);
+  protected readonly tableNumber = signal<number | null>(null);
+  private readonly searchedTable = debouncedSignal(this.tableNumber, 500);
 
-  isLoading  = computed(() => this.orderResource.isLoading() && !this.orderResource.error());
-  loadError  = computed(() => (this.orderResource.error() as Error | undefined)?.message ?? null);
-  totalOrders  = computed(() => this.orderResource.value()?.totalElements ?? 0);
-  pendingCount = computed(() =>
-    (this.orderResource.value()?.content ?? [])
-      .filter(o => o.orderStatus === OrderStatus.PENDING).length
-  );
-  preparingCount = computed(() =>
-    (this.orderResource.value()?.content ?? [])
-      .filter(o => o.orderStatus === OrderStatus.PREPARING).length
-  );
-  readyCount = computed(() =>
-    (this.orderResource.value()?.content ?? [])
-      .filter(o => o.orderStatus === OrderStatus.READY).length
-  );
+  /** La mesa buscada tiene prioridad sobre el filtro de estado. */
+  protected readonly orderResource = rxResource({
+    params: () => ({
+      page: this.currentPage(),
+      status: this.status(),
+      table: this.searchedTable(),
+    }),
+    stream: ({ params: { page, status, table } }) =>
+      table
+        ? this.orderService.fetchByTable(table, { page, limit: 5 })
+        : this.orderService.fetchOrders(status, { page, limit: 5 }),
+  });
+
+  private readonly result = computed(() => valueOr<RESTOrder | null>(this.orderResource, null));
+  protected readonly orders = computed(() => this.result()?.content ?? []);
+  protected readonly totalPages = computed(() => this.result()?.totalPages ?? 0);
+  protected readonly totalOrders = computed(() => this.result()?.totalElements ?? 0);
+  protected readonly pendingCount = computed(() => this.count(OrderStatus.PENDING));
+  protected readonly preparingCount = computed(() => this.count(OrderStatus.PREPARING));
+  protected readonly readyCount = computed(() => this.count(OrderStatus.READY));
+  protected readonly loadError = computed(() => {
+    const error = this.orderResource.error();
+    return error ? errorMessage(error, 'Error al cargar las órdenes') : null;
+  });
 
   constructor() {
-    this.orderSyncService.orderUpdates$.pipe(takeUntilDestroyed()).subscribe(() => {
-      this.refreshResources();
-    });
+    this.orderSync.orderUpdates$
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.orderResource.reload());
   }
 
-  onStatusChange(orderId: UUID, newStatus: OrderStatus) {
-    this.orderService.updateOrderStatus(orderId, newStatus).subscribe({
-      next: (response) => {
-        this.orderSyncService.notifyStatusChange(orderId);
-
-        this.refreshResources();
-      },
-      error: (error) => {
-        console.error('Error change order:', error);
-      },
-    });
+  protected onStatusFilter(status: OrderStatus | null) {
+    this.status.set(status);
+    this.pagination.resetPage();
   }
 
-  refreshResources() {
-    this.orderService.clearCache();
-    this.orderResource.reload();
+  protected onTableSearch(table: number | null) {
+    this.tableNumber.set(table);
+    this.pagination.resetPage();
   }
 
-  orderResource = rxResource({
-    params: () => ({
-      status: this.selectedOrderStatus(),
-      page: this.paginationService.currentPage(),
-      direction: Direction.DESC,
-      sortField: 'createdAt',
-      tableNumber: this.tableNumber(),
-    }),
+  protected async onStatusChange(orderId: UUID, newStatus: OrderStatus) {
+    try {
+      await firstValueFrom(this.orderService.updateOrderStatus(orderId, newStatus));
+      // El aviso también recarga esta lista
+      this.orderSync.notifyStatusChange(orderId);
+    } catch (error) {
+      this.notifications.showError(
+        'Error en el pedido',
+        errorMessage(error, 'Error al actualizar el estado de la orden'),
+      );
+    }
+  }
 
-    stream: ({ params }) => {
-      if (params.tableNumber !== null && params.tableNumber !== 0)
-        return this.orderService.searchByTableNumber(
-          { page: params.page, limit: 5 },
-          params.tableNumber
-        );
-
-      if (params.status !== null)
-        return this.orderService.fecthOrders({
-          page: params.page,
-          status: params.status,
-        });
-
-      return this.orderService.fetchAtmOrders({
-        page: params.page,
-        direction: params.direction,
-        sortField: params.sortField,
-      });
-    },
-  });
+  private count(status: OrderStatus): number {
+    return this.orders().filter(({ orderStatus }) => orderStatus === status).length;
+  }
 }

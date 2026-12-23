@@ -17,8 +17,8 @@
           <span class="pds-search-icon fa-solid fa-search"></span>
           <input
             type="text"
-            [ngModel]="searchTerm()"
-            (ngModelChange)="onSearchChange($event)"
+            [value]="searchTerm()"
+            (input)="onSearch($event)"
             class="pds-search-input"
             placeholder="Escriba para buscar ingredientes..."
           />
@@ -26,6 +26,7 @@
       </div>
 
       <!-- Resultados de búsqueda -->
+      <app-load-error [resource]="searchResource" fallback="No se pudieron buscar los ingredientes." />
       @if (searchResults().length > 0) {
         <div
           class="pds-table-container max-h-40 overflow-y-auto custom-secondary-scrollbar"
@@ -47,6 +48,7 @@
 
       <!-- Lista de ingredientes disponibles (cuando no hay búsqueda) -->
       @if (searchTerm() === "" && !currentItem()) {
+        <app-load-error [resource]="ingredientsResource" fallback="No se pudieron cargar los ingredientes." />
         <div class="pds-table-container">
           <div
             class="flex items-center justify-between px-4 py-2 bg-background-secondary border-b border-border/50"
@@ -106,49 +108,41 @@
       }
 
       <!-- Formulario de cantidad para el ingrediente seleccionado -->
-      @if (currentItem()) {
-        <div class="pds-info-panel">
+      @if (currentItem(); as current) {
+        <form class="pds-info-panel" [formRoot]="itemForm">
           <p class="text-text-primary font-medium text-sm mb-3">
-            Agregar: <span class="text-brand">{{ currentItem()?.name }}</span>
+            Agregar: <span class="text-brand">{{ current.name }}</span>
           </p>
-
-          @if (quantityError()) {
-            <div class="pds-alert-error mb-3">
-              <span class="fa-solid fa-exclamation-circle shrink-0"></span>
-              {{ quantityError() }}
-            </div>
-          }
 
           <div class="flex gap-3 items-end">
             <div class="pds-field flex-1">
               <label class="pds-label"
-                >Cantidad ({{ currentItem()?.unitOfMeasure }})</label
+                >Cantidad ({{ current.unitOfMeasure }})</label
               >
               <input
                 type="number"
-                [ngModel]="quantity()"
-                (ngModelChange)="onQuantityChange($event)"
-                [min]="getMin(currentItem()?.unitOfMeasure || '')"
-                [step]="getStep(currentItem()?.unitOfMeasure || '')"
+                [formField]="itemForm.quantity"
+                [step]="step(current.unitOfMeasure)"
                 placeholder="0"
                 class="pds-input-sm"
               />
             </div>
             <button
-              (click)="addItem()"
-              [disabled]="quantity() === null || quantity()! <= 0"
+              type="submit"
               class="pds-btn-primary btn-sm disabled:opacity-50"
             >
               Agregar
             </button>
             <button
+              type="button"
               (click)="currentItem.set(null)"
               class="pds-btn-secondary btn-sm"
             >
               Cancelar
             </button>
           </div>
-        </div>
+          <app-field-error [state]="itemForm.quantity()" />
+        </form>
       }
 
       <!-- Ingredientes seleccionados -->
@@ -194,12 +188,11 @@
                     <td class="pds-table-td">
                       <input
                         type="number"
-                        [ngModel]="item.quantity"
-                        (ngModelChange)="updateItemQuantity(i, $event)"
-                        [min]="getMin(item.unitOfMeasure)"
-                        [step]="getStep(item.unitOfMeasure)"
+                        [formField]="recipeForm[i].quantity"
+                        [step]="step(item.unitOfMeasure)"
                         class="w-24 h-8 px-2 rounded-md bg-background border border-border text-text-primary text-sm focus:outline-none focus:border-brand transition-colors"
                       />
+                      <app-field-error [state]="recipeForm[i].quantity()" />
                     </td>
                     <td class="pds-table-td">{{ item.unitOfMeasure }}</td>
                     <td class="px-4 py-3 text-right">

@@ -1,13 +1,5 @@
 import { LowerCasePipe, TitleCasePipe } from '@angular/common';
-import {
-  Component,
-  computed,
-  inject,
-  input,
-  output,
-  signal,
-  ChangeDetectionStrategy
-} from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import {
   PartialProductUpdate,
   Product,
@@ -37,15 +29,13 @@ const FALLBACK_VISUAL: CategoryVisual = {
 @Component({
   selector: 'app-order-product-item',
   imports: [TitleCasePipe, LowerCasePipe],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './order-product-item.component.html',
 })
 export class OrderProductItemComponent {
   product  = input.required<Product>();
   isKitchen = input<boolean>(false);
+  isUpdating = input(false);
   updateProductStatus = output<PartialProductUpdate>();
-
-  isUpdating = signal(false);
 
   isProductAvailable = computed(() => this.product().available);
 
@@ -98,10 +88,10 @@ export class OrderProductItemComponent {
       .replace(/^-+|-+$/g, '');
   }
 
-  onSubmitProductStatus() {
-    if (this.isUpdating()) return;
-    this.isUpdating.set(true);
-    this.updateProductStatus.emit({ id: this.product().id, available: !this.product().available });
-    setTimeout(() => this.isUpdating.set(false), 500);
+  onSubmitProductStatus(toggle: HTMLInputElement) {
+    const { id, available } = this.product();
+    // El interruptor sigue al producto: solo cambia cuando el servidor lo confirma
+    toggle.checked = available;
+    this.updateProductStatus.emit({ id, available: !available });
   }
 }

@@ -1,36 +1,32 @@
+import { TitleCasePipe } from '@angular/common';
 import {
   Component,
   computed,
   effect,
   inject,
   input,
+  linkedSignal,
   output,
-  signal,
-  ChangeDetectionStrategy
+  untracked,
 } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
-import { TitleCasePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { form, FormField, maxLength } from '@angular/forms/signals';
 
-import { OrderCartService } from '@src/app/orders/services/order-cart.service';
+import { Product } from '@products/interfaces/product.type';
+import { ProductService } from '@products/services/product.service';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { Table, TableStatus } from '@src/app/tables/interfaces/table.interface';
-import {
-  ContentOrder,
-  PersonByFullName,
-  RequestOrder,
-  RequestProductOrder,
-  UUID,
-} from '@src/app/orders/interfaces/order.interface';
-import { OrderMapper } from '@src/app/orders/mapper/order.mapper';
-
+import { ContentOrder, RequestOrder } from '../../../interfaces/order.interface';
+import { OrderMapper } from '../../../mapper/order.mapper';
+import { OrderCartService } from '../../../services/order-cart.service';
 import { OrderSummaryItemComponent } from './order-summary-item/order-summary-item.component';
 import { OrderSummaryTotalComponent } from './order-summary-total/order-summary-total.component';
-import { ProductService } from '@src/app/products/services/product.service';
 
-interface OrderUpdated {
-  id: UUID;
-  order: RequestOrder;
-}
+const TABLE_STATUS_LABELS: Record<TableStatus, string> = {
+  [TableStatus.AVAILABLE]: 'Disponible',
+  [TableStatus.OCCUPIED]: 'Ocupada',
+  [TableStatus.RESERVED]: 'Reservada',
+};
 
 @Component({
   selector: 'app-order-summary',
@@ -38,133 +34,85 @@ interface OrderUpdated {
     OrderSummaryItemComponent,
     OrderSummaryTotalComponent,
     TitleCasePipe,
-    FormsModule,
+    FormField,
+    LoadErrorComponent,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './order-summary.component.html',
 })
 export class OrderSummaryComponent {
-  private orderCartService = inject(OrderCartService);
-  private productService = inject(ProductService);
+  private readonly cart = inject(OrderCartService);
+  private readonly productService = inject(ProductService);
 
-  createOrder = output<RequestOrder>();
-  updateOrder = output<OrderUpdated>();
-  searchFullName = output<PersonByFullName>();
+  readonly selectedTable = input.required<Table>();
+  /** Pedido que se está modificando; sin él se crea uno nuevo. */
+  readonly activeOrder = input<ContentOrder | null>(null);
+  readonly save = output<RequestOrder>();
 
-  selectedTable = input.required<Table>();
-  activeOrder = input<ContentOrder | null>();
+  protected readonly cartItems = this.cart.cartItems;
+  protected readonly totalItems = this.cart.totalItems;
+  protected readonly tableStatus = computed(
+    () => TABLE_STATUS_LABELS[this.selectedTable().status] ?? 'Desconocido',
+  );
 
-  cartItems = this.orderCartService.cartItems;
-  totalItems = this.orderCartService.totalItems;
+  /** Recargar el mismo pedido no debe pisar lo que se está editando: solo importa cuál es. */
+  private readonly orderId = computed(() => this.activeOrder()?.id);
 
-  comment = signal<string>('');
-  private orderLoadedId = signal<UUID | null>(null);
+  protected readonly comment = linkedSignal(() =>
+    this.orderId()
+      ? (untracked(this.activeOrder)?.comment ?? '')
+      : this.cart.restoredComment(this.selectedTable().id),
+  );
+  protected readonly commentField = form(this.comment, (comment) => maxLength(comment, 200));
 
-  carItemsLength = computed(() => this.cartItems().length);
+  protected readonly orderedProducts = rxResource<Product[], ContentOrder | undefined>({
+    params: () => (this.orderId() ? (untracked(this.activeOrder) ?? undefined) : undefined),
+    stream: ({ params: order }) =>
+      this.productService.fetchProductsByIds(order.productOrders.map(({ productId }) => productId)),
+  });
 
-  commentLength = computed(() => this.comment().length);
+  /** Guardar un pedido a medio cargar borraría los productos que faltan. */
+  protected readonly canSave = computed(
+    () => this.cartItems().length > 0 && (!this.orderId() || this.orderedProducts.hasValue()),
+  );
 
   constructor() {
+    // El carrito es compartido entre mesas: se rellena cuando llegan los productos del pedido
     effect(() => {
-      const order = this.activeOrder();
-      const table = this.selectedTable();
-
-      if (!order || !table) {
-        return;
-      }
-
-      if (this.orderLoadedId() === order.id) {
-        return;
-      }
-
-      this.loadOrderToCart(order, table.id);
-
-      this.orderLoadedId.set(order.id);
-
-      if (order.comment) {
-        this.comment.set(order.comment);
-      }
+      if (!this.orderedProducts.hasValue()) return;
+      const products = new Map(this.orderedProducts.value().map((product) => [product.id, product]));
+      untracked(() => this.fillCart(products));
     });
   }
 
-  private async loadOrderToCart(order: ContentOrder, tableId: number) {
-    this.orderCartService.setCurrentTable(tableId);
-
-    const productIds = order.productOrders.map((po) => po.productId);
-
-    const products = await firstValueFrom(
-      this.productService.fetchProductsByIds(productIds)
-    );
-
-    const productsMap = new Map(products.map((p) => [p.id, p]));
-
-    order.productOrders.forEach((productOrder) => {
-      const product = productsMap.get(productOrder.productId);
-
+  private fillCart(products: Map<number, Product>) {
+    const order = this.activeOrder();
+    for (const line of order?.productOrders ?? []) {
+      const product = products.get(line.productId);
       if (product) {
-        this.orderCartService.addProductWithQuantityAndServed(
-          product,
-          productOrder.quantity,
-          productOrder.servedQuantity, // Pasar servedQuantity
-          order.id
-        );
-      } else {
-        console.warn(
-          `Producto no encontrado en DB: ID ${productOrder.productId}`
-        );
+        this.cart.setOrderedProduct(product, line.quantity, line.servedQuantity, line.orderId);
       }
-    });
+    }
   }
 
-  onSubmitOrder() {
-    const activeOrder = this.activeOrder();
-
-    const productOrders: RequestProductOrder[] =
-      OrderMapper.mapCartItemsToRequestProductsOrder(
-        activeOrder?.id!,
-        this.cartItems()
-      );
-
-    if (productOrders.length === 0) return;
-
-    const orderData: RequestOrder = {
+  protected onSave() {
+    if (!this.canSave()) return;
+    this.save.emit({
       comment: this.comment(),
       // El backend asigna al empleado de la sesión
       orderEmployees: [],
-      productOrders,
-      tableId: this.selectedTable()?.id!,
-    };
-
-    if (this.activeOrder() !== null) {
-      const id = this.activeOrder()?.id!;
-      this.updateOrder.emit({ id, order: orderData });
-    } else {
-      this.createOrder.emit(orderData);
-    }
+      productOrders: OrderMapper.mapCartItemsToRequestProductsOrder(
+        this.orderId(),
+        this.cartItems(),
+      ),
+      tableId: this.selectedTable().id,
+    });
   }
 
-  clearCart() {
-    this.orderCartService.clearCurrentTableCart();
+  protected onUpdateQuantity(productId: number, quantity: number) {
+    this.cart.updateQuantity(productId, quantity);
   }
 
-  onUpdateQuantity(productId: number, quantity: number) {
-    this.orderCartService.updateQuantity(productId, quantity);
-  }
-
-  onRemoveItem(productId: number) {
-    this.orderCartService.removeProduct(productId);
-  }
-
-  getOrderStatusText(status: TableStatus): string {
-    switch (status) {
-      case TableStatus.AVAILABLE:
-        return 'Disponible';
-      case TableStatus.OCCUPIED:
-        return 'Ocupada';
-      case TableStatus.RESERVED:
-        return 'Reservada';
-      default:
-        return 'Desconocido';
-    }
+  protected onRemoveItem(productId: number) {
+    this.cart.removeProduct(productId);
   }
 }

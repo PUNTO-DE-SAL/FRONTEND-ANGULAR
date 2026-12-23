@@ -1,7 +1,10 @@
-import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 
 import { ReportService } from '@reports/services/report.service';
+import { DailySale, SalesSummary, TopProduct } from '@reports/interfaces/report.interface';
+import { valueOr } from '@shared/utils/resource.utils';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { PageHeaderComponent } from '@shared/components/page-header/page-header.component';
 import { ReportsFilterComponent, DateRange } from '@reports/components/reports-filter/reports-filter.component';
 import { ReportsKpiCardsComponent } from '@reports/components/reports-kpi-cards/reports-kpi-cards.component';
@@ -10,15 +13,14 @@ import { ReportsTopProductsComponent } from '@reports/components/reports-top-pro
 
 @Component({
   selector: 'app-reports-page',
-  standalone: true,
   imports: [
+    LoadErrorComponent,
     PageHeaderComponent,
     ReportsFilterComponent,
     ReportsKpiCardsComponent,
     ReportsDailySalesComponent,
     ReportsTopProductsComponent,
   ],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './reports-page.component.html',
 })
 export default class ReportsPageComponent {
@@ -43,9 +45,9 @@ export default class ReportsPageComponent {
     stream: ({ params }) => this.reportService.getTopProducts(params.from, params.to, 10),
   });
 
-  summary     = computed(() => this.summaryResource.value() ?? null);
-  dailySales  = computed(() => this.dailyResource.value() ?? []);
-  topProducts = computed(() => this.topProductsResource.value() ?? []);
+  summary     = computed(() => valueOr<SalesSummary | null>(this.summaryResource, null));
+  dailySales  = computed(() => valueOr<DailySale[]>(this.dailyResource, []));
+  topProducts = computed(() => valueOr<TopProduct[]>(this.topProductsResource, []));
 
   onFilterApply({ from, to }: DateRange) {
     this.appliedFrom.set(from);

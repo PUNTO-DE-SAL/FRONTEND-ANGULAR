@@ -2,8 +2,10 @@
 
   <!-- Header + filtros de estado (dentro de app-order-header-status) -->
   <app-order-header-status
-    (status)="selectedOrderStatus.set($event)"
-    (value)="tableNumber.set($event)"
+    [selectedStatus]="status()"
+    (selectedStatusChange)="onStatusFilter($event)"
+    [tableNumber]="tableNumber()"
+    (tableNumberChange)="onTableSearch($event)"
   />
 
   <!-- KPI cards -->
@@ -39,12 +41,13 @@
 
   <!-- Lista de pedidos -->
   <app-order-list
-    [totalPages]="orderResource.value()?.totalPages ?? 0"
-    [currentPage]="paginationService.currentPage()"
-    [orders]="orderResource.value()?.content ?? []"
-    [isEmpty]="(orderResource.value()?.content?.length ?? 0) === 0"
-    [isLoading]="isLoading()"
+    [totalPages]="totalPages()"
+    [currentPage]="currentPage()"
+    [orders]="orders()"
+    [isEmpty]="orders().length === 0"
+    [isLoading]="orderResource.status() === 'loading'"
     [errorMessage]="loadError()"
+    (retry)="orderResource.reload()"
     (statusChange)="onStatusChange($event.orderId, $event.newStatus)"
   />
 

@@ -17,10 +17,7 @@
   </div>
 
   @if (vouchersResource.error()) {
-    <div class="pds-alert-error">
-      <span class="fa-solid fa-triangle-exclamation shrink-0"></span>
-      No se pudieron cargar los comprobantes. Verifica la conexión con el servidor.
-    </div>
+    <app-load-error [resource]="vouchersResource" fallback="No se pudieron cargar los comprobantes" />
   } @else if (vouchersResource.isLoading()) {
     <div class="flex justify-center py-16">
       <span class="loading loading-bars loading-lg text-brand"></span>

@@ -1,15 +1,10 @@
-import {
-  Component,
-  effect,
-  inject,
-  input,
-  output,
-  signal,
-  ChangeDetectionStrategy
-} from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, inject, input, output, signal } from '@angular/core';
+import { form, FormField, FormRoot, min, required } from '@angular/forms/signals';
+import { firstValueFrom } from 'rxjs';
+
 import { ShiftService } from '@shifts/services/shift.service';
-import { OpenShiftRequest } from '@shifts/interfaces/shift.interface';
+import { FieldErrorComponent } from '@shared/components/field-error/field-error.component';
+import { serverError } from '@shared/utils/http-error.utils';
 
 export interface EmployeeOption {
   id: number;
@@ -18,62 +13,50 @@ export interface EmployeeOption {
   jobName: string;
 }
 
+interface OpenShiftForm {
+  /** Un `select` nativo trabaja con texto: se convierte a número al enviar. */
+  employeeId: string;
+  initialAmount: number | null;
+  notes: string;
+}
+
 @Component({
   selector: 'app-open-shift-modal',
-  standalone: true,
-  imports: [FormsModule],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [FormField, FormRoot, FieldErrorComponent],
   templateUrl: './open-shift-modal.component.html',
 })
 export class OpenShiftModalComponent {
-  private shiftService = inject(ShiftService);
+  private readonly shiftService = inject(ShiftService);
 
-  show = input<boolean>(false);
-  employees = input<EmployeeOption[]>([]);
+  readonly employees = input<EmployeeOption[]>([]);
 
-  confirmed = output<void>();
-  cancelled = output<void>();
+  readonly confirmed = output<void>();
+  readonly cancelled = output<void>();
 
-  form = signal<OpenShiftRequest>({ employeeId: 0, initialAmount: 0 });
-  saving = signal(false);
-  error = signal<string | null>(null);
+  protected readonly shiftForm = form(
+    signal<OpenShiftForm>({ employeeId: '', initialAmount: 0, notes: '' }),
+    (path) => {
+      required(path.employeeId, { message: 'Selecciona un empleado.' });
+      required(path.initialAmount, { message: 'Ingresa el monto inicial.' });
+      min(path.initialAmount, 0, { message: 'El monto no puede ser negativo.' });
+    },
+    { submission: { action: () => this.open() } },
+  );
 
-  constructor() {
-    effect(() => {
-      if (this.show()) {
-        this.form.set({ employeeId: 0, initialAmount: 0, notes: '' });
-        this.error.set(null);
-      }
-    });
-  }
-
-  setEmployee(id: string) {
-    this.form.update((f) => ({ ...f, employeeId: +id }));
-  }
-  setAmount(v: string) {
-    this.form.update((f) => ({ ...f, initialAmount: +v }));
-  }
-  setNotes(v: string) {
-    this.form.update((f) => ({ ...f, notes: v }));
-  }
-
-  confirm() {
-    const f = this.form();
-    if (!f.employeeId || f.initialAmount < 0) {
-      this.error.set('Selecciona un empleado e ingresa el monto inicial.');
-      return;
+  private async open() {
+    const { employeeId, initialAmount, notes } = this.shiftForm().value();
+    try {
+      await firstValueFrom(
+        this.shiftService.openShift({
+          employeeId: Number(employeeId),
+          initialAmount: initialAmount ?? 0,
+          notes,
+        }),
+      );
+      this.confirmed.emit();
+      return null;
+    } catch (error) {
+      return serverError(error, 'Error al abrir el turno');
     }
-    this.saving.set(true);
-    this.error.set(null);
-    this.shiftService.openShift(f).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.confirmed.emit();
-      },
-      error: (err) => {
-        this.error.set(err?.error?.message ?? 'Error al abrir el turno');
-        this.saving.set(false);
-      },
-    });
   }
 }

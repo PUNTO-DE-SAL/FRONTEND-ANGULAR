@@ -1,55 +1,46 @@
-@if (show()) {
-  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-       (click)="cancelled.emit()">
-    <div class="bg-surface rounded-2xl border border-border w-full max-w-sm flex flex-col"
-         (click)="$event.stopPropagation()">
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+     (click)="cancelled.emit()">
+  <form class="bg-surface rounded-2xl border border-border w-full max-w-sm flex flex-col"
+       (click)="$event.stopPropagation()" [formRoot]="renewForm">
 
-      <div class="flex items-center justify-between px-5 py-4 border-b border-border">
-        <h2 class="font-display font-semibold text-text-primary">Renovar Plan</h2>
-        <button class="btn btn-sm btn-ghost text-text-muted" (click)="cancelled.emit()">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <div class="px-5 py-4 space-y-4">
-        <p class="text-sm text-text-secondary">
-          Agregar créditos al plan de
-          <strong class="text-text-primary">{{ pensionista()?.name }}</strong>.
-          Precio actual: S/ {{ pensionista()?.planPricePerMeal | number:'1.2-2' }} / almuerzo.
-        </p>
-
-        <div class="form-control">
-          <label class="label"><span class="label-text text-text-secondary">Créditos a agregar</span></label>
-          <input type="number" min="1"
-                 class="input input-sm w-full bg-background-secondary border-border text-text-primary"
-                 [value]="credits()"
-                 (input)="setCredits($any($event.target).value)" />
-        </div>
-
-        <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-brand/10 border border-brand/20">
-          <span class="text-xs font-ui text-text-secondary">Costo de renovación</span>
-          <span class="font-mono font-semibold text-brand">
-            S/ {{ (credits() * (pensionista()?.planPricePerMeal ?? 0)) | number:'1.2-2' }}
-          </span>
-        </div>
-
-        @if (error()) {
-          <div class="pds-alert-error">
-            <i class="fa-solid fa-triangle-exclamation shrink-0"></i>
-            {{ error() }}
-          </div>
-        }
-      </div>
-
-      <div class="flex justify-end gap-2 px-5 py-4 border-t border-border">
-        <button class="btn btn-sm btn-ghost text-text-secondary" (click)="cancelled.emit()">Cancelar</button>
-        <button class="btn btn-sm bg-brand text-white border-none hover:bg-brand/80"
-                [disabled]="credits() < 1 || saving()"
-                (click)="renew()">
-          @if (saving()) { <span class="loading loading-spinner loading-xs"></span> }
-          <i class="fa-solid fa-rotate"></i> Renovar
-        </button>
-      </div>
+    <div class="flex items-center justify-between px-5 py-4 border-b border-border">
+      <h2 class="font-display font-semibold text-text-primary">Renovar Plan</h2>
+      <button type="button" class="btn btn-sm btn-ghost text-text-muted" (click)="cancelled.emit()">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
     </div>
-  </div>
-}
+
+    <div class="px-5 py-4 space-y-4">
+      <p class="text-sm text-text-secondary">
+        Agregar créditos al plan de
+        <strong class="text-text-primary">{{ pensionista().name }}</strong>.
+        Precio actual: S/ {{ pensionista().planPricePerMeal | number:'1.2-2' }} / almuerzo.
+      </p>
+
+      <div class="form-control">
+        <label class="label"><span class="label-text text-text-secondary">Créditos a agregar</span></label>
+        <input type="number" class="input input-sm w-full bg-background-secondary border-border text-text-primary"
+               [formField]="renewForm.credits" />
+        <app-field-error [state]="renewForm.credits()" />
+      </div>
+
+      <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-brand/10 border border-brand/20">
+        <span class="text-xs font-ui text-text-secondary">Costo de renovación</span>
+        <span class="font-mono font-semibold text-brand">
+          S/ {{ cost() | number:'1.2-2' }}
+        </span>
+      </div>
+
+      <app-field-error [state]="renewForm()" />
+    </div>
+
+    <div class="flex justify-end gap-2 px-5 py-4 border-t border-border">
+      <button type="button" class="btn btn-sm btn-ghost text-text-secondary" (click)="cancelled.emit()">Cancelar</button>
+      <button type="submit" class="btn btn-sm bg-brand text-white border-none hover:bg-brand/80"
+              [disabled]="renewForm().submitting()">
+        @if (renewForm().submitting()) { <span class="loading loading-spinner loading-xs"></span> }
+        <i class="fa-solid fa-rotate"></i> Renovar
+      </button>
+    </div>
+  </form>
+</div>

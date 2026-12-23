@@ -100,7 +100,7 @@
     </button>
 
     <!-- Link de perfil (tarjeta del usuario) -->
-    @if (currentUser) {
+    @if (currentUser(); as user) {
       <a
         routerLink="/profile"
         (click)="close()"
@@ -114,10 +114,10 @@
         </div>
         <div class="min-w-0 flex-1">
           <p class="text-xs font-semibold text-text-primary truncate">
-            {{ currentUser.username }}
+            {{ user.username }}
           </p>
           <p class="text-[10px] text-text-muted truncate capitalize">
-            {{ currentUser.role || currentUser.jobTitle | lowercase }}
+            {{ user.role | lowercase }}
           </p>
         </div>
         <span

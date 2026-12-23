@@ -5,10 +5,9 @@
     <input
       class="pds-input"
       placeholder="Ej: Harina de Trigo"
-      [ngModel]="name()"
-      (ngModelChange)="name.set($event)"
-      name="insumoName"
+      [formField]="fields().name"
     />
+    <app-field-error [state]="fields().name()" />
   </div>
 
   <!-- Cantidad + Unidad -->
@@ -19,12 +18,10 @@
         class="pds-input"
         placeholder="0"
         type="number"
-        min="0"
         [step]="quantityStep()"
-        [ngModel]="quantity()"
-        (ngModelChange)="quantity.set($event)"
-        name="insumoQuantity"
+        [formField]="fields().quantity"
       />
+      <app-field-error [state]="fields().quantity()" />
     </div>
 
     <div class="pds-field">
@@ -32,11 +29,10 @@
       <div class="relative">
         <select
           class="pds-select"
-          [ngModel]="selectedUnit()"
-          (change)="unitChange.emit($event)"
-          name="insumoUnit"
+          [formField]="fields().unit"
+          (change)="onUnitChange()"
         >
-          @for (unit of allowedUnits(); track unit) {
+          @for (unit of allowedUnits; track unit) {
             <option [value]="unit">{{ unitLabels[unit] }}</option>
           }
         </select>

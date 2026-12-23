@@ -17,7 +17,7 @@
       [class.text-text-primary]="selectedStatus() === null"
       [class.shadow-sm]="selectedStatus() === null"
       [class.text-text-muted]="selectedStatus() !== null"
-      (click)="selectStatus(null)"
+      (click)="selectedStatus.set(null)"
     >
       Todas
     </button>
@@ -28,7 +28,7 @@
       [class.text-table-available]="selectedStatus() === tableStatus.AVAILABLE"
       [class.shadow-sm]="selectedStatus() === tableStatus.AVAILABLE"
       [class.text-text-muted]="selectedStatus() !== tableStatus.AVAILABLE"
-      (click)="selectStatus(tableStatus.AVAILABLE)"
+      (click)="selectedStatus.set(tableStatus.AVAILABLE)"
     >
       Disponibles
     </button>
@@ -39,7 +39,7 @@
       [class.text-table-occupied]="selectedStatus() === tableStatus.OCCUPIED"
       [class.shadow-sm]="selectedStatus() === tableStatus.OCCUPIED"
       [class.text-text-muted]="selectedStatus() !== tableStatus.OCCUPIED"
-      (click)="selectStatus(tableStatus.OCCUPIED)"
+      (click)="selectedStatus.set(tableStatus.OCCUPIED)"
     >
       Ocupadas
     </button>

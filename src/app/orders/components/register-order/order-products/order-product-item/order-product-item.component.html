@@ -90,12 +90,14 @@
           {{ textStatusProduct() }}
         </span>
         <input
+          #toggle
           type="checkbox"
+          [attr.aria-label]="'Disponibilidad de ' + product().name"
           [checked]="product().available"
           [disabled]="isUpdating()"
           class="toggle toggle-sm"
           [class.opacity-50]="isUpdating()"
-          (change)="onSubmitProductStatus()"
+          (change)="onSubmitProductStatus(toggle)"
         />
       </div>
     }

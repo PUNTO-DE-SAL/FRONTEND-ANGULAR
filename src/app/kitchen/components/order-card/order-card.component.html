@@ -27,45 +27,35 @@
     <ul
       class="text-sm space-y-3 flex-1 overflow-y-auto custom-dropdown-scrollbar pr-1 pb-1"
     >
-      @for (prod of order().productOrders; track prod.id) {
+      @for (prod of products(); track prod.id) {
         <li class="flex flex-row items-center gap-2">
           <!-- Nombre con estado tachado si completado -->
           <span
             class="flex-1 text-sm transition-all duration-200 line-clamp-2"
-            [class.line-through]="isProductCompleted(prod.id)"
-            [class.text-text-muted]="isProductCompleted(prod.id)"
-            [class.text-text-secondary]="!isProductCompleted(prod.id)"
+            [class.line-through]="isServed(prod)"
+            [class.text-text-muted]="isServed(prod)"
+            [class.text-text-secondary]="!isServed(prod)"
           >
             {{ prod.quantity }}× {{ prod.productName | titlecase }}
           </span>
 
           @if (order().orderStatus === orderStatus.PREPARING) {
-            <!-- Checkbox para cantidad 1 -->
             @if (prod.quantity === 1) {
               <input
                 type="checkbox"
                 class="checkbox checkbox-sm shrink-0"
-                [checked]="getProductProgress(prod.id).isChecked || false"
-                (change)="toggleProductCheck(prod.id)"
+                [attr.aria-label]="prod.productName + ' servido'"
+                [checked]="isServed(prod)"
+                (change)="serve(prod, isServed(prod) ? -1 : 1)"
               />
-            }
-
-            <!-- Controles de progreso para cantidad > 1 -->
-            @if (prod.quantity > 1) {
+            } @else {
               <div class="flex items-center gap-1.5 shrink-0">
                 <button
+                  type="button"
                   class="btn btn-circle btn-sm bg-surface-nav border-0 text-text-secondary hover:text-white hover:bg-border disabled:opacity-30"
-                  [disabled]="
-                    (getProductProgress(prod.id).completed || 0) === 0
-                  "
-                  (click)="decrementProgress(prod.id)"
-                  (click)="
-                    onServedProductOrder({
-                      orderId: order().id,
-                      productOrderId: prod.id,
-                      quantity: -1,
-                    })
-                  "
+                  aria-label="Quitar uno servido"
+                  [disabled]="servedOf(prod) === 0"
+                  (click)="serve(prod, -1)"
                 >
                   <span class="fa-solid fa-minus text-[10px]"></span>
                 </button>
@@ -73,29 +63,22 @@
                 <div class="relative w-20">
                   <progress
                     class="progress progress-success w-full h-3.5"
-                    [value]="getProgressPercentage(prod.id)"
-                    max="100"
+                    [value]="servedOf(prod)"
+                    [max]="prod.quantity"
                   ></progress>
                   <span
                     class="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-white drop-shadow"
                   >
-                    {{ getProductProgress(prod.id).completed }}/{{
-                      prod.quantity
-                    }}
+                    {{ servedOf(prod) }}/{{ prod.quantity }}
                   </span>
                 </div>
 
                 <button
+                  type="button"
                   class="btn btn-circle btn-sm bg-surface-nav border-0 text-text-secondary hover:text-white hover:bg-border disabled:opacity-30"
-                  [disabled]="isProductCompleted(prod.id)"
-                  (click)="incrementProgress(prod.id)"
-                  (click)="
-                    onServedProductOrder({
-                      orderId: order().id,
-                      productOrderId: prod.id,
-                      quantity: 1,
-                    })
-                  "
+                  aria-label="Marcar uno servido"
+                  [disabled]="isServed(prod)"
+                  (click)="serve(prod, 1)"
                 >
                   <span class="fa-solid fa-plus text-[10px]"></span>
                 </button>
@@ -202,5 +185,5 @@
 <app-confirm-ready-modal
   [isOpen]="showConfirmModal()"
   (confirm)="confirmReady()"
-  (cancel)="cancelReady()"
+  (cancel)="showConfirmModal.set(false)"
 />

@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Service, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { catchError, map, Observable, throwError } from 'rxjs';
 import { environment } from '@src/environments/environment';
@@ -11,15 +11,17 @@ import {
   RESTDniResponse,
   RESTRucResponse,
 } from '@src/app/shared/interfaces/factiliza.interface';
+import { ClientMapper } from '../mapper/client.mapper';
 
 interface ClientOptions {
   page?: number;
   limit?: number;
 }
 
-@Injectable({
-  providedIn: 'root',
-})
+const DNI_PATTERN = /^\d{8}$/;
+const RUC_PATTERN = /^\d{11}$/;
+
+@Service()
 export class ClientService {
   private http = inject(HttpClient);
   private baseUrl = `${environment.API_URL}`;
@@ -38,48 +40,53 @@ export class ClientService {
     );
   }
 
-  consultarDNI(dni: string): Observable<RESTDniResponse> {
+  /** Datos de un DNI (8 dígitos) o RUC (11 dígitos) listos para registrar al cliente. */
+  lookupDocument(documentNumber: string): Observable<CreateClientRequest> {
+    const kind = DNI_PATTERN.test(documentNumber)
+      ? 'dni'
+      : RUC_PATTERN.test(documentNumber)
+        ? 'ruc'
+        : null;
+
+    if (!kind) {
+      return throwError(
+        () => new Error('Ingresa un DNI (8 dígitos) o RUC (11 dígitos) válido')
+      );
+    }
+
     return this.http
-      .get<RESTDniResponse>(`${this.baseUrl}/factiliza/consultar/dni/${dni}`)
+      .get<RESTDniResponse | RESTRucResponse>(
+        `${this.baseUrl}/factiliza/consultar/${kind}/${documentNumber}`
+      )
       .pipe(
         catchError((error) => {
-          console.error('Error consulting DNI:', error);
+          console.error('Error consulting document:', error);
           return throwError(
-            () =>
-              new Error(
-                'Error al consultar el DNI. Por favor, intente nuevamente.'
-              )
+            () => new Error('Error al consultar el documento. Intenta nuevamente.')
           );
+        }),
+        map(({ success, message, data }) => {
+          if (!success) {
+            throw new Error(message || 'No se encontró información del documento');
+          }
+          return ClientMapper.fromDocument(documentNumber, kind, data);
         })
       );
   }
 
-  consultarRUC(ruc: string): Observable<RESTRucResponse> {
-    return this.http
-      .get<RESTRucResponse>(`${this.baseUrl}/factiliza/consultar/ruc/${ruc}`)
-      .pipe(
-        catchError((error) => {
-          console.error('Error consulting RUC:', error);
-          return throwError(
-            () =>
-              new Error(
-                'Error al consultar el RUC. Por favor, intente nuevamente.'
-              )
-          );
-        })
-      );
-  }
-
-  fetchClients(options: ClientOptions = {}): Observable<Client[]> {
-    const { page = 1, limit = 10 } = options;
-
-    const params = new HttpParams()
-      .set('page', page.toString())
-      .set('size', limit.toString());
-
-    return this.http
-      .get<RESTClient>(`${this.baseUrl}/customers`, { params })
-      .pipe(map((clients) => clients.content));
+  /** Busca por documento si el texto es numérico y por nombre en otro caso. */
+  search(term: string): Observable<RESTClient> {
+    const results$ = /^\d+$/.test(term) ? this.searchByDocument(term) : this.searchByName(term);
+    return results$.pipe(
+      map((content) => ({
+        content,
+        totalPages: 1,
+        totalElements: content.length,
+        size: content.length,
+        page: 1,
+        empty: content.length === 0,
+      }))
+    );
   }
 
   searchByDocument(document: string): Observable<Client[]> {

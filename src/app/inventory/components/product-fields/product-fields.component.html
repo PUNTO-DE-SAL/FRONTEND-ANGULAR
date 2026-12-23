@@ -5,10 +5,9 @@
     <input
       class="pds-input"
       placeholder="Ej: Lomo Saltado"
-      [ngModel]="name()"
-      (ngModelChange)="name.set($event)"
-      name="productName"
+      [formField]="fields().name"
     />
+    <app-field-error [state]="fields().name()" />
   </div>
 
   <!-- Categoría -->
@@ -17,11 +16,10 @@
     <div class="relative">
       <select
         class="pds-select"
-        [ngModel]="selectedTypeId()"
-        (change)="typeChange.emit($event)"
-        name="productType"
+        [formField]="fields().typeId"
+        (change)="typeChange.emit()"
       >
-        <option [value]="null" disabled>Seleccionar categoría</option>
+        <option value="" disabled>Seleccionar categoría</option>
         @for (type of productTypes(); track type.id) {
           <option [value]="type.id">{{ type.name }}</option>
         }
@@ -30,6 +28,7 @@
         class="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text-muted text-sm"
       ></span>
     </div>
+    <app-field-error [state]="fields().typeId()" />
     @if (categoryChangeWarning()) {
       <p class="text-sm text-amber-400 mt-1.5 flex items-center gap-1">
         <span class="fa-solid fa-triangle-exclamation text-[10px]"></span>
@@ -45,12 +44,10 @@
       class="pds-input"
       placeholder="0.00"
       type="number"
-      min="0"
       step="0.1"
-      [ngModel]="price()"
-      (ngModelChange)="price.set($event)"
-      name="productPrice"
+      [formField]="fields().price"
     />
+    <app-field-error [state]="fields().price()" />
   </div>
 
   <!-- Descripción -->
@@ -63,9 +60,7 @@
       class="pds-textarea"
       rows="2"
       placeholder="Describe el producto..."
-      [ngModel]="description()"
-      (ngModelChange)="description.set($event)"
-      name="productDescription"
+      [formField]="fields().description"
     ></textarea>
   </div>
 </div>

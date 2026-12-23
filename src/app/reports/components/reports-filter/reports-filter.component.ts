@@ -1,12 +1,10 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, computed, output, signal, viewChild, ElementRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, computed, output, signal, viewChild, ElementRef } from '@angular/core';
 
 export interface DateRange { from: string; to: string; }
 
 @Component({
   selector: 'app-reports-filter',
-  standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './reports-filter.component.html',
 })
 export class ReportsFilterComponent {
@@ -36,7 +34,7 @@ export class ReportsFilterComponent {
   }
 
   onCalendarChange(event: Event) {
-    const value = ((event.target as any).value as string) ?? '';
+    const value = (event.target as HTMLInputElement).value;
     this.rangeValue.set(value);
     const [from, to] = value.split('/');
     if (from && to) {

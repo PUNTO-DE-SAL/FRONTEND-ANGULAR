@@ -1,36 +1,28 @@
-<div class="bg-surface border border-border rounded-2xl p-6 space-y-4">
+<form class="bg-surface border border-border rounded-2xl p-6 space-y-4" [formRoot]="personalForm">
   <h2 class="text-base font-display font-semibold text-text-primary">Información personal</h2>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-    <div class="flex flex-col gap-1">
-      <label class="text-xs font-ui text-text-secondary">Nombre</label>
-      <input type="text" placeholder="Nombre" class="pds-input"
-             [value]="form().name"
-             (input)="patchForm({ name: $any($event.target).value })" />
-    </div>
-    <div class="flex flex-col gap-1">
-      <label class="text-xs font-ui text-text-secondary">Apellido</label>
-      <input type="text" placeholder="Apellido" class="pds-input"
-             [value]="form().lastname"
-             (input)="patchForm({ lastname: $any($event.target).value })" />
-    </div>
-    <div class="flex flex-col gap-1 sm:col-span-2">
-      <label class="text-xs font-ui text-text-secondary">Teléfono</label>
-      <input type="tel" placeholder="Ej: 987654321" class="pds-input"
-             [value]="form().phone"
-             (input)="patchForm({ phone: $any($event.target).value })" />
-    </div>
+    <label class="flex flex-col gap-1">
+      <span class="text-xs font-ui text-text-secondary">Nombre</span>
+      <input type="text" placeholder="Nombre" class="pds-input" [formField]="personalForm.name" />
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="text-xs font-ui text-text-secondary">Apellido</span>
+      <input type="text" placeholder="Apellido" class="pds-input" [formField]="personalForm.lastname" />
+    </label>
+    <label class="flex flex-col gap-1 sm:col-span-2">
+      <span class="text-xs font-ui text-text-secondary">Teléfono</span>
+      <input type="tel" placeholder="Ej: 987654321" class="pds-input" [formField]="personalForm.phone" />
+    </label>
   </div>
 
   @if (success()) {
-    <p class="text-xs text-status-ready font-ui">{{ success() }}</p>
+    <p class="text-xs text-status-ready font-ui">Datos actualizados correctamente.</p>
   }
-  @if (error()) {
-    <p class="text-xs text-status-cancelled font-ui">{{ error() }}</p>
-  }
+  <app-field-error [state]="personalForm()" />
 
-  <button class="pds-btn-primary btn-sm" [disabled]="loading()" (click)="save()">
-    @if (loading()) { <span class="loading loading-spinner loading-xs"></span> }
+  <button type="submit" class="pds-btn-primary btn-sm" [disabled]="personalForm().submitting()">
+    @if (personalForm().submitting()) { <span class="loading loading-spinner loading-xs"></span> }
     Guardar cambios
   </button>
-</div>
+</form>

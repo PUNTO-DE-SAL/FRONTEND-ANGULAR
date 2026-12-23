@@ -1,16 +1,16 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '@environments/environment';
-import { CreatePensionistaRequest, Pensionista, PensionistaConsumo } from '../interfaces/pensionista.interface';
+import { CreatePensionistaRequest, Pensionista, PensionistaConsumo, RESTPensionista } from '../interfaces/pensionista.interface';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class PensionistaService {
   private http = inject(HttpClient);
   private base = `${environment.API_URL}/pensionistas`;
 
-  findAll(): Observable<{ content: Pensionista[]; totalPages: number; totalElements: number }> {
-    return this.http.get<{ content: Pensionista[]; totalPages: number; totalElements: number }>(this.base, {
+  findAll(): Observable<RESTPensionista> {
+    return this.http.get<RESTPensionista>(this.base, {
       params: { page: 1, limit: 100 },
     });
   }
@@ -38,6 +38,6 @@ export class PensionistaService {
   }
 
   deactivate(id: number): Observable<string> {
-    return this.http.delete<string>(`${this.base}/${id}`);
+    return this.http.delete(`${this.base}/${id}`, { responseType: 'text' });
   }
 }

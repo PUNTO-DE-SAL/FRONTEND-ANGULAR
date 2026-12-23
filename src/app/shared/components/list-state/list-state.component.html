@@ -1,10 +1,11 @@
 @if (error()) {
-  <div class="flex flex-col items-center justify-center h-full px-4 text-center py-12">
+  <div role="alert" class="flex flex-col items-center justify-center h-full px-4 text-center py-12">
     <div class="w-14 h-14 rounded-full bg-red-500/10 flex items-center justify-center mb-3">
       <span class="fa-solid fa-exclamation-triangle text-red-400 text-xl"></span>
     </div>
     <p class="text-sm font-semibold text-text-secondary mb-1">No se pudo cargar la información</p>
     <p class="text-xs text-text-muted max-w-xs">{{ error() }}</p>
+    <button type="button" class="pds-btn-secondary btn-sm mt-4" (click)="retry.emit()">Reintentar</button>
   </div>
 
 } @else if (loading()) {

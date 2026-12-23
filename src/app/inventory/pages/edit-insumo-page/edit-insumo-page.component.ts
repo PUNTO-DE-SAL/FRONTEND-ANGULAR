@@ -1,197 +1,90 @@
-import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { FormsModule } from '@angular/forms';
+import { Component, computed, inject, input, linkedSignal, numberAttribute, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { form, FormRoot } from '@angular/forms/signals';
+import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 
-import { InventoryService } from '../../services/inventory.service';
+import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
+import { FieldErrorComponent } from '@shared/components/field-error/field-error.component';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { errorMessage, serverError } from '@shared/utils/http-error.utils';
+import { valueOr } from '@shared/utils/resource.utils';
 import { InsumoFieldsComponent } from '../../components/insumo-fields/insumo-fields.component';
-import {
-  InventoryItem,
-  InventoryUpdate,
-  InventoryType,
-  UnitOfMeasure,
-  INVENTORY_TYPE_LABELS,
-  UNIT_OF_MEASURE_LABELS,
-  ALLOWED_UNITS_BY_TYPE,
-  validateInventoryItem,
-} from '../../interfaces/inventory.interface';
+import { EMPTY_INSUMO, InsumoForm, insumoSchema, toInventoryRequest } from '../../forms/insumo.form';
+import { INVENTORY_TYPE_LABELS, InventoryItem } from '../../interfaces/inventory.interface';
+import { InventoryService } from '../../services/inventory.service';
 
 @Component({
   selector: 'app-edit-insumo-page',
-  imports: [FormsModule, InsumoFieldsComponent],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [
+    InsumoFieldsComponent,
+    FormRoot,
+    FieldErrorComponent,
+    LoadErrorComponent,
+    ConfirmDialogComponent,
+  ],
   templateUrl: './edit-insumo-page.component.html',
 })
-export class EditInsumoPageComponent implements OnInit {
-  private inventoryService = inject(InventoryService);
-  private router = inject(Router);
-  private route = inject(ActivatedRoute);
+export class EditInsumoPageComponent {
+  private readonly inventoryService = inject(InventoryService);
+  private readonly router = inject(Router);
 
-  // Item original
-  itemId = signal<number>(0);
-  originalItem = signal<InventoryItem | null>(null);
+  /** Parámetro `:id` de la ruta. */
+  readonly id = input.required({ transform: numberAttribute });
 
-  // Form state
-  name = signal('');
-  quantity = signal<number | null>(null);
-  selectedType = signal<InventoryType>(InventoryType.INGREDIENT);
-  selectedUnit = signal<UnitOfMeasure>(UnitOfMeasure.G);
+  protected readonly typeLabels = INVENTORY_TYPE_LABELS;
 
-  // UI state
-  isLoading = signal(true);
-  isSubmitting = signal(false);
-  isDeleting = signal(false);
-  errorMessage = signal<string | null>(null);
+  protected readonly itemResource = rxResource({
+    params: () => this.id(),
+    stream: ({ params }) => this.inventoryService.getById(params),
+  });
+  protected readonly item = computed(() => valueOr<InventoryItem | null>(this.itemResource, null));
 
-  // Opciones - Solo para ingredientes
-  typeLabels = INVENTORY_TYPE_LABELS;
-  unitLabels = UNIT_OF_MEASURE_LABELS;
+  protected readonly insumoForm = form(
+    linkedSignal<InsumoForm>(() => {
+      const item = this.item();
+      return item
+        ? { name: item.name, quantity: item.quantity, unit: item.unitOfMeasure }
+        : EMPTY_INSUMO;
+    }),
+    insumoSchema,
+    { submission: { action: () => this.save() } },
+  );
 
-  ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id');
-    if (id) {
-      this.itemId.set(+id);
-      this.loadItem(+id);
-    }
-  }
+  protected readonly confirmingDelete = signal(false);
+  protected readonly isDeleting = signal(false);
+  protected readonly deleteError = signal<string | null>(null);
 
-  private loadItem(id: number): void {
-    this.isLoading.set(true);
-    this.inventoryService.getById(id).subscribe({
-      next: (item) => {
-        this.originalItem.set(item);
-        this.name.set(item.name);
-        this.quantity.set(item.quantity);
-        this.selectedType.set(item.type);
-        this.selectedUnit.set(item.unitOfMeasure);
-        this.isLoading.set(false);
-      },
-      error: (err) => {
-        console.error('Error loading item:', err);
-        this.errorMessage.set('No se pudo cargar el insumo');
-        this.isLoading.set(false);
-      },
-    });
-  }
-
-  // Unidades permitidas para ingredientes (masa y volumen, no UNIDAD)
-  get allowedUnits(): UnitOfMeasure[] {
-    return ALLOWED_UNITS_BY_TYPE[InventoryType.INGREDIENT];
-  }
-
-  // Step dinámico: 1 para UNIDAD, 0.1 para otros
-  get quantityStep(): string {
-    return this.selectedUnit() === 'UNIDAD' ? '1' : '0.1';
-  }
-
-  onUnitChange(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.selectedUnit.set(target.value as UnitOfMeasure);
-    // Si cambia a UNIDAD, redondear la cantidad actual a entero
-    if (target.value === 'UNIDAD' && this.quantity() !== null) {
-      this.quantity.set(Math.round(this.quantity()!));
-    }
-    this.clearError();
-  }
-
-  // Validar según unidad: entero para UNIDAD, máximo 2 decimales para otros
-  onQuantityChange(value: number | null): void {
-    if (value === null || value === undefined) {
-      this.quantity.set(null);
-      this.clearError();
-      return;
-    }
-    if (this.selectedUnit() === 'UNIDAD') {
-      // Verificar si tiene decimales
-      if (!Number.isInteger(value)) {
-        this.errorMessage.set(
-          'Las unidades solo aceptan números enteros, no decimales',
-        );
-        this.quantity.set(Math.floor(value));
-        return;
-      }
-      this.clearError();
-      this.quantity.set(value);
-    } else {
-      this.clearError();
-      const rounded = Math.round(value * 100) / 100;
-      this.quantity.set(rounded);
-    }
-  }
-
-  onSubmit(event: Event): void {
-    event.preventDefault();
-
-    if (!this.name().trim()) {
-      this.errorMessage.set('El nombre es requerido');
-      return;
-    }
-
-    if (this.quantity() === null || this.quantity() === undefined) {
-      this.errorMessage.set('La cantidad es requerida');
-      return;
-    }
-
-    // Validación completa
-    const validation = validateInventoryItem(
-      this.selectedType(),
-      this.selectedUnit(),
-      this.quantity()!,
-    );
-
-    if (!validation.valid) {
-      this.errorMessage.set(validation.messages.join('. '));
-      return;
-    }
-
-    this.errorMessage.set(null);
-    this.isSubmitting.set(true);
-
-    const request: InventoryUpdate = {
-      name: this.name().trim(),
-      quantity: this.quantity()!,
-      type: InventoryType.INGREDIENT, // Siempre INGREDIENT
-      unitOfMeasure: this.selectedUnit(),
-    };
-
-    this.inventoryService.update(this.itemId(), request).subscribe({
-      next: () => {
-        this.router.navigate(['/inventory']);
-      },
-      error: (err) => {
-        console.error('Error updating item:', err);
-        this.errorMessage.set(
-          err.error?.message || 'Error al actualizar el insumo',
-        );
-        this.isSubmitting.set(false);
-      },
-    });
-  }
-
-  onDelete(): void {
-    if (!confirm('¿Estás seguro de eliminar este insumo?')) {
-      return;
-    }
-
-    this.isDeleting.set(true);
-    this.inventoryService.delete(this.itemId()).subscribe({
-      next: () => {
-        this.router.navigate(['/inventory']);
-      },
-      error: (err) => {
-        console.error('Error deleting item:', err);
-        this.errorMessage.set(
-          err.error?.message || 'Error al eliminar el insumo',
-        );
-        this.isDeleting.set(false);
-      },
-    });
-  }
-
-  private clearError(): void {
-    this.errorMessage.set(null);
-  }
-
-  goBack(): void {
+  protected goBack() {
     this.router.navigate(['/inventory']);
+  }
+
+  protected askDelete() {
+    this.deleteError.set(null);
+    this.confirmingDelete.set(true);
+  }
+
+  protected async delete() {
+    this.isDeleting.set(true);
+    try {
+      await firstValueFrom(this.inventoryService.delete(this.id()));
+      this.goBack();
+    } catch (error) {
+      this.deleteError.set(errorMessage(error, 'Error al eliminar el insumo'));
+    } finally {
+      this.isDeleting.set(false);
+    }
+  }
+
+  private async save() {
+    try {
+      await firstValueFrom(
+        this.inventoryService.update(this.id(), toInventoryRequest(this.insumoForm().value())),
+      );
+      this.goBack();
+      return null;
+    } catch (error) {
+      return serverError(error, 'Error al actualizar el insumo');
+    }
   }
 }
