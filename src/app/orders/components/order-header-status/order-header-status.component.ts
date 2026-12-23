@@ -1,4 +1,4 @@
-import { Component, output, signal } from '@angular/core';
+import { Component, computed, output, signal } from '@angular/core';
 import { OrderStatus } from '@src/app/orders/interfaces/order.interface';
 import { SearchInputComponent } from '@src/app/tables/components/search-input/search-input.component';
 
@@ -36,18 +36,10 @@ export class OrderStatusComponent {
     return this.selectedStatus() === status;
   }
 
-  onSelectChange(event: Event) {
-    const selectElement = event.target as HTMLSelectElement;
-    const value = selectElement.value;
-
-    const status = value === 'all' ? null : (value as OrderStatus);
-    this.selectStatus(status);
-  }
-
-  getSelectedFilterValue(): string {
-    const selectedStatus = this.selectedStatus();
-    return selectedStatus ?? 'all';
-  }
+  selectedFilterLabel = computed(() => {
+    const filter = this.statusFilters.find(f => f.status === this.selectedStatus());
+    return filter?.label ?? 'Todos';
+  });
 
   statusFilters: StatusFilter[] = [
     {

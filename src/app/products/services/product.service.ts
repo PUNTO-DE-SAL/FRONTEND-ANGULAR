@@ -30,8 +30,6 @@ export class ProductService {
   private cacheTimestamps = new Map<string, number>();
 
   envs = environment;
-  token = localStorage.getItem('access-token');
-  userId = signal('');
   page = signal(1);
   totalPage = signal(1);
   private limit = signal(10);
@@ -41,7 +39,6 @@ export class ProductService {
   refreshTrigger$ = this.refreshTrigger.asReadonly();
 
   constructor() {
-    this.initializeUserId();
     // Escuchar cambios de disponibilidad de productos desde otros usuarios
     this.wsService.productEvents$.subscribe(event => {
       if (event.type === 'PRODUCT_AVAILABILITY') {
@@ -82,32 +79,6 @@ export class ProductService {
     this.productsByTypeCache.clear();
   }
 
-  private initializeUserId() {
-    try {
-      const userData = localStorage.getItem('user-data');
-      if (userData) {
-        const parsedUserData = JSON.parse(userData);
-
-        const firstKey = Object.keys(parsedUserData)[0];
-        const userId = parsedUserData[firstKey];
-
-        this.userId.set(userId?.toString() || '');
-
-        console.log('Full user data:', parsedUserData);
-      } else {
-        console.warn('No user-data found in localStorage');
-        this.userId.set('anonymous');
-      }
-    } catch (error) {
-      console.error('Error parsing user-data from localStorage:', error);
-      this.userId.set('error');
-    }
-  }
-
-  sendProductUpdate(productId: number, available: boolean) {
-    return this.wsService.sendProductAvailability(productId, available, this.userId());
-  }
-
   triggerRefresh() {
     this.refreshTrigger.set(true);
   }
@@ -131,7 +102,6 @@ export class ProductService {
       .pipe(
         tap(() => {
           this.clearProductsCache();
-          this.sendProductUpdate(id, available);
           this.triggerRefresh();
         }),
         catchError((error) => {
@@ -458,14 +428,6 @@ export class ProductService {
           });
         })
       );
-  }
-
-  getCurrentUserId(): string {
-    return this.userId();
-  }
-
-  refreshUserId() {
-    this.initializeUserId();
   }
 
   getUserData() {

@@ -55,7 +55,7 @@
                 </button>
               }
             </div>
-            <p class="text-xs text-text-muted mt-1">
+            <p class="text-sm text-text-muted mt-1">
               Ingresa al menos 3 caracteres para buscar
             </p>
           </div>
@@ -113,7 +113,9 @@
           !clientsResource.isLoading() &&
           !clientsResource.error()
         ) {
-          <div class="max-h-96 overflow-y-auto custom-scrollbar space-y-2">
+          <div
+            class="max-h-96 overflow-y-auto custom-dropdown-scrollbar space-y-2"
+          >
             @if (getClients().length === 0) {
               <div class="pds-empty">
                 <div class="pds-empty-icon">

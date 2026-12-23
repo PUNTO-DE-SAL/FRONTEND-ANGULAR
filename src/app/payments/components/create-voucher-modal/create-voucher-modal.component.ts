@@ -1,4 +1,4 @@
-import { Component, inject, input, output, signal } from '@angular/core';
+import { Component, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import {
   ContentPayment,
@@ -11,13 +11,19 @@ import {
   NubefactItem,
   VoucherType,
 } from '@src/app/vouchers/interfaces/nubefact.interface';
+import { ClientSelectorComponent } from '@src/app/clients/components/client-selector/client-selector.component';
 import { ClientService } from '@src/app/clients/service/client.service';
 import { Client, DocumentType } from '@src/app/clients/interfaces/client.interface';
-import { switchMap, of, tap } from 'rxjs';
+import { switchMap, of } from 'rxjs';
+import {
+  chargedQuantities,
+  roundMoney,
+  splitIgv,
+} from '@src/app/orders/utils/order-pricing';
 
 @Component({
   selector: 'app-create-voucher-modal',
-  imports: [DatePipe],
+  imports: [DatePipe, ClientSelectorComponent],
   templateUrl: './create-voucher-modal.component.html',
 })
 export class CreateVoucherModalComponent {
@@ -34,8 +40,23 @@ export class CreateVoucherModalComponent {
   isProcessing   = signal<boolean>(false);
   errorMessage   = signal<string>('');
   successMessage = signal<string>('');
+  /** Cliente elegido aquí cuando el cobro se registró sin uno */
+  selectedClient = signal<Client | null>(null);
+  clientSelector = viewChild(ClientSelectorComponent);
 
   readonly VoucherType = VoucherType;
+
+  constructor() {
+    effect(() => {
+      this.payment();
+      this.selectedClient.set(null);
+    });
+  }
+
+  onClientSelected(client: Client) {
+    this.selectedClient.set(client);
+    this.errorMessage.set('');
+  }
 
   getPaymentTypeLabel(): string {
     return this.payment().paymentType === PaymentType.MOBILE_WALLET
@@ -66,8 +87,10 @@ export class CreateVoucherModalComponent {
     const paymentCustomer = payment.customer;
     const customerId      = paymentCustomer?.id ?? payment.customerId;
 
-    if (!paymentCustomer && !customerId) {
-      this.errorMessage.set('El pago no tiene un cliente asociado');
+    const selectedClient  = this.selectedClient();
+
+    if (!paymentCustomer && !customerId && !selectedClient) {
+      this.errorMessage.set('Seleccione el cliente para emitir el comprobante');
       return;
     }
 
@@ -78,6 +101,8 @@ export class CreateVoucherModalComponent {
     // Si ya tenemos los datos del cliente en el pago, usarlos directamente
     const client$ = paymentCustomer
       ? of(this._paymentCustomerToClient(paymentCustomer))
+      : selectedClient
+      ? of(selectedClient)
       : this.clientService.getClientById(customerId);
 
     client$
@@ -134,35 +159,51 @@ export class CreateVoucherModalComponent {
     payment: ContentPayment,
     client:  Client
   ): CreateVoucherRequest {
-    const IGV_RATE = 0.18;
-    const total    = payment.amount / 100; // centavos → soles
+    // Solo se facturan las unidades cobradas: las entradas incluidas con un
+    // segundo no llevan importe y el total coincide con lo que pagó el cliente
+    const lines   = payment.order.productOrders;
+    const charged = chargedQuantities(
+      lines.map((line) => ({
+        typeName:  line.productTypeName,
+        quantity:  line.quantity,
+        unitPrice: line.unitPrice,
+      }))
+    );
 
-    const items: NubefactItem[] = payment.order.productOrders.map((product) => {
-      const itemTotal     = product.subtotal;
-      const itemGravada   = itemTotal / (1 + IGV_RATE);
-      const itemIgv       = itemTotal - itemGravada;
-      const precioUnit    = product.unitPrice;
-      const valorUnit     = precioUnit / (1 + IGV_RATE);
+    const items: NubefactItem[] = lines.flatMap((product, index) => {
+      const cantidad = charged[index];
+      if (cantidad === 0) return [];
 
-      return {
+      const precioUnit = product.unitPrice;
+      const itemTotal  = roundMoney(precioUnit * cantidad);
+      const { subtotal: itemGravada, igv: itemIgv } = splitIgv(itemTotal);
+      const valorUnit  = itemGravada / cantidad;
+
+      return [{
         unidad_de_medida:       'NIU',
         codigo:                 String(product.productId).padStart(3, '0'),
         codigo_producto_sunat:  '51121703',
         descripcion:            product.productName,
-        cantidad:               product.quantity,
-        valor_unitario:         parseFloat(valorUnit.toFixed(2)),
+        cantidad:               cantidad,
+        valor_unitario:         parseFloat(valorUnit.toFixed(10)),
         precio_unitario:        parseFloat(precioUnit.toFixed(2)),
         subtotal:               parseFloat(itemGravada.toFixed(2)),
         tipo_de_igv:            1,
         igv:                    parseFloat(itemIgv.toFixed(2)),
         total:                  parseFloat(itemTotal.toFixed(2)),
         anticipo_regularizacion: false,
-      };
+      }];
     });
 
     const totalGravada     = items.reduce((s, i) => s + i.subtotal, 0);
     const totalIgv         = items.reduce((s, i) => s + i.igv, 0);
     const totalCalculado   = items.reduce((s, i) => s + i.total, 0);
+
+    if (roundMoney(totalCalculado) !== roundMoney(payment.amount / 100)) {
+      throw new Error(
+        `El detalle suma S/ ${totalCalculado.toFixed(2)} pero se cobró S/ ${(payment.amount / 100).toFixed(2)}`
+      );
+    }
 
     const today         = new Date();
     const fechaEmision  = `${today.getDate()}-${today.getMonth() + 1}-${today.getFullYear()}`;

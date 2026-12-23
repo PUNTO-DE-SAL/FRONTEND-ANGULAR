@@ -21,7 +21,6 @@ import {
 import { WebSocketService } from '@src/app/shared/services/websocket.service';
 import {
   ContentPayment,
-  CreatePaymentRequest,
   PaymentType,
 } from '../../interfaces/payments.inteface';
 import { ContentOrder } from '@src/app/orders/interfaces/order.interface';
@@ -44,6 +43,7 @@ export class PaymentCheckoutComponent {
   existingOrder = input<RESTCulqiOrder | null>(null);
 
   paymentSuccess = output<RESTCulqiOrder>();
+  cashPaid = output<ContentPayment>();
   paymentError = output<any>();
   cancel = output<void>();
 
@@ -62,6 +62,9 @@ export class PaymentCheckoutComponent {
   isListeningForPayment = signal<boolean>(false);
   showPaymentSuccessModal = signal<boolean>(false);
 
+  /** El cajero descartó el QR vigente para cobrar de otra forma */
+  changingMethod = signal<boolean>(false);
+
   showCashPaymentModal = signal<boolean>(false);
   cashPaymentData = signal<ContentPayment | null>(null);
 
@@ -70,10 +73,9 @@ export class PaymentCheckoutComponent {
       const isOpen = this.isOpen();
       const existingOrder = this.existingOrder();
 
-      if (isOpen && existingOrder) {
+      if (isOpen && existingOrder && !this.changingMethod()) {
         this.qrResponse.set(existingOrder);
         this.showQrModal.set(true);
-        console.log('showQrModal true', this.showQrModal());
 
         this.paymentStatus.set(existingOrder.state || 'pending');
         this.subscribeToOrderUpdates(existingOrder.id);
@@ -87,6 +89,8 @@ export class PaymentCheckoutComponent {
         this.qrResponse.set(null);
         this.cashPaymentData.set(null);
         this.isListeningForPayment.set(false);
+        this.changingMethod.set(false);
+        this.errorMessage.set('');
 
         if (this.wsSubscription) {
           this.wsSubscription.unsubscribe();
@@ -98,12 +102,10 @@ export class PaymentCheckoutComponent {
 
   private subscribeToOrderUpdates(culqiOrderId: string) {
     if (this.wsSubscription) {
-      console.log('unsubscribe');
       this.wsSubscription.unsubscribe();
     }
 
     this.isListeningForPayment.set(true);
-    console.log('Listening for payment updates for order:', culqiOrderId);
 
     this.wsSubscription = this.websocketService.culqiEvents$
       .pipe(
@@ -114,7 +116,6 @@ export class PaymentCheckoutComponent {
       )
       .subscribe({
         next: (update) => {
-          console.log('Payment update received:', update);
           this.handlePaymentUpdate(update);
         },
         error: (error) => {
@@ -130,22 +131,16 @@ export class PaymentCheckoutComponent {
 
     switch (status.toLowerCase()) {
       case 'paid':
-        console.log('Payment confirmed!');
         this.onPaymentConfirmed(update);
         break;
 
       case 'expired':
-        console.log('Payment expired');
         this.errorMessage.set('El código de pago ha expirado');
         break;
 
       case 'cancelled':
-        console.log('Payment cancelled');
         this.errorMessage.set('El pago fue cancelado');
         break;
-
-      default:
-        console.log('Payment status:', status);
     }
   }
 
@@ -203,37 +198,32 @@ export class PaymentCheckoutComponent {
 
   onPayWithCash() {
     const order = this.order();
-    const now = new Date().toISOString();
-    const payment: CreatePaymentRequest = {
-      provider: 'system',
-      externalId: '',
-      amount: order.totalPrice,
-      currencyCode: 'PEN',
-      description: `Order ${order.id} - Mesa ${order.tableId}`,
-      orderId: order.id,
-      customerId: this.selectedClient()?.id || 0,
-      paymentType: PaymentType.CASH,
-      state: 'paid',
-      qr: '',
-      urlPe: '',
-      creationDate: now,
-      expirationDate: now,
-      updatedAt: now,
-      paidAt: now,
-      rawResponse: '',
-    };
-    const customerInfo = this.getCustomerInfo();
-
-    if (!customerInfo) {
-      this.errorMessage.set(
-        'Selecciona un cliente o proporciona información del cliente',
-      );
-      return;
-    }
 
     this.isProcessing.set(true);
-    this.onProcessPaymentCash(payment);
     this.errorMessage.set('');
+    this.paymentService
+      .createCashPayment({
+        orderId: order.id,
+        customerId: this.selectedClient()?.id ?? null,
+        paymentType: PaymentType.CASH,
+        description: `Order ${order.id} - Mesa ${order.tableId}`,
+      })
+      .subscribe({
+        next: (payment) => {
+          this.isProcessing.set(false);
+          this.cashPaymentData.set(payment);
+          this.showCashPaymentModal.set(true);
+          this.cashPaid.emit(payment);
+        },
+        error: (error) => {
+          console.error('Error al crear pago:', error);
+          this.isProcessing.set(false);
+          this.errorMessage.set(
+            error?.error?.message ?? 'Error al crear pago en efectivo',
+          );
+          this.paymentError.emit(error);
+        },
+      });
   }
 
   onPayWithWallet() {
@@ -253,7 +243,7 @@ export class PaymentCheckoutComponent {
       return;
     }
 
-    const amountInCents = request.amount * 100;
+    const amountInCents = Math.round(request.amount * 100);
 
     if (amountInCents < 600) {
       this.errorMessage.set(
@@ -274,22 +264,6 @@ export class PaymentCheckoutComponent {
     this.errorMessage.set('');
   }
 
-  onProcessPaymentCash(payment: CreatePaymentRequest) {
-    this.paymentService.createPayment(payment).subscribe({
-      next: (response) => {
-        this.isProcessing.set(false);
-        this.cashPaymentData.set(response as ContentPayment);
-        this.showCashPaymentModal.set(true);
-      },
-      error: (error) => {
-        console.error('Error al crear pago:', error);
-        this.isProcessing.set(false);
-        this.errorMessage.set('Error al crear pago en efectivo');
-        this.paymentError.emit(error);
-      },
-    });
-  }
-
   onProcessPaymentWallet(
     request: CreateCulqiOrder,
     customerInfo: ClientDetailsRequest,
@@ -304,11 +278,9 @@ export class PaymentCheckoutComponent {
       },
     };
 
-    console.log({ orderRequest });
-
     this.culqiService.createCulqiOrder(orderRequest).subscribe({
       next: (response) => {
-        console.log('Orden creada exitosamente:', response);
+        this.changingMethod.set(false);
         this.isProcessing.set(false);
         this.qrResponse.set(response);
         this.showQrModal.set(true);
@@ -343,6 +315,12 @@ export class PaymentCheckoutComponent {
     this.cancel.emit();
   }
 
+  useAnotherMethod() {
+    this.changingMethod.set(true);
+    this.showQrModal.set(false);
+    this.selectedPaymentMethod.set('cash');
+  }
+
   copyPaymentCode() {
     const code = this.qrResponse()?.payment_code;
     if (code) {
@@ -366,17 +344,6 @@ export class PaymentCheckoutComponent {
   onCancel() {
     this.showQrModal.set(false);
     this.cancel.emit();
-  }
-
-  openExistingQr() {
-    const order = this.existingOrder();
-    console.log('exist order', { order });
-    if (!order) return;
-
-    this.qrResponse.set(order);
-    this.showQrModal.set(true);
-    this.paymentStatus.set(order.state || 'pending');
-    this.subscribeToOrderUpdates(order.id);
   }
 
   formatAmount(amountInCents: number): string {

@@ -80,23 +80,26 @@ export class PaymentsListComponent {
     console.log('Comprobante creado exitosamente');
   }
 
-  onStatusFilterChange(event: Event) {
-    const value = (event.target as HTMLSelectElement).value;
+  selectedStatusFilter = signal<string>('all');
+  selectedPaymentTypeFilter = signal<string>('all');
 
-    if (value === 'all') {
-      this.statusChange.emit(null);
-    } else {
-      this.statusChange.emit(value);
-    }
+  selectedStatusLabel = computed(() => {
+    const labels: Record<string, string> = { all: 'Todos', paid: 'Pagado', pending: 'Pendiente' };
+    return labels[this.selectedStatusFilter()] ?? 'Estado';
+  });
+
+  selectedPaymentTypeLabel = computed(() => {
+    const labels: Record<string, string> = { all: 'Todos', mobile_wallet: 'Billetera Digital', cash: 'Efectivo' };
+    return labels[this.selectedPaymentTypeFilter()] ?? 'Método';
+  });
+
+  setStatusFilter(value: string) {
+    this.selectedStatusFilter.set(value);
+    this.statusChange.emit(value === 'all' ? null : value);
   }
 
-  onPaymentTypeFilterChange(event: Event) {
-    const value = (event.target as HTMLSelectElement).value;
-
-    if (value === 'all') {
-      this.paymentTypeChange.emit(null);
-    } else {
-      this.paymentTypeChange.emit(value.toUpperCase() as PaymentType);
-    }
+  setPaymentTypeFilter(value: string) {
+    this.selectedPaymentTypeFilter.set(value);
+    this.paymentTypeChange.emit(value === 'all' ? null : value.toUpperCase() as PaymentType);
   }
 }

@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import { Voucher } from '@src/app/vouchers/interfaces/voucher.interface';
+import { Voucher } from '@vouchers/interfaces/voucher.interface';
 
 @Component({
   selector: 'tr[app-voucher-list-item]',

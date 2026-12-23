@@ -1,11 +1,9 @@
 <div
-  class="pds-card overflow-hidden group flex flex-col h-full
-         hover:shadow-md hover:border-border transition-all duration-200"
+  class="pds-card overflow-hidden group flex flex-col h-full hover:shadow-md hover:border-border transition-all duration-200"
   [class.opacity-50]="!isProductAvailable() && !isKitchen()"
   [class.cursor-pointer]="isProductAvailable() || isKitchen()"
   [class.cursor-not-allowed]="!isProductAvailable() && !isKitchen()"
 >
-
   <!-- Área visual: imagen real con gradiente como fondo de carga -->
   <div
     class="relative w-full pt-[62%] shrink-0 overflow-hidden"
@@ -13,10 +11,10 @@
   >
     <!-- Imagen del producto desde assets/products/ -->
     <img
-      class="absolute inset-0 w-full h-full object-cover
-             transition-all duration-300
-             group-hover:scale-105"
-      [class.group-hover:opacity-20]="!isKitchen() && isProductAvailable() && product().description"
+      class="absolute inset-0 w-full h-full object-cover transition-all duration-300 group-hover:scale-105"
+      [class.group-hover:opacity-20]="
+        !isKitchen() && isProductAvailable() && product().description
+      "
       [src]="getProductImageSrc()"
       [alt]="product().name"
       (error)="onImgError($event)"
@@ -24,7 +22,9 @@
     />
 
     <!-- Ícono de categoría: visible mientras carga o si hay error -->
-    <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+    <div
+      class="absolute inset-0 flex items-center justify-center pointer-events-none"
+    >
       <span
         class="{{ visual().icon }} text-4xl opacity-25"
         [style.color]="visual().iconCss"
@@ -33,8 +33,9 @@
 
     <!-- Badge de precio -->
     <div class="absolute bottom-2 right-2 z-10">
-      <span class="text-xs font-bold font-mono px-2 py-0.5 rounded-md
-                   bg-background/80 backdrop-blur-sm border border-border/40 text-text-primary">
+      <span
+        class="text-sm font-bold font-mono px-2 py-0.5 rounded-md bg-background/80 backdrop-blur-sm border border-border/40 text-text-primary"
+      >
         S/. {{ product().price.toFixed(2) }}
       </span>
     </div>
@@ -42,11 +43,11 @@
     <!-- Overlay de descripción al hover -->
     @if (!isKitchen() && isProductAvailable() && product().description) {
       <div
-        class="absolute inset-0 flex items-center justify-center p-3 z-10
-               bg-background/85 backdrop-blur-sm
-               opacity-0 group-hover:opacity-100 transition-opacity duration-250"
+        class="absolute inset-0 flex items-center justify-center p-3 z-10 bg-background/85 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-250"
       >
-        <p class="text-center text-text-primary text-[11px] leading-snug line-clamp-4">
+        <p
+          class="text-center text-text-primary text-[11px] leading-snug line-clamp-4"
+        >
           {{ product().description }}
         </p>
       </div>
@@ -54,9 +55,14 @@
 
     <!-- Overlay de no disponible -->
     @if (!isProductAvailable() && !isKitchen()) {
-      <div class="absolute inset-0 bg-background/80 backdrop-blur-sm flex flex-col items-center justify-center gap-1 z-20">
+      <div
+        class="absolute inset-0 bg-background/80 backdrop-blur-sm flex flex-col items-center justify-center gap-1 z-20"
+      >
         <span class="fa-solid fa-ban text-xl text-status-cancelled"></span>
-        <span class="text-[10px] font-bold text-text-muted uppercase tracking-wider">No disponible</span>
+        <span
+          class="text-[10px] font-bold text-text-muted uppercase tracking-wider"
+          >No disponible</span
+        >
       </div>
     }
   </div>
@@ -65,7 +71,7 @@
   <div class="px-3 py-2.5 flex-1 flex flex-col justify-between">
     <div>
       <h3
-        class="font-semibold text-text-primary text-xs sm:text-sm line-clamp-2 leading-snug"
+        class="font-semibold text-text-primary text-sm sm:text-sm line-clamp-2 leading-snug"
         [title]="product().name"
       >
         {{ product().name | titlecase }}
@@ -77,20 +83,21 @@
 
     <!-- Toggle cocina -->
     @if (isKitchen()) {
-      <div class="flex items-center justify-between mt-2 pt-2 border-t border-border">
-        <span class="text-xs {{ getColorProductStatus() }} font-medium">
+      <div
+        class="flex items-center justify-between mt-2 pt-2 border-t border-border"
+      >
+        <span class="text-sm {{ getColorProductStatus() }} font-medium">
           {{ textStatusProduct() }}
         </span>
         <input
           type="checkbox"
           [checked]="product().available"
           [disabled]="isUpdating()"
-          class="toggle toggle-xs"
+          class="toggle toggle-sm"
           [class.opacity-50]="isUpdating()"
           (change)="onSubmitProductStatus()"
         />
       </div>
     }
   </div>
-
 </div>

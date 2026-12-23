@@ -16,15 +16,11 @@ import { Table, TableStatus } from '@src/app/tables/interfaces/table.interface';
 import {
   ContentOrder,
   PersonByFullName,
-  PersonResponse,
   RequestOrder,
-  RequestOrderEmployee,
   RequestProductOrder,
   UUID,
 } from '@src/app/orders/interfaces/order.interface';
 import { OrderMapper } from '@src/app/orders/mapper/order.mapper';
-import { User } from '@auth/interfaces/user.interfaces';
-import { OrderService } from '@src/app/orders/services/order.service';
 
 import { OrderSummaryItemComponent } from './order-summary-item/order-summary-item.component';
 import { OrderSummaryTotalComponent } from './order-summary-total/order-summary-total.component';
@@ -47,7 +43,6 @@ interface OrderUpdated {
 })
 export class OrderSummaryComponent {
   private orderCartService = inject(OrderCartService);
-  private orderService = inject(OrderService);
   private productService = inject(ProductService);
 
   createOrder = output<RequestOrder>();
@@ -62,11 +57,6 @@ export class OrderSummaryComponent {
 
   comment = signal<string>('');
   private orderLoadedId = signal<UUID | null>(null);
-  private _user = signal<User | null>(
-    localStorage.getItem('user-data')
-      ? JSON.parse(localStorage.getItem('user-data')!)
-      : null
-  );
 
   carItemsLength = computed(() => this.cartItems().length);
 
@@ -124,24 +114,8 @@ export class OrderSummaryComponent {
     });
   }
 
-  async onSubmitOrder() {
+  onSubmitOrder() {
     const activeOrder = this.activeOrder();
-
-    if (this._user() === null) return;
-
-    const personRequest: PersonByFullName = {
-      name: this._user()?.name!,
-      lastname: this._user()?.lastname!,
-    };
-    const person: PersonResponse = await firstValueFrom(
-      this.orderService.searchPersonByFullName(personRequest)
-    );
-
-    const orderEmployees: RequestOrderEmployee[] = [
-      {
-        employeeId: person.id,
-      },
-    ];
 
     const productOrders: RequestProductOrder[] =
       OrderMapper.mapCartItemsToRequestProductsOrder(
@@ -149,11 +123,12 @@ export class OrderSummaryComponent {
         this.cartItems()
       );
 
-    if (orderEmployees.length === 0 || productOrders.length === 0) return;
+    if (productOrders.length === 0) return;
 
     const orderData: RequestOrder = {
       comment: this.comment(),
-      orderEmployees,
+      // El backend asigna al empleado de la sesión
+      orderEmployees: [],
       productOrders,
       tableId: this.selectedTable()?.id!,
     };

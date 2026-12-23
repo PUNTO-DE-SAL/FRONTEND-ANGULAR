@@ -1,0 +1,61 @@
+@if (loading()) {
+  <div class="flex justify-center py-10">
+    <span class="loading loading-spinner loading-md text-brand"></span>
+  </div>
+
+} @else if (shift()) {
+  @let s = shift()!;
+  <div class="card bg-surface border border-success/30 shadow-sm">
+    <div class="card-body p-5 gap-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="badge badge-success gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+            Activo
+          </span>
+          <h2 class="font-semibold text-text-primary">Turno en curso</h2>
+        </div>
+        <button class="btn btn-sm btn-error btn-soft" (click)="closeShift.emit()">
+          <span class="fa-solid fa-lock text-xs"></span>
+          Cerrar turno
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div>
+          <p class="text-[11px] text-text-muted mb-0.5">Cajero</p>
+          <p class="text-sm font-medium text-text-primary">{{ s.employeeName }}</p>
+        </div>
+        <div>
+          <p class="text-[11px] text-text-muted mb-0.5">Apertura</p>
+          <p class="text-sm font-mono text-text-primary">{{ s.openedAt | date:'dd/MM HH:mm' }}</p>
+        </div>
+        <div>
+          <p class="text-[11px] text-text-muted mb-0.5">Monto inicial</p>
+          <p class="text-sm font-mono text-text-primary">S/ {{ s.initialAmount }}</p>
+        </div>
+        <div>
+          <p class="text-[11px] text-text-muted mb-0.5">Notas</p>
+          <p class="text-sm text-text-secondary truncate">{{ s.notes || '—' }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+} @else {
+  <div class="card bg-surface border border-border shadow-sm">
+    <div class="card-body items-center text-center py-10 gap-4">
+      <div class="w-16 h-16 rounded-full bg-background-secondary flex items-center justify-center">
+        <span class="fa-solid fa-cash-register text-2xl text-text-muted"></span>
+      </div>
+      <div>
+        <p class="font-semibold text-text-primary">No hay turno activo</p>
+        <p class="text-sm text-text-muted mt-1">Abre un turno para comenzar a registrar pagos del día</p>
+      </div>
+      <button class="btn btn-sm bg-brand text-white border-0 hover:bg-brand-dark" (click)="openShift.emit()">
+        <span class="fa-solid fa-lock-open text-xs"></span>
+        Abrir turno
+      </button>
+    </div>
+  </div>
+}

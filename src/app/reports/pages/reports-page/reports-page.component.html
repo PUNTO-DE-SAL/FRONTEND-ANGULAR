@@ -1,0 +1,28 @@
+<main class="pds-page">
+  <app-page-header
+    icon="fa-solid fa-chart-bar"
+    title="Reportes"
+    subtitle="Análisis de ventas por período"
+  />
+
+  <div class="space-y-6">
+    <app-reports-filter (apply)="onFilterApply($event)" />
+
+    <app-reports-kpi-cards
+      [summary]="summary()"
+      [loading]="summaryResource.isLoading()"
+    />
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <app-reports-daily-sales
+        [sales]="dailySales()"
+        [loading]="dailyResource.isLoading()"
+      />
+
+      <app-reports-top-products
+        [products]="topProducts()"
+        [loading]="topProductsResource.isLoading()"
+      />
+    </div>
+  </div>
+</main>

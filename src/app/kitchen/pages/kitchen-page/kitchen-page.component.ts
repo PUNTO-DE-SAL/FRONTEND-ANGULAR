@@ -1,5 +1,5 @@
 import { Component, inject, signal, computed } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { tap } from 'rxjs';
 
 import { KitchenNavComponent } from '@kitchen/components/kitchen-nav/kitchen-nav.component';
@@ -32,7 +32,7 @@ export default class KitchenPageComponent {
   currentPage = computed(() => this.paginationService.currentPage());
 
   constructor() {
-    this.orderSyncService.orderUpdates$.subscribe(update => {
+    this.orderSyncService.orderUpdates$.pipe(takeUntilDestroyed()).subscribe(update => {
       // Siempre refrescar al crear una orden (local o remota)
       // Para otros tipos, solo refrescar si viene de otro usuario
       if (update.type === 'created' || update.remote) {

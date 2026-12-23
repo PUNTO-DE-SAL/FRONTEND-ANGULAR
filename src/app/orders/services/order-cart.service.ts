@@ -4,6 +4,7 @@ import {
   ProductsType,
 } from '@src/app/products/interfaces/product.type';
 import { UUID } from '../interfaces/order.interface';
+import { orderTotal, splitIgv } from '../utils/order-pricing';
 
 export interface CartItem {
   product: Product;
@@ -62,39 +63,20 @@ export class OrderCartService {
     this.cartStarterItems().reduce((acc, item) => acc + item.quantity, 0)
   );
 
-  subtotal = computed(() => {
-    const others = this.cartOtherItems();
-    const starters = this.cartStarterItems();
-    const seconds = this.cartSecondItems();
-    const totalStarters = this.totalStarters();
-    const totalSeconds = this.totalSeconds();
+  /** Los precios incluyen IGV: subtotal e impuesto son un desglose del total. */
+  total = computed(() =>
+    orderTotal(
+      this.cartItems().map((item) => ({
+        typeName: item.product.productTypeName,
+        quantity: item.quantity,
+        unitPrice: item.product.price,
+      }))
+    )
+  );
 
-    const secondsTotal = seconds.reduce((acc, item) => acc + item.subtotal, 0);
+  subtotal = computed(() => splitIgv(this.total()).subtotal);
 
-    const othersTotal = others.reduce((acc, item) => acc + item.subtotal, 0);
-
-    let startersTotal = 0;
-    if (totalStarters === totalSeconds) {
-      startersTotal = 0;
-    } else if (totalStarters > totalSeconds) {
-      const excessStarters = totalStarters - totalSeconds;
-      let remainingExcess = excessStarters;
-
-      for (const starter of starters) {
-        if (remainingExcess <= 0) break;
-
-        const itemsToCharge = Math.min(starter.quantity, remainingExcess);
-        startersTotal += starter.product.price * itemsToCharge;
-        remainingExcess -= itemsToCharge;
-      }
-    }
-
-    return secondsTotal + startersTotal + othersTotal;
-  });
-
-  tax = computed(() => this.subtotal() * 0.18);
-
-  total = computed(() => this.subtotal() + this.tax());
+  tax = computed(() => splitIgv(this.total()).igv);
 
   menuBreakdown = computed(() => {
     const totalStarters = this.totalStarters();

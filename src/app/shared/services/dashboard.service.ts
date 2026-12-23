@@ -30,9 +30,9 @@ export class DashboardService {
       activeOrders:  this.fetchActiveOrders(),
       recentOrders:  this.fetchRecentOrders(),
       tables:        this.fetchTables(),
-      todayPayments: this.fetchTodayPayments(),
+      recentPayments: this.fetchRecentPayments(),
     }).pipe(
-      map(({ activeOrders, recentOrders, tables, todayPayments }) => {
+      map(({ activeOrders, recentOrders, tables, recentPayments }) => {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
@@ -44,12 +44,11 @@ export class DashboardService {
           );
         }).length;
 
+        const todayPayments = recentPayments.filter(
+          p => p.paidAt && new Date(p.paidAt) >= today
+        );
         const todayRevenue = todayPayments
-          .filter(p => {
-            const paid = p.paidAt ? new Date(p.paidAt) : null;
-            return paid && paid >= today;
-          })
-          .reduce((sum, p) => sum + (p.amount / 100), 0); // amount viene en centavos para Culqi
+          .reduce((sum, p) => sum + (p.amount / 100), 0); // amount viene en céntimos
 
         const occupiedTables = tables.content.filter(
           t => t.status === TableStatus.OCCUPIED
@@ -114,10 +113,12 @@ export class DashboardService {
       .pipe(catchError(() => of({ content: [], totalPages: 0, totalElements: 0, size: 0, page: 1, empty: true })));
   }
 
-  /** Últimos 100 pagos para calcular ingresos del día */
-  private fetchTodayPayments(): Observable<ContentPayment[]> {
+  /** Pagos cobrados más recientes, para calcular ingresos del día */
+  private fetchRecentPayments(): Observable<ContentPayment[]> {
     return this.http
-      .get<RESTPayment>(`${this.api}/payments`, { params: { page: 1, limit: 100 } })
+      .get<RESTPayment>(`${this.api}/payments`, {
+        params: { page: 1, limit: 100, status: 'paid', sortField: 'paidAt', direction: 'DESC' },
+      })
       .pipe(
         map(r => r.content ?? []),
         catchError(() => of([]))

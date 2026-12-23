@@ -8,20 +8,23 @@
 <td class="pds-table-td-center cursor-pointer" (click)="openPaymentDetails()">
   <div class="flex items-center justify-center gap-2">
     <i class="fa-regular fa-calendar text-text-muted text-sm"></i>
-    <span>{{ payment().createdAt | date : "dd/MM/yyyy" }}</span>
+    <span>{{ payment().createdAt | date: "dd/MM/yyyy" }}</span>
   </div>
 </td>
 
 <td class="pds-table-td-center cursor-pointer" (click)="openPaymentDetails()">
   <div class="flex items-center justify-center gap-2">
     <i class="fa-regular fa-clock text-text-muted text-sm"></i>
-    <span>{{ payment().createdAt | date : "HH:mm" }}</span>
+    <span>{{ payment().createdAt | date: "HH:mm" }}</span>
   </div>
 </td>
 
-<td class="pds-table-td-center cursor-pointer font-semibold" (click)="openPaymentDetails()">
+<td
+  class="pds-table-td-center cursor-pointer font-semibold"
+  (click)="openPaymentDetails()"
+>
   <span class="font-bold text-lg text-brand">
-    {{ formatAmount(payment().amount) | currency : "S/ " }}
+    {{ formatAmount(payment().amount) | currency: "S/ " }}
   </span>
 </td>
 
@@ -42,12 +45,18 @@
 </td>
 
 <td class="pds-table-td-center cursor-pointer" (click)="openPaymentDetails()">
-  <span class="badge {{ getStatusClass(payment().state) }} gap-2 py-3 px-3 font-medium">
-    @if (payment().state === 'paid') {
+  <span
+    class="badge {{
+      getStatusClass(payment().state)
+    }} gap-2 py-3 px-3 font-medium"
+  >
+    @if (payment().state === "paid") {
       <i class="fa-solid fa-circle-check text-sm"></i>
-    } @else if (payment().state === 'pending') {
+    } @else if (payment().state === "pending") {
       <i class="fa-solid fa-clock text-sm"></i>
-    } @else if (payment().state === 'cancelled' || payment().state === 'expired') {
+    } @else if (
+      payment().state === "cancelled" || payment().state === "expired"
+    ) {
       <i class="fa-solid fa-circle-xmark text-sm"></i>
     }
     {{ getStatusText(payment().state) }}
@@ -62,7 +71,7 @@
       [disabled]="payment().state !== 'paid'"
       title="Generar comprobante"
     >
-      <i class="fa-solid fa-file-invoice text-xs"></i>
+      <i class="fa-solid fa-file-invoice text-sm"></i>
       Generar
     </button>
   </div>

@@ -1,0 +1,60 @@
+<dialog class="modal" [class.modal-open]="show()">
+  <div class="modal-box bg-surface border border-border max-w-sm">
+    <h3 class="font-semibold text-text-primary mb-4">Abrir turno de caja</h3>
+
+    @if (error()) {
+      <div class="alert alert-error alert-soft mb-4 text-xs">
+        <span class="fa-solid fa-circle-exclamation"></span>
+        {{ error() }}
+      </div>
+    }
+
+    <div class="flex flex-col gap-4">
+      <label class="form-control w-full">
+        <div class="label py-0 mb-1">
+          <span class="label-text text-xs text-text-muted">Empleado (cajero)</span>
+        </div>
+        <select class="select select-sm w-full bg-background-secondary border-border"
+                [value]="form().employeeId"
+                (change)="setEmployee($any($event.target).value)">
+          <option [value]="0">Seleccionar...</option>
+          @for (emp of employees(); track emp.id) {
+            <option [value]="emp.id">{{ emp.name }} {{ emp.lastname }} — {{ emp.jobName }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="form-control w-full">
+        <div class="label py-0 mb-1">
+          <span class="label-text text-xs text-text-muted">Monto inicial en caja (S/)</span>
+        </div>
+        <input type="number" min="0" step="0.01" placeholder="0.00"
+               class="input input-sm w-full bg-background-secondary border-border"
+               [value]="form().initialAmount"
+               (input)="setAmount($any($event.target).value)" />
+      </label>
+
+      <label class="form-control w-full">
+        <div class="label py-0 mb-1">
+          <span class="label-text text-xs text-text-muted">Notas (opcional)</span>
+        </div>
+        <input type="text" placeholder="Observaciones del turno..."
+               class="input input-sm w-full bg-background-secondary border-border"
+               [value]="form().notes ?? ''"
+               (input)="setNotes($any($event.target).value)" />
+      </label>
+    </div>
+
+    <div class="modal-action mt-6">
+      <button class="btn btn-sm btn-ghost" (click)="cancelled.emit()" [disabled]="saving()">
+        Cancelar
+      </button>
+      <button class="btn btn-sm bg-brand text-white border-0 hover:bg-brand-dark"
+              (click)="confirm()" [disabled]="saving()">
+        @if (saving()) { <span class="loading loading-spinner loading-xs"></span> }
+        Abrir turno
+      </button>
+    </div>
+  </div>
+  <div class="modal-backdrop bg-overlay" (click)="cancelled.emit()"></div>
+</dialog>

@@ -1,12 +1,13 @@
 @if (isOpen()) {
   <div class="pds-modal-overlay">
     <div class="pds-modal max-w-3xl max-h-[90dvh]">
-
       <!-- Header -->
       <div class="pds-modal-header">
         <div class="flex flex-col gap-0.5 min-w-0 flex-1">
-          <h3 class="pds-modal-title text-lg sm:text-xl font-bold">Detalles del Pago</h3>
-          <p class="text-text-secondary font-mono text-xs truncate">
+          <h3 class="pds-modal-title text-lg sm:text-xl font-bold">
+            Detalles del Pago
+          </h3>
+          <p class="text-text-secondary font-mono text-sm truncate">
             ID: {{ payment().id }}
           </p>
         </div>
@@ -18,22 +19,28 @@
       <!-- Body -->
       <div class="pds-modal-body">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-
           <!-- Columna izquierda: resumen + detalles + fechas -->
           <div class="space-y-4">
-
             <!-- Monto + Estado -->
-            <div class="flex items-center justify-between gap-3 bg-background-secondary rounded-xl px-4 py-3">
+            <div
+              class="flex items-center justify-between gap-3 bg-background-secondary rounded-xl px-4 py-3"
+            >
               <p class="text-2xl font-bold text-brand font-mono">
-                {{ formatAmount(payment().amount) | currency : "S/ " }}
+                {{ formatAmount(payment().amount) | currency: "S/ " }}
               </p>
-              <span class="badge {{ getStatusClass(payment().state) }} gap-1.5 shrink-0">
-                @if (payment().state === 'paid') {
+              <span
+                class="badge {{
+                  getStatusClass(payment().state)
+                }} gap-1.5 shrink-0"
+              >
+                @if (payment().state === "paid") {
                   <span class="fa-solid fa-circle-check text-sm"></span>
-                } @else if (payment().state === 'pending') {
+                } @else if (payment().state === "pending") {
                   <span class="fa-solid fa-clock text-sm"></span>
                 }
-                <span class="leading-none pb-1">{{ getStatusText(payment().state) }}</span>
+                <span class="leading-none pb-1">{{
+                  getStatusText(payment().state)
+                }}</span>
               </span>
             </div>
 
@@ -43,16 +50,22 @@
               <div class="space-y-3">
                 <div class="pds-info-row">
                   <span class="pds-info-label">Método</span>
-                  <span class="pds-info-value">{{ getPaymentTypeText(payment().paymentType) }}</span>
+                  <span class="pds-info-value">{{
+                    getPaymentTypeText(payment().paymentType)
+                  }}</span>
                 </div>
                 <div class="pds-info-row">
                   <span class="pds-info-label">Proveedor</span>
-                  <span class="pds-info-value capitalize">{{ payment().provider }}</span>
+                  <span class="pds-info-value capitalize">{{
+                    payment().provider
+                  }}</span>
                 </div>
                 @if (payment().description) {
                   <div class="flex flex-col gap-1">
                     <span class="pds-info-label">Descripción</span>
-                    <span class="text-text-secondary text-sm break-all">{{ payment().description }}</span>
+                    <span class="text-text-secondary text-sm break-all">{{
+                      payment().description
+                    }}</span>
                   </div>
                 }
               </div>
@@ -64,18 +77,24 @@
               <div class="space-y-3">
                 <div class="pds-info-row">
                   <span class="pds-info-label">Creado</span>
-                  <span class="pds-info-value text-xs sm:text-sm">{{ payment().createdAt | date : "dd/MM/yyyy HH:mm" }}</span>
+                  <span class="pds-info-value text-sm sm:text-sm">{{
+                    payment().createdAt | date: "dd/MM/yyyy HH:mm"
+                  }}</span>
                 </div>
                 @if (payment().paidAt) {
                   <div class="pds-info-row">
                     <span class="pds-info-label">Pagado</span>
-                    <span class="pds-info-value text-xs sm:text-sm">{{ payment().paidAt | date : "dd/MM/yyyy HH:mm" }}</span>
+                    <span class="pds-info-value text-sm sm:text-sm">{{
+                      payment().paidAt | date: "dd/MM/yyyy HH:mm"
+                    }}</span>
                   </div>
                 }
                 @if (payment().expirationDate) {
                   <div class="pds-info-row">
                     <span class="pds-info-label">Expiración</span>
-                    <span class="pds-info-value text-xs sm:text-sm">{{ payment().expirationDate | date : "dd/MM/yyyy HH:mm" }}</span>
+                    <span class="pds-info-value text-sm sm:text-sm">{{
+                      payment().expirationDate | date: "dd/MM/yyyy HH:mm"
+                    }}</span>
                   </div>
                 }
               </div>
@@ -84,7 +103,6 @@
 
           <!-- Columna derecha: QR + link + orden -->
           <div class="space-y-4">
-
             @if (payment().qr) {
               <div class="pds-info-panel">
                 <p class="pds-section-title">Código QR</p>
@@ -118,24 +136,32 @@
                 <div class="space-y-3">
                   <div class="flex flex-col gap-0.5">
                     <span class="pds-info-label">ID Orden</span>
-                    <span class="font-mono text-text-primary text-xs break-all">{{ payment().order.id }}</span>
+                    <span
+                      class="font-mono text-text-primary text-sm break-all"
+                      >{{ payment().order.id }}</span
+                    >
                   </div>
                   <div class="pds-info-row">
                     <span class="pds-info-label">Mesa</span>
-                    <span class="pds-info-value">{{ payment().order.tableId }}</span>
+                    <span class="pds-info-value">{{
+                      payment().order.tableId
+                    }}</span>
                   </div>
                   <div class="pds-info-row">
                     <span class="pds-info-label">Items</span>
-                    <span class="pds-info-value">{{ payment().order.totalItems }}</span>
+                    <span class="pds-info-value">{{
+                      payment().order.totalItems
+                    }}</span>
                   </div>
                   <div class="pds-info-row">
                     <span class="pds-info-label">Total</span>
-                    <span class="pds-info-value font-semibold text-brand">{{ payment().order.totalPrice | currency : "S/ " }}</span>
+                    <span class="pds-info-value font-semibold text-brand">{{
+                      payment().order.totalPrice | currency: "S/ "
+                    }}</span>
                   </div>
                 </div>
               </div>
             }
-
           </div>
         </div>
       </div>
@@ -144,7 +170,6 @@
       <div class="pds-modal-footer">
         <button (click)="onClose()" class="pds-btn-secondary">Cerrar</button>
       </div>
-
     </div>
   </div>
 }

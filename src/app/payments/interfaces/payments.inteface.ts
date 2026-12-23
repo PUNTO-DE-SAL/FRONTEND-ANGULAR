@@ -95,21 +95,10 @@ export enum PaymentType {
   CASH = 'CASH',
 }
 
-export interface CreatePaymentRequest {
-  provider: string;
-  externalId: string;
-  amount: number;
-  currencyCode: string;
-  description: string;
+/** El monto, el estado y las fechas los define el backend a partir del pedido. */
+export interface CreateCashPaymentRequest {
   orderId: string;
-  customerId: number;
-  paymentType: PaymentType;
-  state: string;
-  qr: string;
-  urlPe: string;
-  creationDate: string;
-  expirationDate: string;
-  updatedAt: string;
-  paidAt: string;
-  rawResponse: string;
+  customerId: number | null;
+  paymentType: PaymentType.CASH;
+  description: string;
 }

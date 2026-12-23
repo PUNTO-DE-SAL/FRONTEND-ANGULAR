@@ -1,13 +1,22 @@
-<div class="fixed inset-0 bg-overlay z-50 flex items-center justify-center p-2 sm:p-4">
-  <div class="relative w-full max-w-3xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto custom-secondary-scrollbar rounded-xl shadow-2xl bg-surface border border-border/50">
-
+<div
+  class="fixed inset-0 bg-overlay z-50 flex items-center justify-center p-2 sm:p-4"
+>
+  <div
+    class="relative w-full max-w-3xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto custom-secondary-scrollbar rounded-xl shadow-2xl bg-surface border border-border/50"
+  >
     <!-- Header sticky -->
-    <header class="sticky top-0 z-10 px-5 py-4 border-b border-border bg-surface/95 backdrop-blur-sm">
+    <header
+      class="sticky top-0 z-10 px-5 py-4 border-b border-border bg-surface/95 backdrop-blur-sm"
+    >
       <div class="pr-8">
-        <h2 class="text-lg sm:text-xl font-bold text-text-primary leading-tight">
+        <h2
+          class="text-lg sm:text-xl font-bold text-text-primary leading-tight"
+        >
           Mesa {{ activeOrder().tableId }} — Detalle
         </h2>
-        <p class="text-xs text-text-muted mt-0.5 font-mono truncate">{{ activeOrder().id }}</p>
+        <p class="text-sm text-text-muted mt-0.5 font-mono truncate">
+          {{ activeOrder().id }}
+        </p>
       </div>
       <button
         class="absolute top-3.5 right-4 btn btn-ghost btn-sm btn-circle text-text-muted hover:text-text-primary"
@@ -19,12 +28,14 @@
     </header>
 
     <main class="p-4 sm:p-6 space-y-5">
-
       <!-- Resumen -->
       <section class="bg-background-secondary rounded-xl p-4 sm:p-5">
-        <h3 class="text-sm font-semibold text-text-secondary uppercase tracking-wider mb-3">Resumen</h3>
+        <h3
+          class="text-sm font-semibold text-text-secondary uppercase tracking-wider mb-3"
+        >
+          Resumen
+        </h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-
           <div class="flex items-center gap-2">
             <span class="text-text-muted w-24 shrink-0">Estado</span>
             <app-status-badge [status]="activeOrder().orderStatus" />
@@ -32,8 +43,10 @@
 
           <div class="flex items-center gap-2">
             <span class="text-text-muted w-24 shrink-0">Hora</span>
-            <span class="text-text-primary font-mono text-xs bg-surface px-2 py-1 rounded-md border border-border">
-              {{ activeOrder().createdAt | date : 'HH:mm' }}
+            <span
+              class="text-text-primary font-mono text-sm bg-surface px-2 py-1 rounded-md border border-border"
+            >
+              {{ activeOrder().createdAt | date: "HH:mm" }}
               {{ getOrderAmPm(activeOrder()!) }}
             </span>
           </div>
@@ -41,7 +54,9 @@
           @if (activeOrder().comment) {
             <div class="sm:col-span-2 flex gap-2">
               <span class="text-text-muted w-24 shrink-0 pt-0.5">Nota</span>
-              <p class="text-text-primary italic text-sm flex-1">{{ activeOrder().comment }}</p>
+              <p class="text-text-primary italic text-sm flex-1">
+                {{ activeOrder().comment }}
+              </p>
             </div>
           }
         </div>
@@ -49,7 +64,7 @@
 
       <!-- Tabla de productos -->
       <section class="overflow-x-auto rounded-xl border border-border/50">
-        <table class="min-w-full text-sm">
+        <table class="min-w-full text-xs">
           <thead class="bg-background-secondary border-b border-border/50">
             <tr class="text-text-muted text-xs uppercase tracking-wider">
               <th class="px-4 py-3 text-left font-medium">Producto</th>
@@ -64,11 +79,15 @@
                 <td class="px-4 py-3 font-medium text-text-primary">
                   {{ product.productName | titlecase }}
                 </td>
-                <td class="px-4 py-3 text-center text-text-secondary">{{ product.quantity }}</td>
+                <td class="px-4 py-3 text-center text-text-secondary">
+                  {{ product.quantity }}
+                </td>
                 <td class="px-4 py-3 text-right text-text-secondary font-mono">
                   S/ {{ product.unitPrice.toFixed(2) }}
                 </td>
-                <td class="px-4 py-3 text-right text-text-primary font-semibold font-mono">
+                <td
+                  class="px-4 py-3 text-right text-text-primary font-semibold font-mono"
+                >
                   S/ {{ product.subtotal.toFixed(2) }}
                 </td>
               </tr>
@@ -88,24 +107,30 @@
             <span>IGV (18%)</span>
             <span class="font-mono">S/ {{ calcTax().toFixed(2) }}</span>
           </div>
-          <div class="flex justify-between font-bold text-base text-text-primary border-t border-border pt-2 mt-1">
+          <div
+            class="flex justify-between font-bold text-base text-text-primary border-t border-border pt-2 mt-1"
+          >
             <span>Total</span>
-            <span class="font-mono text-brand">S/ {{ calcTotal().toFixed(2) }}</span>
+            <span class="font-mono text-brand"
+              >S/ {{ calcTotal().toFixed(2) }}</span
+            >
           </div>
         </div>
       </section>
 
       <!-- Botones de acción -->
       <div class="flex flex-col sm:flex-row gap-2 pt-1">
-
         @if (canProcessPayment() && isAtm()) {
           @if (checkingPayment()) {
             <!-- Verificando si ya existe un pago... -->
-            <button class="flex-1 btn h-11 bg-surface border-border text-text-secondary gap-2" disabled>
-              <span class="loading loading-spinner loading-xs"></span>
+            <button
+              class="flex-1 btn h-11 bg-surface border-border text-text-secondary gap-2"
+              disabled
+            >
+              <span class="loading loading-spinner loading-sm"></span>
               Verificando pago...
             </button>
-          } @else if (existingPayment()) {
+          } @else if (isPaid()) {
             <!-- Pago ya registrado → redirigir a pagos -->
             <button
               class="flex-1 btn h-11 bg-brand hover:bg-brand-dark text-white border-0 gap-2 transition-all"
@@ -118,7 +143,11 @@
             <!-- Sin pago → procesar -->
             <button
               class="flex-1 btn h-11 text-white border-0 gap-2 transition-all
-                {{ culqiOrder() ? 'bg-brand hover:bg-brand-dark' : 'bg-orange-600 hover:bg-orange-700' }}"
+                {{
+                culqiOrder()
+                  ? 'bg-brand hover:bg-brand-dark'
+                  : 'bg-orange-600 hover:bg-orange-700'
+              }}"
               (click)="openPayment()"
             >
               @if (culqiOrder()) {
@@ -152,7 +181,7 @@
           </button>
         }
 
-        @if (activeOrder().orderStatus !== orderStatus.PAID) {
+        @if (activeOrder().orderStatus !== orderStatus.PAID && !(isAtm() && isPaid())) {
           <button
             class="flex-1 btn h-11 bg-status-to-ready hover:opacity-90 text-white border-0 font-semibold gap-2 transition-all"
             (click)="onStatusChange()"
@@ -161,7 +190,6 @@
             {{ textConfirm() }}
           </button>
         }
-
       </div>
     </main>
   </div>
@@ -173,6 +201,7 @@
   [paymentRequest]="paymentData()"
   [existingOrder]="culqiOrder()"
   (paymentSuccess)="onPaymentSuccess($event)"
+  (cashPaid)="onCashPaid($event)"
   (paymentError)="onPaymentError($event)"
   (cancel)="onPaymentCancel()"
 />

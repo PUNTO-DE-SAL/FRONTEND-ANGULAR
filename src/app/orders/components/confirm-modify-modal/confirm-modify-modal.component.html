@@ -1,15 +1,11 @@
 @if (isOpen()) {
-  <div
-    class="pds-modal-overlay z-60"
-    (click)="onCancel()"
-  >
-    <div
-      class="pds-modal max-w-sm"
-      (click)="$event.stopPropagation()"
-    >
+  <div class="pds-modal-overlay z-60" (click)="onCancel()">
+    <div class="pds-modal max-w-sm" (click)="$event.stopPropagation()">
       <!-- Header -->
       <div class="pds-modal-header">
-        <span class="fa-solid fa-pen-to-square text-brand text-lg shrink-0"></span>
+        <span
+          class="fa-solid fa-pen-to-square text-brand text-lg shrink-0"
+        ></span>
         <h3 class="pds-modal-title">Confirmar Modificación</h3>
         <button
           class="btn btn-ghost btn-xs btn-circle text-text-muted hover:text-text-primary"
@@ -24,7 +20,8 @@
       <div class="pds-modal-body">
         <p class="text-sm text-text-secondary">
           ¿Estás seguro de que deseas modificar la orden
-          <span class="font-semibold text-text-primary">#{{ orderId() }}</span>?
+          <span class="font-semibold text-text-primary">#{{ orderId() }}</span
+          >?
         </p>
       </div>
 
@@ -40,7 +37,7 @@
           class="btn btn-sm flex-1 sm:flex-none bg-brand hover:bg-brand-dark text-white border-0 transition-all"
           (click)="onConfirm()"
         >
-          <span class="fa-solid fa-check text-xs"></span>
+          <span class="fa-solid fa-check text-sm"></span>
           Sí, Modificar
         </button>
       </div>

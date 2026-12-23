@@ -2,7 +2,7 @@
   <!-- N° Documento + autocompletar (solo en creación) -->
   @if (!isEditMode()) {
     <div>
-      <label class="block text-xs font-medium text-text-secondary mb-1">
+      <label class="block text-sm font-medium text-text-secondary mb-1">
         N° Documento (DNI / RUC)
       </label>
       <div class="flex gap-2">
@@ -27,8 +27,9 @@
         </button>
       </div>
       @if (lookupDone()) {
-        <p class="text-xs text-status-ready mt-1">
-          <span class="fa-solid fa-check mr-1"></span>Datos cargados desde Factiliza
+        <p class="text-sm text-status-ready mt-1">
+          <span class="fa-solid fa-check mr-1"></span>Datos cargados desde
+          Factiliza
         </p>
       }
     </div>
@@ -37,7 +38,9 @@
   <!-- N° Documento (edición) -->
   @if (isEditMode()) {
     <div>
-      <label class="block text-xs font-medium text-text-secondary mb-1">N° Documento</label>
+      <label class="block text-sm font-medium text-text-secondary mb-1"
+        >N° Documento</label
+      >
       <input
         type="text"
         class="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand transition-colors font-mono"
@@ -51,7 +54,9 @@
   <!-- Nombre y Apellido -->
   <div class="grid grid-cols-2 gap-3">
     <div>
-      <label class="block text-xs font-medium text-text-secondary mb-1">Nombre *</label>
+      <label class="block text-sm font-medium text-text-secondary mb-1"
+        >Nombre *</label
+      >
       <input
         type="text"
         class="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand transition-colors"
@@ -61,7 +66,9 @@
       />
     </div>
     <div>
-      <label class="block text-xs font-medium text-text-secondary mb-1">Apellido</label>
+      <label class="block text-sm font-medium text-text-secondary mb-1"
+        >Apellido</label
+      >
       <input
         type="text"
         class="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand transition-colors"
@@ -75,7 +82,7 @@
   <!-- Datos genéricos -->
   <button
     type="button"
-    class="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs border border-dashed border-border rounded-lg text-text-muted hover:text-text-secondary hover:border-border-subtle transition-colors"
+    class="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm border border-dashed border-border rounded-lg text-text-muted hover:text-text-secondary hover:border-border-subtle transition-colors"
     (click)="useGenericContactData()"
   >
     <span class="fa-solid fa-circle-info"></span>
@@ -85,7 +92,7 @@
   <!-- Teléfono y Email -->
   <div class="grid grid-cols-2 gap-3">
     <div>
-      <label class="block text-xs font-medium text-text-secondary mb-1">
+      <label class="block text-sm font-medium text-text-secondary mb-1">
         Teléfono * <span class="text-text-muted font-normal">(sin +51)</span>
       </label>
       <input
@@ -97,7 +104,9 @@
       />
     </div>
     <div>
-      <label class="block text-xs font-medium text-text-secondary mb-1">Email *</label>
+      <label class="block text-sm font-medium text-text-secondary mb-1"
+        >Email *</label
+      >
       <input
         type="email"
         class="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand transition-colors"
@@ -111,7 +120,9 @@
   <!-- Departamento, Provincia, Distrito -->
   <div class="grid grid-cols-3 gap-3">
     <div>
-      <label class="block text-xs font-medium text-text-secondary mb-1">Departamento</label>
+      <label class="block text-sm font-medium text-text-secondary mb-1"
+        >Departamento</label
+      >
       <input
         type="text"
         class="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand transition-colors"
@@ -121,7 +132,9 @@
       />
     </div>
     <div>
-      <label class="block text-xs font-medium text-text-secondary mb-1">Provincia</label>
+      <label class="block text-sm font-medium text-text-secondary mb-1"
+        >Provincia</label
+      >
       <input
         type="text"
         class="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand transition-colors"
@@ -131,7 +144,9 @@
       />
     </div>
     <div>
-      <label class="block text-xs font-medium text-text-secondary mb-1">Distrito</label>
+      <label class="block text-sm font-medium text-text-secondary mb-1"
+        >Distrito</label
+      >
       <input
         type="text"
         class="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand transition-colors"
@@ -144,7 +159,9 @@
 
   <!-- Dirección completa -->
   <div>
-    <label class="block text-xs font-medium text-text-secondary mb-1">Dirección completa</label>
+    <label class="block text-sm font-medium text-text-secondary mb-1"
+      >Dirección completa</label
+    >
     <input
       type="text"
       class="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand transition-colors"
@@ -179,7 +196,7 @@
       @if (isSaving()) {
         <span class="fa-solid fa-spinner animate-spin"></span>
       }
-      {{ isEditMode() ? 'Guardar cambios' : 'Crear cliente' }}
+      {{ isEditMode() ? "Guardar cambios" : "Crear cliente" }}
     </button>
   </div>
 </div>

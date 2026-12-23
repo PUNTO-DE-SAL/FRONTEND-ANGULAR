@@ -8,7 +8,7 @@
       </div>
       <div class="flex-1 min-w-0">
         <h2 class="pds-modal-title">Nuevo Ingrediente</h2>
-        <p class="text-xs text-text-muted mt-0.5">
+        <p class="text-sm text-text-muted mt-0.5">
           Insumo para recetas del menú
         </p>
       </div>
@@ -45,10 +45,10 @@
         [disabled]="isSubmitting()"
       >
         @if (isSubmitting()) {
-          <span class="loading loading-spinner loading-xs"></span>
+          <span class="loading loading-spinner loading-sm"></span>
           Guardando...
         } @else {
-          <span class="fa-solid fa-check text-xs"></span>
+          <span class="fa-solid fa-check text-sm"></span>
           Guardar Ingrediente
         }
       </button>

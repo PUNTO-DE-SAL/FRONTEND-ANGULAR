@@ -1,7 +1,9 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { catchError, map, Observable, of, tap } from 'rxjs';
+import {
+  catchError, finalize, map, Observable, of, shareReplay, switchMap, throwError,
+} from 'rxjs';
 
 import { User } from '../interfaces/user.interfaces';
 import { AuthResponse, Tokens } from '../interfaces/auth-response.interface';
@@ -124,16 +126,24 @@ export class AuthService {
       return of(false);
     }
 
-    return this.http
-      .get<AuthResponse>(`${BASE}/auth/check-status`)
+    const ready$ = this.isAccessTokenExpired() ? this.refreshAccessToken() : of(true);
+
+    return ready$
       .pipe(
-        map(resp => this._handleSuccess(resp)),
+        switchMap(ready => ready
+          ? this.http
+              .get<AuthResponse>(`${BASE}/auth/check-status`)
+              .pipe(map(resp => this._handleSuccess(resp)))
+          : of(false)),
         catchError(() => {
           this._clearAuthState();
           return of(false);
         })
       );
   }
+
+  /** Renovación en curso, compartida por todas las peticiones y el WebSocket */
+  private refreshInFlight$: Observable<boolean> | null = null;
 
   /**
    * Intenta renovar el access token con el refresh token.
@@ -146,25 +156,36 @@ export class AuthService {
       return of(false);
     }
 
-    return this.http
+    if (this.refreshInFlight$) return this.refreshInFlight$;
+
+    this.refreshInFlight$ = this.http
       .post<{ accessToken: string; refreshToken: string }>(
         `${BASE}/auth/refresh-token`,
         { refreshToken }
       )
       .pipe(
-        tap(tokens => {
+        map(tokens => {
+          // Se cerró la sesión mientras se renovaba: no revivirla
+          if (this.getRefreshToken() !== refreshToken) return false;
           this._tokens.set(tokens);
           localStorage.setItem(ACCESS_TOKEN_KEY, tokens.accessToken);
           if (tokens.refreshToken) {
             localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refreshToken);
           }
+          return true;
         }),
-        map(() => true),
-        catchError(() => {
+        catchError((err: HttpErrorResponse) => {
+          // Sin red o con el servidor caído la sesión sigue siendo válida
+          if (err.status === 0 || err.status >= 500) return throwError(() => err);
           this._clearAuthState();  // Solo limpia — el interceptor maneja la navegación
           return of(false);
-        })
+        }),
+        finalize(() => (this.refreshInFlight$ = null)),
+        // Compartido y sin refCount: cancelar una petición no corta la renovación
+        shareReplay(1)
       );
+
+    return this.refreshInFlight$;
   }
 
   /**
@@ -215,7 +236,13 @@ export class AuthService {
 
   // ─── Helpers privados ────────────────────────────────────────────
 
-  private _handleSuccess({ tokens, user }: AuthResponse): boolean {
+  private _handleSuccess({ tokens: received, user }: AuthResponse): boolean {
+    // check-status no devuelve refresh token: se conserva el actual
+    const tokens: Tokens = {
+      accessToken: received.accessToken,
+      refreshToken: received.refreshToken || this.getRefreshToken() || '',
+    };
+
     this._user.set(user);
     this._tokens.set(tokens);
     this._status.set('authenticated');

@@ -1,8 +1,6 @@
 <div
   class="pds-card cursor-pointer transition-all border-2 {{
-    selectedClient()?.id === client().id
-      ? 'border-brand'
-      : 'border-transparent'
+    selectedClient()?.id === client().id ? 'border-brand' : 'border-transparent'
   }}"
   (click)="onSelectClient(client())"
 >
@@ -15,7 +13,9 @@
         <div class="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm">
           <div class="pds-info-row">
             <span class="fa-solid fa-id-card text-text-muted"></span>
-            <span class="text-text-secondary">{{ client().documentNumber }}</span>
+            <span class="text-text-secondary">{{
+              client().documentNumber
+            }}</span>
           </div>
           <div class="pds-info-row">
             <span class="fa-solid fa-envelope text-text-muted"></span>
@@ -28,7 +28,9 @@
         </div>
       </div>
       @if (selectedClient()?.id === client().id) {
-        <div class="badge bg-brand text-white rounded-lg px-3 py-1 font-medium text-xs">
+        <div
+          class="badge bg-brand text-white rounded-lg px-3 py-1 font-medium text-sm"
+        >
           <span class="fa-solid fa-check mr-1"></span>
           Seleccionado
         </div>

@@ -1,4 +1,4 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, input, output, linkedSignal } from '@angular/core';
 import {
   ContentOrder,
   OrderStatus,
@@ -27,7 +27,15 @@ export class OrderListComponent {
   isLoading    = input<boolean>(false);
   errorMessage = input<string | null>(null);
 
-  selectedOrder = signal<ContentOrder | null>(null);
+  /** Al recargar la lista, el detalle abierto toma los datos nuevos del pedido */
+  selectedOrder = linkedSignal<ContentOrder[], ContentOrder | null>({
+    source: () => this.orders(),
+    computation: (orders, previous) => {
+      const selected = previous?.value;
+      if (!selected) return null;
+      return orders.find((order) => order.id === selected.id) ?? selected;
+    },
+  });
   statusChange  = output<StatusChange>();
   orderStatus   = OrderStatus;
 

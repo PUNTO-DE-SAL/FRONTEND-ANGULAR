@@ -1,0 +1,52 @@
+<div class="card bg-surface border border-border shadow-sm overflow-hidden">
+  <div class="card-body p-0">
+    <div class="px-5 py-4 border-b border-border">
+      <h2 class="font-semibold text-text-primary text-sm">Productos más vendidos</h2>
+    </div>
+
+    @if (loading()) {
+      <div class="flex justify-center py-10">
+        <span class="loading loading-spinner loading-sm text-brand"></span>
+      </div>
+    } @else if (products().length === 0) {
+      <div class="py-12 text-center text-sm text-text-muted">Sin datos en el período</div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="table table-sm">
+          <thead>
+            <tr class="bg-background-secondary text-[11px] text-text-muted uppercase tracking-wide">
+              <th class="w-8">#</th>
+              <th>Producto</th>
+              <th>Tipo</th>
+              <th class="text-right">Cant.</th>
+              <th class="text-right">Ingresos</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of products(); track p.productId; let i = $index) {
+              <tr class="hover">
+                <td>
+                  @if (i < 3) {
+                    <span class="badge badge-sm"
+                          [class.badge-warning]="i === 0"
+                          [class.badge-ghost]="i > 0">
+                      {{ i + 1 }}
+                    </span>
+                  } @else {
+                    <span class="text-text-muted text-xs">{{ i + 1 }}</span>
+                  }
+                </td>
+                <td class="font-medium text-text-primary">{{ p.productName }}</td>
+                <td>
+                  <span class="badge badge-ghost badge-sm">{{ p.productTypeName }}</span>
+                </td>
+                <td class="font-mono text-right">{{ p.totalQuantity }}</td>
+                <td class="font-mono text-right font-medium">S/ {{ p.totalRevenue | number:'1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

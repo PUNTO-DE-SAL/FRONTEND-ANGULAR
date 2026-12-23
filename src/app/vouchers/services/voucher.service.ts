@@ -51,7 +51,11 @@ export class VoucherService {
         catchError((error) => {
           console.error('Error al crear comprobante:', error);
           return throwError(
-            () => new Error('Error al generar el comprobante electrónico')
+            () =>
+              new Error(
+                error.error?.message ??
+                  'Error al generar el comprobante electrónico'
+              )
           );
         })
       );

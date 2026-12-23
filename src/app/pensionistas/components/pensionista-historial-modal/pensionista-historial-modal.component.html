@@ -1,0 +1,55 @@
+@if (show()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+    (click)="closed.emit()"
+  >
+    <div
+      class="bg-surface rounded-2xl border border-border w-full max-w-md max-h-[80vh] flex flex-col"
+      (click)="$event.stopPropagation()"
+    >
+      <div
+        class="flex items-center justify-between px-5 py-4 border-b border-border"
+      >
+        <h2 class="font-display font-semibold text-text-primary">
+          Historial — {{ pensionista()?.name }}
+        </h2>
+        <button
+          class="btn btn-sm btn-ghost text-text-muted"
+          (click)="closed.emit()"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto custom-dropdown-scrollbar px-5 py-4">
+        @if (consumosResource.isLoading()) {
+          <div class="flex justify-center py-8">
+            <span class="loading loading-spinner loading-sm text-brand"></span>
+          </div>
+        } @else if (consumos().length === 0) {
+          <p class="text-center text-text-muted py-8">
+            Sin consumos registrados.
+          </p>
+        } @else {
+          <div class="space-y-2">
+            @for (c of consumos(); track c.id) {
+              <div
+                class="flex items-center justify-between px-3 py-2 rounded-lg bg-background-secondary border border-border"
+              >
+                <div class="flex items-center gap-2">
+                  <i class="fa-solid fa-utensils text-brand text-xs"></i>
+                  <span class="text-sm font-ui text-text-primary">{{
+                    c.date | date: "dd/MM/yyyy"
+                  }}</span>
+                </div>
+                <span class="font-mono text-sm text-text-secondary"
+                  >S/ {{ c.priceApplied | number: "1.2-2" }}</span
+                >
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

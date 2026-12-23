@@ -28,14 +28,35 @@
       "@orders/*": [
         "./src/app/orders/*"
       ],
+      "@profile/*": [
+        "./src/app/profile/*"
+      ],
       "@separaciones/*": [
         "./src/app/separaciones/*"
       ],
       "@pensionistas/*": [
         "./src/app/pensionistas/*"
       ],
+      "@shifts/*": [
+        "./src/app/shifts/*"
+      ],
+      "@reports/*": [
+        "./src/app/reports/*"
+      ],
       "@menu/*": [
         "./src/app/menu/*"
+      ],
+      "@clients/*": [
+        "./src/app/clients/*"
+      ],
+      "@inventory/*": [
+        "./src/app/inventory/*"
+      ],
+      "@payments/*": [
+        "./src/app/payments/*"
+      ],
+      "@vouchers/*": [
+        "./src/app/vouchers/*"
       ],
     },
     "strict": true,

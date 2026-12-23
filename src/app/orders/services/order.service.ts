@@ -4,8 +4,6 @@ import { catchError, map, Observable, of, tap, throwError } from 'rxjs';
 import {
   ContentOrder,
   OrderStatus,
-  PersonByFullName,
-  PersonResponse,
   RequestOrder,
   RESTOrder,
   UUID,
@@ -43,7 +41,6 @@ export class OrderService {
 
   private ordersCache = new Map<string, RESTOrder>();
   private orderByIdCache = new Map<UUID, ContentOrder>();
-  private personCache = new Map<string, PersonResponse>();
   private ordersByTableCache = new Map<string, ContentOrder[]>();
   private readonly CACHE_TTL = 2 * 60 * 1000;
   private cacheTimestamps = new Map<string, number>();
@@ -100,31 +97,6 @@ export class OrderService {
       );
   }
 
-  searchPersonByFullName(person: PersonByFullName): Observable<PersonResponse> {
-    const cacheKey = `${person.name}_${person.lastname}`.toLowerCase();
-
-    if (this.isCacheValid(cacheKey)) {
-      const cached = this.personCache.get(cacheKey);
-      if (cached) {
-        return of(cached);
-      }
-    }
-
-    return this.http
-      .post<PersonResponse>(`${this.envs.API_URL}/persons/by-full-name`, person)
-      .pipe(
-        tap((personResponse) => {
-          this.personCache.set(cacheKey, personResponse);
-          this.setCache(cacheKey, personResponse);
-        }),
-        catchError((error) => {
-          console.log({ error });
-
-          return throwError(() => new Error('Error al obtener persona'));
-        })
-      );
-  }
-
   searchByTableNumber(options: Options, number: number, forceRefresh = false) {
     const { limit = 8, page = 1, status = '' } = options;
     const cacheKey = `table_${number}_${page}_${limit}_${status}`;
@@ -141,6 +113,8 @@ export class OrderService {
         params: {
           page,
           limit,
+          sortField: 'createdAt',
+          direction: Direction.DESC,
         },
       })
       .pipe(
@@ -237,7 +211,9 @@ export class OrderService {
         params: {
           page,
           limit,
-          status,
+          status: status as OrderStatus,
+          sortField: 'createdAt',
+          direction: Direction.DESC,
         },
       })
       .pipe(
@@ -318,7 +294,11 @@ export class OrderService {
         catchError((error) => {
           console.error('Error updating order status:', error);
           return throwError(
-            () => new Error('Error al actualizar el estado de la orden')
+            () =>
+              new Error(
+                error.error?.message ??
+                  'Error al actualizar el estado de la orden'
+              )
           );
         })
       );

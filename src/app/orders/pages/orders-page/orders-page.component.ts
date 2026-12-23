@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { OrderService } from '../../services/order.service';
 import { OrderListComponent } from '../../components/order-list/order-list.component';
@@ -9,7 +9,6 @@ import { KpiCardComponent } from '@src/app/shared/components/kpi-card/kpi-card.c
 
 import { PaginationService } from '@shared/components/pagination/pagination.service';
 import { OrderSyncService } from '@src/app/shared/services/order-sync.service';
-import { CulqiService } from '@src/app/shared/services/culqi.service';
 
 enum Direction {
   ASC = 'ASC',
@@ -25,7 +24,6 @@ export default class OrdersPageComponent {
   orderService = inject(OrderService);
   paginationService = inject(PaginationService);
   private orderSyncService = inject(OrderSyncService);
-  private culqiService = inject(CulqiService);
 
   selectedOrderStatus = signal<OrderStatus | null>(null);
   tableNumber         = signal<number | null>(null);
@@ -47,8 +45,7 @@ export default class OrdersPageComponent {
   );
 
   constructor() {
-    this.orderSyncService.orderUpdates$.subscribe((update) => {
-      console.log('Order updated:', update);
+    this.orderSyncService.orderUpdates$.pipe(takeUntilDestroyed()).subscribe(() => {
       this.refreshResources();
     });
   }
@@ -57,11 +54,6 @@ export default class OrdersPageComponent {
     this.orderService.updateOrderStatus(orderId, newStatus).subscribe({
       next: (response) => {
         this.orderSyncService.notifyStatusChange(orderId);
-
-        if (newStatus === OrderStatus.PAID) {
-          console.log(`💳 Limpiando orden Culqi para orden #${orderId}`);
-          this.culqiService.removeCulqiOrder(orderId);
-        }
 
         this.refreshResources();
       },

@@ -1,5 +1,4 @@
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
   <!-- Nombre -->
   <div class="sm:col-span-2 pds-field">
     <label class="pds-label">Nombre del producto</label>
@@ -27,10 +26,12 @@
           <option [value]="type.id">{{ type.name }}</option>
         }
       </select>
-      <span class="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text-muted text-xs"></span>
+      <span
+        class="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text-muted text-sm"
+      ></span>
     </div>
     @if (categoryChangeWarning()) {
-      <p class="text-xs text-amber-400 mt-1.5 flex items-center gap-1">
+      <p class="text-sm text-amber-400 mt-1.5 flex items-center gap-1">
         <span class="fa-solid fa-triangle-exclamation text-[10px]"></span>
         {{ categoryChangeWarning() }}
       </p>
@@ -67,5 +68,4 @@
       name="productDescription"
     ></textarea>
   </div>
-
 </div>

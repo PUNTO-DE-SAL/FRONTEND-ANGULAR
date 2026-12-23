@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { of, tap } from 'rxjs';
 
 import { PaginationComponent } from '@src/app/shared/components/pagination/pagination.component';
@@ -45,13 +45,13 @@ export class TablesPageComponent {
 
   constructor() {
     // Refrescar cuando otro usuario crea/modifica/cambia estado de un pedido
-    this.orderSyncService.orderUpdates$.subscribe(update => {
+    this.orderSyncService.orderUpdates$.pipe(takeUntilDestroyed()).subscribe(update => {
       if (update.remote) {
         this.refreshResources();
       }
     });
     // Refrescar cuando cambia el estado de una mesa (otro usuario)
-    this.tableSyncService.tableUpdates$.subscribe(update => {
+    this.tableSyncService.tableUpdates$.pipe(takeUntilDestroyed()).subscribe(update => {
       if (update.remote) {
         this.refreshResources();
       }

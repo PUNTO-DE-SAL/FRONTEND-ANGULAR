@@ -1,0 +1,32 @@
+<main class="pds-page">
+  <app-page-header
+    icon="fa-solid fa-cash-register"
+    title="Turno de Caja"
+    subtitle="Apertura y cierre de caja diario" />
+
+  <div class="space-y-6">
+    <app-shift-active-card
+      [shift]="currentShift()"
+      [loading]="currentShiftResource.isLoading()"
+      (openShift)="showOpenModal.set(true)"
+      (closeShift)="showCloseModal.set(true)" />
+
+    <app-shift-history-table
+      [shifts]="shifts()"
+      [loading]="historyResource.isLoading()"
+      [hasActiveShift]="!!currentShift()"
+      (openShift)="showOpenModal.set(true)" />
+  </div>
+</main>
+
+<app-open-shift-modal
+  [show]="showOpenModal()"
+  [employees]="employees()"
+  (confirmed)="onShiftOpened()"
+  (cancelled)="showOpenModal.set(false)" />
+
+<app-close-shift-modal
+  [show]="showCloseModal()"
+  [shift]="currentShift()"
+  (confirmed)="onShiftClosed()"
+  (cancelled)="showCloseModal.set(false)" />

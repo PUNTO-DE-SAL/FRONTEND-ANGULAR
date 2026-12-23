@@ -51,24 +51,90 @@
         />
       </div>
 
-      <div class="relative">
-        <select (change)="onStatusFilterChange($event)" class="pds-filter-select w-full sm:min-w-40">
-          <option value="" disabled selected>Estado</option>
-          <option value="all">Todos</option>
-          <option value="paid">Pagado</option>
-          <option value="pending">Pendiente</option>
-        </select>
-        <span class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-text-muted text-xs pointer-events-none"></span>
+      <div class="dropdown dropdown-bottom">
+        <div tabindex="0" role="button"
+             class="h-10 px-4 sm:min-w-40 rounded-lg bg-background border border-border text-text-primary text-sm flex items-center gap-2 cursor-pointer focus:outline-none focus:border-brand transition-colors">
+          <span class="flex-1 text-left">{{ selectedStatusLabel() }}</span>
+          <span class="fa-solid fa-chevron-down text-text-muted text-xs shrink-0"></span>
+        </div>
+        <ul tabindex="-1" class="dropdown-content menu bg-surface border border-border rounded-xl z-50 w-44 p-1.5 shadow-xl mt-1">
+          <li>
+            <a class="text-sm rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-nav"
+               [class.bg-surface-nav]="selectedStatusFilter() === 'all'"
+               [class.text-brand]="selectedStatusFilter() === 'all'"
+               (click)="setStatusFilter('all')">
+              Todos
+              @if (selectedStatusFilter() === 'all') {
+                <span class="fa-solid fa-check text-xs ml-auto"></span>
+              }
+            </a>
+          </li>
+          <li>
+            <a class="text-sm rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-nav"
+               [class.bg-surface-nav]="selectedStatusFilter() === 'paid'"
+               [class.text-brand]="selectedStatusFilter() === 'paid'"
+               (click)="setStatusFilter('paid')">
+              Pagado
+              @if (selectedStatusFilter() === 'paid') {
+                <span class="fa-solid fa-check text-xs ml-auto"></span>
+              }
+            </a>
+          </li>
+          <li>
+            <a class="text-sm rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-nav"
+               [class.bg-surface-nav]="selectedStatusFilter() === 'pending'"
+               [class.text-brand]="selectedStatusFilter() === 'pending'"
+               (click)="setStatusFilter('pending')">
+              Pendiente
+              @if (selectedStatusFilter() === 'pending') {
+                <span class="fa-solid fa-check text-xs ml-auto"></span>
+              }
+            </a>
+          </li>
+        </ul>
       </div>
 
-      <div class="relative">
-        <select (change)="onPaymentTypeFilterChange($event)" class="pds-filter-select w-full sm:min-w-44">
-          <option value="" disabled selected>Método de Pago</option>
-          <option value="all">Todos</option>
-          <option value="mobile_wallet">Billetera Digital</option>
-          <option value="cash">Efectivo</option>
-        </select>
-        <span class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-text-muted text-xs pointer-events-none"></span>
+      <div class="dropdown dropdown-bottom">
+        <div tabindex="0" role="button"
+             class="h-10 px-4 sm:min-w-44 rounded-lg bg-background border border-border text-text-primary text-sm flex items-center gap-2 cursor-pointer focus:outline-none focus:border-brand transition-colors">
+          <span class="flex-1 text-left">{{ selectedPaymentTypeLabel() }}</span>
+          <span class="fa-solid fa-chevron-down text-text-muted text-xs shrink-0"></span>
+        </div>
+        <ul tabindex="-1" class="dropdown-content menu bg-surface border border-border rounded-xl z-50 w-52 p-1.5 shadow-xl mt-1">
+          <li>
+            <a class="text-sm rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-nav"
+               [class.bg-surface-nav]="selectedPaymentTypeFilter() === 'all'"
+               [class.text-brand]="selectedPaymentTypeFilter() === 'all'"
+               (click)="setPaymentTypeFilter('all')">
+              Todos
+              @if (selectedPaymentTypeFilter() === 'all') {
+                <span class="fa-solid fa-check text-xs ml-auto"></span>
+              }
+            </a>
+          </li>
+          <li>
+            <a class="text-sm rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-nav"
+               [class.bg-surface-nav]="selectedPaymentTypeFilter() === 'mobile_wallet'"
+               [class.text-brand]="selectedPaymentTypeFilter() === 'mobile_wallet'"
+               (click)="setPaymentTypeFilter('mobile_wallet')">
+              Billetera Digital
+              @if (selectedPaymentTypeFilter() === 'mobile_wallet') {
+                <span class="fa-solid fa-check text-xs ml-auto"></span>
+              }
+            </a>
+          </li>
+          <li>
+            <a class="text-sm rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-nav"
+               [class.bg-surface-nav]="selectedPaymentTypeFilter() === 'cash'"
+               [class.text-brand]="selectedPaymentTypeFilter() === 'cash'"
+               (click)="setPaymentTypeFilter('cash')">
+              Efectivo
+              @if (selectedPaymentTypeFilter() === 'cash') {
+                <span class="fa-solid fa-check text-xs ml-auto"></span>
+              }
+            </a>
+          </li>
+        </ul>
       </div>
 
     </div>

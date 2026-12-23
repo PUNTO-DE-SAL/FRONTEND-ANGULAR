@@ -8,10 +8,10 @@
     >
 
     <div class="flex flex-col items-end gap-1">
-      <span class="badge text-xs font-bold {{ statusColor() }}">{{
+      <span class="badge text-sm font-bold {{ statusColor() }}">{{
         statusLabel()
       }}</span>
-      <span class="text-xs text-text-muted">
+      <span class="text-sm text-text-muted">
         {{ order().createdAt | date: "HH:mm" }}
       </span>
     </div>
@@ -19,7 +19,7 @@
 
   <!-- Lista de productos -->
   <div class="flex-1 overflow-hidden flex flex-col min-h-0">
-    <p class="text-xs text-text-muted mb-2 shrink-0">
+    <p class="text-sm text-text-muted mb-2 shrink-0">
       {{ order().totalItems }}
       {{ order().totalItems === 1 ? "producto" : "productos" }}
     </p>
@@ -54,7 +54,7 @@
             @if (prod.quantity > 1) {
               <div class="flex items-center gap-1.5 shrink-0">
                 <button
-                  class="btn btn-circle btn-xs bg-surface-nav border-0 text-text-secondary hover:text-white hover:bg-border disabled:opacity-30"
+                  class="btn btn-circle btn-sm bg-surface-nav border-0 text-text-secondary hover:text-white hover:bg-border disabled:opacity-30"
                   [disabled]="
                     (getProductProgress(prod.id).completed || 0) === 0
                   "
@@ -86,7 +86,7 @@
                 </div>
 
                 <button
-                  class="btn btn-circle btn-xs bg-surface-nav border-0 text-text-secondary hover:text-white hover:bg-border disabled:opacity-30"
+                  class="btn btn-circle btn-sm bg-surface-nav border-0 text-text-secondary hover:text-white hover:bg-border disabled:opacity-30"
                   [disabled]="isProductCompleted(prod.id)"
                   (click)="incrementProgress(prod.id)"
                   (click)="
@@ -111,13 +111,13 @@
   <div class="shrink-0 space-y-2 pt-2 border-t border-border">
     @if (order().comment) {
       <div class="flex items-start gap-1.5 text-sm text-amber-400 italic">
-        <span class="fa-solid fa-comment text-xs mt-0.5 shrink-0"></span>
+        <span class="fa-solid fa-comment text-sm mt-0.5 shrink-0"></span>
         <p class="line-clamp-2">{{ order().comment }}</p>
       </div>
     }
 
     @if (order().orderEmployees.length > 0) {
-      <div class="flex items-center gap-2 text-xs text-text-muted">
+      <div class="flex items-center gap-2 text-sm text-text-muted">
         <span class="fa-solid fa-user text-[10px] shrink-0"></span>
         <span class="truncate">
           {{ order().orderEmployees[0].employeeName | titlecase }}
@@ -133,7 +133,7 @@
           class="btn btn-sm flex-1 bg-status-to-preparation hover:opacity-90 text-white border-0 font-semibold gap-2 whitespace-nowrap"
           (click)="onStatusChange(orderStatus.PREPARING)"
         >
-          <span class="fa-solid fa-play text-xs"></span>
+          <span class="fa-solid fa-play text-sm"></span>
           Iniciar
         </button>
       } @else if (order().orderStatus === orderStatus.PREPARING) {
@@ -141,7 +141,7 @@
           class="btn btn-sm flex-1 bg-status-to-ready hover:opacity-90 text-white border-0 font-semibold gap-2 whitespace-nowrap"
           (click)="onStatusChange(orderStatus.READY)"
         >
-          <span class="fa-solid fa-check text-xs"></span>
+          <span class="fa-solid fa-check text-sm"></span>
           Marcar Listo
         </button>
       } @else if (order().orderStatus === orderStatus.READY) {
@@ -149,7 +149,7 @@
           class="btn btn-sm flex-1 btn-disabled font-semibold gap-2 whitespace-nowrap"
           disabled
         >
-          <span class="fa-solid fa-clock text-xs"></span>
+          <span class="fa-solid fa-clock text-sm"></span>
           Esperando entrega
         </button>
       }
@@ -165,12 +165,12 @@
         </div>
 
         <ul
-          tabindex="0"
+          tabindex="-1"
           class="dropdown-content menu bg-surface rounded-xl z-50 w-48 p-1.5 shadow-xl border border-border mb-1"
         >
           <li>
             <span
-              class="menu-title text-xs text-text-muted px-2 py-1 cursor-default"
+              class="menu-title text-sm text-text-muted px-2 py-1 cursor-default"
             >
               Cambiar estado
             </span>
@@ -183,11 +183,11 @@
                 [class.text-text-primary]="status.value === order().orderStatus"
                 (click)="onStatusChange(status.value)"
               >
-                <span class="badge {{ status.color }} badge-xs"></span>
+                <span class="badge {{ status.color }} badge-sm"></span>
                 {{ status.label }}
                 @if (status.value === order().orderStatus) {
                   <span
-                    class="fa-solid fa-check text-xs text-brand ml-auto"
+                    class="fa-solid fa-check text-sm text-brand ml-auto"
                   ></span>
                 }
               </a>

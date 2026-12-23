@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { environment } from '@src/environments/environment';
 import {
   ContentPayment,
-  CreatePaymentRequest,
+  CreateCashPaymentRequest,
   PaymentType,
   RESTPayment,
 } from '../interfaces/payments.inteface';
@@ -65,8 +65,8 @@ export class PaymentsService {
       .pipe(catchError(() => of(null)));
   }
 
-  createPayment(payment: CreatePaymentRequest) {
-    return this.http.post(`${environment.API_URL}/payments`, payment);
+  createCashPayment(payment: CreateCashPaymentRequest) {
+    return this.http.post<ContentPayment>(`${environment.API_URL}/payments`, payment);
   }
 
   fetchPayments(options: Options) {
@@ -75,6 +75,8 @@ export class PaymentsService {
     const params: any = {
       limit: limit,
       page: page,
+      sortField: 'createdAt',
+      direction: 'DESC',
     };
 
     if (status) {
@@ -91,7 +93,7 @@ export class PaymentsService {
         map((resp) => resp.content),
         catchError((error) => {
           console.log({ error });
-          return throwError(() => new Error('Error al cargar las mesas'));
+          return throwError(() => new Error('Error al cargar los pagos'));
         })
       );
   }

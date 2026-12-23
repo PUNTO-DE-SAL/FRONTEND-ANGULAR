@@ -15,10 +15,10 @@ import {
   CreateCulqiOrder,
   RESTCulqiOrder,
 } from '@src/app/shared/interfaces/culqi.interface';
-import { CulqiService } from '@src/app/shared/services/culqi.service';
+import { OrderSyncService } from '@src/app/shared/services/order-sync.service';
 import { PaymentsService } from '@src/app/payments/services/payments.service';
-import { ContentPayment } from '@src/app/payments/interfaces/payments.inteface';
-import { OrderService } from '../../services/order.service';
+import { ContentPayment, PaymentType } from '@src/app/payments/interfaces/payments.inteface';
+import { splitIgv } from '../../utils/order-pricing';
 import { ConfirmModifyModalComponent } from '../confirm-modify-modal/confirm-modify-modal.component';
 import { ConfirmStatusModalComponent } from '../confirm-status-modal/confirm-status-modal.component';
 import { PaymentCheckoutComponent } from '@src/app/payments/components/payment-checkout/payment-checkout.component';
@@ -47,9 +47,8 @@ interface StatusChange {
   templateUrl: './order-view.component.html',
 })
 export class OrderViewComponent {
-  private culqiService    = inject(CulqiService);
   private paymentsService = inject(PaymentsService);
-  private orderService    = inject(OrderService);
+  private orderSync       = inject(OrderSyncService);
   private router          = inject(Router);
 
   selectedTable    = input<Table | null>();
@@ -89,6 +88,7 @@ export class OrderViewComponent {
     effect(() => {
       const order = this.activeOrder();
       if (!order?.id) return;
+      this.existingPayment.set(null);
 
       // Si ya está PAID, seguro tiene pago — lo buscamos para mostrar enlace
       if (order.orderStatus === OrderStatus.PAID || this.canProcessPayment()) {
@@ -129,13 +129,7 @@ export class OrderViewComponent {
 
   openPayment() {
     const order = this.activeOrder();
-    const existingCulqiOrder = this.culqiService.getCulqiOrder(order.id);
-
-    if (existingCulqiOrder) {
-      this.culqiOrder.set(existingCulqiOrder);
-      this.showPaymentModal.set(true);
-      return;
-    }
+    this.culqiOrder.set(this.pendingQr());
 
     const expirationInSeconds = Math.floor((Date.now() + 10 * 60 * 1000) / 1000);
     this.paymentData.set({
@@ -151,6 +145,24 @@ export class OrderViewComponent {
     this.showPaymentModal.set(true);
   }
 
+  /** QR de Culqi que todavía se puede pagar por el total actual del pedido. */
+  private pendingQr(): RESTCulqiOrder | null {
+    const payment = this.existingPayment();
+    if (
+      payment?.paymentType !== PaymentType.MOBILE_WALLET ||
+      payment.state !== 'pending' ||
+      payment.amount !== Math.round(this.calcTotal() * 100) ||
+      new Date(payment.expirationDate).getTime() <= Date.now()
+    ) {
+      return null;
+    }
+    try {
+      return { ...JSON.parse(payment.rawResponse), order_number: this.activeOrder().id };
+    } catch {
+      return null;
+    }
+  }
+
   /** Navega a la página de pagos (filtra por el ID del pago existente) */
   viewExistingPayment() {
     this.closeModal.emit();
@@ -158,36 +170,39 @@ export class OrderViewComponent {
   }
 
   onPaymentSuccess(culqiOrder: RESTCulqiOrder) {
+    const orderId = this.activeOrder().id;
     this.culqiOrder.set(culqiOrder);
-    this.paymentSuccess.emit({ orderId: this.activeOrder().id, chargeId: culqiOrder.id });
+    this.paymentSuccess.emit({ orderId, chargeId: culqiOrder.id });
     // Recargar el pago existente después de procesar
-    this.paymentsService.getPaymentByOrderId(this.activeOrder().id).subscribe(
+    this.paymentsService.getPaymentByOrderId(orderId).subscribe(
       (payment) => this.existingPayment.set(payment)
     );
-    // El WebSocket confirmó el pago → cambiar estado del pedido a PAID
-    if (culqiOrder.state === 'paid') {
-      this.orderService.updateOrderStatus(this.activeOrder().id, OrderStatus.PAID).subscribe();
-    }
+    // El backend ya marcó el pedido como pagado: solo hay que refrescar la vista
+    if (culqiOrder.state === 'paid') this.orderSync.notifyStatusChange(orderId);
+  }
+
+  onCashPaid(payment: ContentPayment) {
+    this.existingPayment.set(payment);
+    this.orderSync.notifyStatusChange(this.activeOrder().id);
   }
 
   onPaymentError(error: any) { console.error('Error en el pago:', error); }
   onPaymentCancel()          { this.showPaymentModal.set(false); }
 
-  resetPayment() {
-    this.showPaymentModal.set(false);
-    this.culqiService.removeCulqiOrder(this.activeOrder().id);
-    this.culqiOrder.set(null);
-  }
-
   // ── Cálculos ──────────────────────────────────────────────────────
 
-  calcSubtotal(): number { return this.activeOrder()?.totalPrice!; }
+  // Los precios incluyen IGV: el total del pedido no cambia, solo se desglosa
 
-  calcTax(): number {
-    return parseFloat((this.calcSubtotal() * 0.18).toFixed(2));
+  calcSubtotal(): number { return splitIgv(this.calcTotal()).subtotal; }
+
+  calcTax(): number { return splitIgv(this.calcTotal()).igv; }
+
+  calcTotal(): number { return this.activeOrder()?.totalPrice ?? 0; }
+
+  /** Un cobro pendiente o vencido no cuenta como pago: se puede reintentar. */
+  isPaid(): boolean {
+    return this.activeOrder().paid || this.existingPayment()?.state === 'paid';
   }
-
-  calcTotal(): number { return this.calcSubtotal() + this.calcTax(); }
 
   canProcessPayment(): boolean {
     const status = this.activeOrder().orderStatus;

@@ -28,6 +28,16 @@ export interface SeparacionItemRequest {
   quantity: number;
 }
 
+export interface ProductoParaSeparacion {
+  productId:         number;
+  productName:       string;
+  productPrice:      number;
+  productType:       string;
+  imageUrl:          string | null;
+  remainingPortions: number | null;
+  soldOut:           boolean;
+}
+
 export interface CreateSeparacionRequest {
   pensionistaId?: number | null;
   customerId?: number | null;

@@ -1,8 +1,9 @@
-import { inject, Injectable, NgZone, signal } from '@angular/core';
-import { Subject } from 'rxjs';
+import { effect, inject, Injectable, NgZone, signal, untracked } from '@angular/core';
+import { firstValueFrom, Subject } from 'rxjs';
 import { Client, IMessage, StompSubscription } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from '@environments/environment';
+import { AuthService } from '@auth/services/auth.service';
 import { RESTChangeStatusCulqiOrder } from '../interfaces/culqi.interface';
 
 // ── Event types ───────────────────────────────────────────────────
@@ -38,6 +39,7 @@ export interface WsProductEvent {
 @Injectable({ providedIn: 'root' })
 export class WebSocketService {
   private ngZone = inject(NgZone);
+  private auth = inject(AuthService);
 
   private client!: Client;
   private subscriptions: StompSubscription[] = [];
@@ -54,12 +56,16 @@ export class WebSocketService {
   readonly culqiEvents$   = new Subject<RESTChangeStatusCulqiOrder>();
 
   constructor() {
-    this.connect();
+    // El servidor exige sesión: conectar al iniciarla y cortar al cerrarla
+    effect(() => {
+      const authenticated = this.auth.authStatus() === 'authenticated';
+      untracked(() => (authenticated ? this.connect() : this.disconnect()));
+    });
   }
 
   // ── Conexión ────────────────────────────────────────────────────
 
-  connect(): void {
+  private connect(): void {
     if (this.client?.active) return;
 
     this.connectionStatus.set('connecting');
@@ -72,6 +78,21 @@ export class WebSocketService {
      */
     this.client = new Client({
       webSocketFactory: () => new SockJS(`${environment.WS_URL}/api/ws`),
+
+      // También corre en cada reconexión, así siempre viaja un token vigente
+      beforeConnect: async (client) => {
+        if (this.auth.isAccessTokenExpiringSoon()) {
+          try {
+            const renewed = await firstValueFrom(this.auth.refreshAccessToken());
+            if (!renewed) this.auth.invalidateFromExternal();
+          } catch {
+            // Sin red: el siguiente reintento volverá a probar
+          }
+        }
+        client.connectHeaders = {
+          Authorization: `Bearer ${this.auth.getAccessToken() ?? ''}`,
+        };
+      },
 
       onConnect: () => {
         this.ngZone.run(() => {
@@ -112,7 +133,7 @@ export class WebSocketService {
     this.ngZone.runOutsideAngular(() => this.client.activate());
   }
 
-  disconnect(): void {
+  private disconnect(): void {
     this.client?.deactivate();
     this.subscriptions = [];
     this.connectionStatus.set('disconnected');
@@ -120,22 +141,6 @@ export class WebSocketService {
 
   isConnected(): boolean {
     return this.client?.connected ?? false;
-  }
-
-  // ── Publicar desde frontend → backend ──────────────────────────
-
-  sendProductAvailability(productId: number, available: boolean, updatedBy: string): boolean {
-    if (!this.isConnected()) return false;
-    const event: WsProductEvent = {
-      type: 'PRODUCT_AVAILABILITY',
-      productId,
-      productName: '',
-      available,
-      updatedBy,
-      timestamp: new Date().toISOString(),
-    };
-    this.client.publish({ destination: '/app/product-update', body: JSON.stringify(event) });
-    return true;
   }
 
   // ── Privados ─────────────────────────────────────────────────────

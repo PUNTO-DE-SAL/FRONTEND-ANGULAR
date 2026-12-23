@@ -1,8 +1,6 @@
 <header class="shrink-0 bg-surface border-b border-border font-display">
-
   <!-- ── Fila 1: título + KPI chips ──────────────────────────────── -->
   <div class="flex items-center justify-between gap-3 px-4 pt-3 pb-2">
-
     <div class="flex items-center gap-2 min-w-0">
       <span class="fa-solid fa-fire-burner text-brand text-lg shrink-0"></span>
       <h1 class="text-base font-bold text-text-primary truncate">Cocina KDS</h1>
@@ -10,32 +8,36 @@
 
     <!-- KPI chips — compactos para no robar espacio en el KDS -->
     <div class="flex items-center gap-1.5 flex-wrap justify-end">
-      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold
-                   bg-status-pending/10 text-status-pending">
+      <span
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-sm font-semibold bg-status-pending/10 text-status-pending"
+      >
         <span class="fa-solid fa-hourglass-half text-[10px]"></span>
         {{ pendingCount() }} Pend.
       </span>
-      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold
-                   bg-status-preparing/10 text-status-preparing">
+      <span
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-sm font-semibold bg-status-preparing/10 text-status-preparing"
+      >
         <span class="fa-solid fa-fire text-[10px]"></span>
         {{ preparingCount() }} En prep.
       </span>
-      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold
-                   bg-status-ready/10 text-status-ready">
+      <span
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-sm font-semibold bg-status-ready/10 text-status-ready"
+      >
         <span class="fa-solid fa-bell text-[10px]"></span>
         {{ readyCount() }} Listos
       </span>
     </div>
-
   </div>
 
   <!-- ── Fila 2: controles ────────────────────────────────────────── -->
   <div class="flex flex-wrap items-center gap-2 px-4 pb-3">
-
     <!-- Búsqueda por mesa -->
     <div class="pds-search w-36 shrink-0">
       <span class="pds-search-icon fa-solid fa-magnifying-glass"></span>
-      <app-search-table-input class="contents" (value)="tableNumberValue($event)" />
+      <app-search-table-input
+        class="contents"
+        (value)="tableNumberValue($event)"
+      />
     </div>
 
     <!-- Paginación -->
@@ -45,13 +47,12 @@
 
     <!-- Botones -->
     <div class="flex items-center gap-2 shrink-0">
-
       <button
         class="pds-btn-secondary btn-sm gap-1.5"
         (click)="onOpenMenuDiario()"
         title="Gestionar porciones del menú de hoy"
       >
-        <span class="fa-solid fa-utensils text-xs text-brand"></span>
+        <span class="fa-solid fa-utensils text-sm text-brand"></span>
         <span class="hidden sm:inline">Menú del Día</span>
       </button>
 
@@ -59,7 +60,7 @@
         class="pds-btn-secondary btn-sm gap-1.5"
         (click)="onSelectedButton()"
       >
-        <span class="fa-solid fa-box-open text-xs"></span>
+        <span class="fa-solid fa-box-open text-sm"></span>
         <span class="hidden sm:inline">Productos</span>
       </button>
 
@@ -69,21 +70,21 @@
         [disabled]="isLoading()"
       >
         <span
-          class="fa-solid fa-rotate-right text-status-to-preparation text-xs"
+          class="fa-solid fa-rotate-right text-status-to-preparation text-sm"
           [class.animate-spin]="isLoading()"
         ></span>
         <span class="hidden sm:inline">Recargar</span>
       </button>
     </div>
-
   </div>
-
 </header>
 
 <!-- Modal: Productos -->
 @if (modalStatus()) {
   <div class="pds-modal-overlay z-60">
-    <div class="pds-modal max-w-5xl h-[calc(100vh-8rem)] min-h-[600px] p-2 sm:p-4">
+    <div
+      class="pds-modal max-w-5xl h-[calc(100vh-8rem)] min-h-[600px] p-2 sm:p-4"
+    >
       <div class="w-full h-full">
         <app-change-status-product
           [productTypes]="productTypes()"
@@ -99,8 +100,10 @@
 <!-- Modal: Menú del Día -->
 @if (showMenuDiario()) {
   <div class="pds-modal-overlay z-60" (click)="onCloseMenuDiario()">
-    <div class="pds-modal max-w-2xl h-[calc(100vh-8rem)] min-h-[500px] p-2 sm:p-4"
-         (click)="$event.stopPropagation()">
+    <div
+      class="pds-modal max-w-2xl h-[calc(100vh-8rem)] min-h-[500px] p-2 sm:p-4"
+      (click)="$event.stopPropagation()"
+    >
       <div class="w-full h-full">
         <app-menu-diario-modal (closeModal)="onCloseMenuDiario()" />
       </div>
