@@ -6,12 +6,14 @@ import {
   input,
   output,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { ProductType } from '@src/app/products/interfaces/product.type';
 
 @Component({
   selector: 'app-order-product-tabs',
   imports: [TitleCasePipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './order-product-tabs.component.html',
 })
 export class OrderProductTabsComponent {

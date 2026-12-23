@@ -1,4 +1,4 @@
-import { Component, computed, signal, input, output } from '@angular/core';
+import { Component, computed, signal, input, output, ChangeDetectionStrategy } from '@angular/core';
 import {
   ContentPayment,
   PaymentType,
@@ -22,6 +22,7 @@ import { DecimalPipe } from '@angular/common';
     CreateVoucherModalComponent,
     DecimalPipe,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './payments-list.component.html',
 })
 export class PaymentsListComponent {

@@ -1,4 +1,4 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 import { ChangeStatusProductComponent } from '@products/components/change-status-product/change-status-product.component';
@@ -18,6 +18,7 @@ import { SearchInputComponent } from '@src/app/tables/components/search-input/se
     MenuDiarioModalComponent,
     SearchInputComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './kitchen-nav.component.html',
 })
 export class KitchenNavComponent {

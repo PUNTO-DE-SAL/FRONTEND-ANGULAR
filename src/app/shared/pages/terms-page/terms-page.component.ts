@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+
 import { RouterModule } from '@angular/router';
 
 @Component({
   selector: 'app-terms-page',
-  imports: [CommonModule, RouterModule],
+  imports: [RouterModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './terms-page.component.html',
 })
 export class TermsPageComponent {

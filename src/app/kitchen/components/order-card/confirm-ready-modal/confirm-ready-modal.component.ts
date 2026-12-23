@@ -1,8 +1,9 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'app-confirm-ready-modal',
   imports: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './confirm-ready-modal.component.html',
 })
 export class ConfirmReadyModalComponent {

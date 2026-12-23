@@ -1,10 +1,11 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ProfileService } from '@profile/services/profile.service';
 
 @Component({
   selector: 'app-profile-password-form',
   standalone: true,
   imports: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './profile-password-form.component.html',
 })
 export class ProfilePasswordFormComponent {

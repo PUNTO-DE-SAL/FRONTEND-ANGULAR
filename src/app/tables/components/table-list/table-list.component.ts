@@ -1,4 +1,4 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 
 import { RegisterOrderComponent } from '@src/app/orders/components/register-order/register-order.component';
 import { ProductType } from '@src/app/products/interfaces/product.type';
@@ -30,6 +30,7 @@ interface OrderUpdate {
 @Component({
   selector: 'app-table-list',
   imports: [TableListItemComponent, RegisterOrderComponent, OrderViewComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './table-list.component.html',
 })
 export class TableListComponent {

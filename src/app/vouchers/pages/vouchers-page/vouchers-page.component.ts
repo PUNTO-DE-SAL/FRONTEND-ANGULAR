@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 
 import { VoucherService } from '@vouchers/services/voucher.service';
@@ -22,6 +22,7 @@ import { Voucher } from '@vouchers/interfaces/voucher.interface';
     VoucherCardComponent,
     VoucherPreviewModalComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './vouchers-page.component.html',
 })
 export default class VouchersPageComponent {

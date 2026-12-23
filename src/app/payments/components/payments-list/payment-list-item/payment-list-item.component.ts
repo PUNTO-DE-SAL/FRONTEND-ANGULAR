@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import {
   ContentPayment,
   PaymentType,
@@ -8,6 +8,7 @@ import {
 @Component({
   selector: 'tr[app-payment-list-item]',
   imports: [DatePipe, CurrencyPipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './payment-list-item.component.html',
 })
 export class PaymentListItemComponent {

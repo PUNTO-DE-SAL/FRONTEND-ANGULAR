@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { of } from 'rxjs';
@@ -9,6 +9,7 @@ import { Pensionista } from '@pensionistas/interfaces/pensionista.interface';
   selector: 'app-pensionista-historial-modal',
   standalone: true,
   imports: [DatePipe, DecimalPipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './pensionista-historial-modal.component.html',
 })
 export class PensionistaHistorialModalComponent {

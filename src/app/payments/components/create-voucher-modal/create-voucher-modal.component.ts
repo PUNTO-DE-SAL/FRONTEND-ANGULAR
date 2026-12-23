@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, effect, inject, input, output, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import {
   ContentPayment,
@@ -24,6 +24,7 @@ import {
 @Component({
   selector: 'app-create-voucher-modal',
   imports: [DatePipe, ClientSelectorComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './create-voucher-modal.component.html',
 })
 export class CreateVoucherModalComponent {

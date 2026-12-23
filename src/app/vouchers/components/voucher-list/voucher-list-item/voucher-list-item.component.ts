@@ -1,9 +1,10 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { Voucher } from '@vouchers/interfaces/voucher.interface';
 
 @Component({
   selector: 'tr[app-voucher-list-item]',
   imports: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './voucher-list-item.component.html',
 })
 export class VoucherListItemComponent {

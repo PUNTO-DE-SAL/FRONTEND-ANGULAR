@@ -1,5 +1,5 @@
 import { DatePipe, TitleCasePipe } from '@angular/common';
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 
 import {
   ContentOrder,
@@ -15,6 +15,7 @@ import { StatusBadgeComponent } from '@src/app/shared/components/status-badge/st
 @Component({
   selector: 'app-order-list-item',
   imports: [TitleCasePipe, DatePipe, StatusBadgeComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './order-list-item.component.html',
 })
 export class OrderListItemComponent {

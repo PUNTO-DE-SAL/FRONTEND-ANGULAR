@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { tap } from 'rxjs';
 
@@ -18,6 +18,7 @@ import { OrderSyncService } from '@src/app/shared/services/order-sync.service';
 @Component({
   selector: 'app-kitchen-page',
   imports: [KitchenOrderListComponent, KitchenNavComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './kitchen-page.component.html',
 })
 export default class KitchenPageComponent {

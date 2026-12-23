@@ -1,5 +1,5 @@
 import { TitleCasePipe } from '@angular/common';
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import {
   CartItem,
   OrderCartService,
@@ -8,6 +8,7 @@ import {
 @Component({
   selector: 'app-order-summary-item',
   imports: [TitleCasePipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './order-summary-item.component.html',
 })
 export class OrderSummaryItemComponent {

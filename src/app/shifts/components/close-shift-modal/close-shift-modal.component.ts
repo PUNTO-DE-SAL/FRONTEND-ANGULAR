@@ -5,6 +5,7 @@ import {
   input,
   output,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -15,6 +16,7 @@ import { CloseShiftRequest, Shift } from '@shifts/interfaces/shift.interface';
   selector: 'app-close-shift-modal',
   standalone: true,
   imports: [FormsModule, DatePipe, DecimalPipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './close-shift-modal.component.html',
 })
 export class CloseShiftModalComponent {

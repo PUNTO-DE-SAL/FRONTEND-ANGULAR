@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 
 import { PensionistaService } from '@pensionistas/services/pensionista.service';
@@ -21,6 +21,7 @@ import { PensionistaHistorialModalComponent } from '@pensionistas/components/pen
     PensionistaRenewModalComponent,
     PensionistaHistorialModalComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './pensionistas-page.component.html',
 })
 export default class PensionistasPageComponent {

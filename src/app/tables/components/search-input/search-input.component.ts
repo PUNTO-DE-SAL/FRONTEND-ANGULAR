@@ -1,8 +1,9 @@
-import { Component, effect, output, signal } from '@angular/core';
+import { Component, effect, output, signal, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'app-search-table-input',
   imports: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './search-input.component.html',
 })
 export class SearchInputComponent {

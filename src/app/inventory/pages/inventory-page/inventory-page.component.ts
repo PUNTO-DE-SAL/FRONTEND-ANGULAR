@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -27,6 +27,7 @@ const ITEMS_PER_PAGE = 10;
 @Component({
   selector: 'app-inventory-page',
   imports: [RouterLink, FormsModule, ListStateComponent, PageHeaderComponent, KpiCardComponent, PaginationComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './inventory-page.component.html',
 })
 export class InventoryPageComponent {

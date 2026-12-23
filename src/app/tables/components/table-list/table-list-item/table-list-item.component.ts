@@ -1,5 +1,5 @@
 import { TitleCasePipe } from '@angular/common';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import {
   ContentOrder,
   OrderStatus,
@@ -14,6 +14,7 @@ import {
 @Component({
   selector: 'app-table-list-item',
   imports: [TitleCasePipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './table-list-item.component.html',
 })
 export class TableListItemComponent {

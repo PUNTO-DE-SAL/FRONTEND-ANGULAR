@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { map, Subject } from 'rxjs';
@@ -23,6 +23,7 @@ import { ClientFormModalComponent } from '../../components/client-form-modal/cli
     ClientFormModalComponent,
   ],
   templateUrl: './clients-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [PaginationService],
 })
 export class ClientsPageComponent {

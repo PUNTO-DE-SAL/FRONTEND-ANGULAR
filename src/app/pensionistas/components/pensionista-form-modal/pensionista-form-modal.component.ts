@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { PensionistaService } from '@pensionistas/services/pensionista.service';
 import { ClientService } from '@clients/service/client.service';
@@ -9,6 +9,7 @@ import { Client } from '@clients/interfaces/client.interface';
   selector: 'app-pensionista-form-modal',
   standalone: true,
   imports: [DecimalPipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './pensionista-form-modal.component.html',
 })
 export class PensionistaFormModalComponent {

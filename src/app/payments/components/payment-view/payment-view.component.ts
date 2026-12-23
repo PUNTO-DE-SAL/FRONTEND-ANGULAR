@@ -1,4 +1,4 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import {
   ContentPayment,
@@ -8,6 +8,7 @@ import {
 @Component({
   selector: 'app-payment-view',
   imports: [CommonModule, DatePipe, CurrencyPipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './payment-view.component.html',
 })
 export class PaymentViewComponent {

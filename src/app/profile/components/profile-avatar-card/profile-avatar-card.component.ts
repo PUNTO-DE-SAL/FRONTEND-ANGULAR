@@ -1,10 +1,11 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { ProfileResponse } from '@profile/interfaces/profile.interface';
 
 @Component({
   selector: 'app-profile-avatar-card',
   standalone: true,
   imports: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './profile-avatar-card.component.html',
 })
 export class ProfileAvatarCardComponent {

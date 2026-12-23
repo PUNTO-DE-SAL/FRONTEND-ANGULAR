@@ -1,4 +1,4 @@
-import { Component, inject, input, OnInit, output, signal } from '@angular/core';
+import { Component, inject, input, OnInit, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { InventoryService } from '../../services/inventory.service';
@@ -14,6 +14,7 @@ export interface RecipeItem {
 @Component({
   selector: 'app-recipe-modal',
   imports: [FormsModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './recipe-modal.component.html',
 })
 export class RecipeModalComponent implements OnInit {

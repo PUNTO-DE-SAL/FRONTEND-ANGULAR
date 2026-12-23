@@ -1,11 +1,12 @@
-import { Component, EventEmitter, input, output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, EventEmitter, input, output, ChangeDetectionStrategy } from '@angular/core';
+
 import { UUID } from '../../interfaces/order.interface';
 
 @Component({
   selector: 'app-confirm-modify-modal',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './confirm-modify-modal.component.html',
 })
 export class ConfirmModifyModalComponent {

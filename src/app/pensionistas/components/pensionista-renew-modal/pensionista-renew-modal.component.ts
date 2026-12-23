@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, output, signal } from '@angular/core';
+import { Component, effect, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { PensionistaService } from '@pensionistas/services/pensionista.service';
 import { Pensionista } from '@pensionistas/interfaces/pensionista.interface';
@@ -7,6 +7,7 @@ import { Pensionista } from '@pensionistas/interfaces/pensionista.interface';
   selector: 'app-pensionista-renew-modal',
   standalone: true,
   imports: [DecimalPipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './pensionista-renew-modal.component.html',
 })
 export class PensionistaRenewModalComponent {

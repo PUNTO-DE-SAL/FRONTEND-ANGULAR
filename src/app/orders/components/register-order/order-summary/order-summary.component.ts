@@ -6,6 +6,7 @@ import {
   input,
   output,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { TitleCasePipe } from '@angular/common';
@@ -39,6 +40,7 @@ interface OrderUpdated {
     TitleCasePipe,
     FormsModule,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './order-summary.component.html',
 })
 export class OrderSummaryComponent {

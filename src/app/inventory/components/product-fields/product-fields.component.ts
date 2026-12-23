@@ -1,10 +1,11 @@
-import { Component, input, model, output } from '@angular/core';
+import { Component, input, model, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ProductType } from '@src/app/products/interfaces/product.type';
 
 @Component({
   selector: 'app-product-fields',
   imports: [FormsModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './product-fields.component.html',
 })
 export class ProductFieldsComponent {

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, OnInit, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
@@ -21,6 +21,7 @@ import {
 @Component({
   selector: 'app-edit-product-page',
   imports: [FormsModule, RecipeModalComponent, ProductFieldsComponent, RecipeSectionComponent, StockSectionComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './edit-product-page.component.html',
 })
 export class EditProductPageComponent implements OnInit {

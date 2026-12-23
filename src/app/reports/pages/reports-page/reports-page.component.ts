@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 
 import { ReportService } from '@reports/services/report.service';
@@ -18,6 +18,7 @@ import { ReportsTopProductsComponent } from '@reports/components/reports-top-pro
     ReportsDailySalesComponent,
     ReportsTopProductsComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './reports-page.component.html',
 })
 export default class ReportsPageComponent {

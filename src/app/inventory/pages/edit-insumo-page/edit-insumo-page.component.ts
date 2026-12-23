@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -18,6 +18,7 @@ import {
 @Component({
   selector: 'app-edit-insumo-page',
   imports: [FormsModule, InsumoFieldsComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './edit-insumo-page.component.html',
 })
 export class EditInsumoPageComponent implements OnInit {

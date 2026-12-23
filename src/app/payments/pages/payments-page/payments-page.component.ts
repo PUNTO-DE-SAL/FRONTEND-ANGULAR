@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { PaymentsListComponent } from '../../components/payments-list/payments-list.component';
 import { PaymentsService } from '../../services/payments.service';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -8,6 +8,7 @@ import { PaymentType } from '../../interfaces/payments.inteface';
 @Component({
   selector: 'app-payments-page',
   imports: [PaymentsListComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './payments-page.component.html',
 })
 export class PaymentsPageComponent {

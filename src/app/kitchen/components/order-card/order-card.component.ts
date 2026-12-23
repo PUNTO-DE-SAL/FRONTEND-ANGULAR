@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, output, signal } from '@angular/core';
+import { Component, effect, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import {
   ORDER_STATUS_BADGE_CLASS,
@@ -30,6 +30,7 @@ export interface ServedProductOrder {
 @Component({
   selector: 'app-order-card',
   imports: [DatePipe, TitleCasePipe, ConfirmReadyModalComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './order-card.component.html',
 })
 export class OrderCardComponent {

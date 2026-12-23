@@ -5,6 +5,7 @@ import {
   inject,
   output,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -18,6 +19,7 @@ import { ProductService } from '@products/services/product.service';
   selector: 'app-menu-diario-modal',
   standalone: true,
   imports: [FormsModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './menu-diario-modal.component.html',
 })
 export class MenuDiarioModalComponent {

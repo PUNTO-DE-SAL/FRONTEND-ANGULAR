@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, OnInit, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -12,6 +12,7 @@ import { StockSectionComponent } from '../../components/stock-section/stock-sect
 @Component({
   selector: 'app-add-product-page',
   imports: [FormsModule, RecipeModalComponent, ProductFieldsComponent, RecipeSectionComponent, StockSectionComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './add-product-page.component.html',
 })
 export class AddProductPageComponent implements OnInit {

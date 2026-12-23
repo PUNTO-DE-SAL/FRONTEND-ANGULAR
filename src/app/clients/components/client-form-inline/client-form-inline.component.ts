@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClientService } from '../../service/client.service';
 import { Client, CreateClientRequest } from '../../interfaces/client.interface';
@@ -12,6 +12,7 @@ const EMPTY_FORM: CreateClientRequest = {
 @Component({
   selector: 'app-client-form-inline',
   imports: [FormsModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './client-form-inline.component.html',
 })
 export class ClientFormInlineComponent {

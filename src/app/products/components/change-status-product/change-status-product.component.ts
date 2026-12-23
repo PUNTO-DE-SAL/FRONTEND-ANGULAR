@@ -5,6 +5,7 @@ import {
   input,
   output,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
@@ -27,6 +28,7 @@ import { SearchProductInputComponent } from '../search-product-input/search-prod
     OrderProductItemComponent,
     SearchProductInputComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './change-status-product.component.html',
 })
 export class ChangeStatusProductComponent {

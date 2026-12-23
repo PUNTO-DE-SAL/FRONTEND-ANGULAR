@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { of, tap } from 'rxjs';
 
@@ -28,6 +28,7 @@ import { TableSyncService } from '@src/app/shared/services/table-sync.service';
     TableHeaderStatusComponent,
     PaginationComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './tables-page.component.html',
 })
 export class TablesPageComponent {

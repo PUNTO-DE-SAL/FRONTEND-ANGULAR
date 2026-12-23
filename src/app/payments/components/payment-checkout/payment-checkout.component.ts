@@ -6,6 +6,7 @@ import {
   output,
   signal,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CulqiService } from '@shared/services/culqi.service';
@@ -29,6 +30,7 @@ import { PaymentsService } from '../../services/payments.service';
 @Component({
   selector: 'app-payment-checkout',
   imports: [CommonModule, ClientSelectorComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './payment-checkout.component.html',
 })
 export class PaymentCheckoutComponent {

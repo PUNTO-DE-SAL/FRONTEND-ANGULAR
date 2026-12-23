@@ -1,4 +1,4 @@
-import { Component, computed, output, signal } from '@angular/core';
+import { Component, computed, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { OrderStatus } from '@src/app/orders/interfaces/order.interface';
 import { SearchInputComponent } from '@src/app/tables/components/search-input/search-input.component';
 
@@ -12,6 +12,7 @@ interface StatusFilter {
 @Component({
   selector: 'app-order-header-status',
   imports: [SearchInputComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './order-header-status.component.html',
 })
 export class OrderStatusComponent {

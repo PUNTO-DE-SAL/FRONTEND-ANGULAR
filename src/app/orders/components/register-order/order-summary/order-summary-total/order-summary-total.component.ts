@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import {
   OrderCartService,
   CartItem,
@@ -7,6 +7,7 @@ import {
 @Component({
   selector: 'app-order-summary-total',
   imports: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './order-summary-total.component.html',
 })
 export class OrderSummaryTotalComponent {

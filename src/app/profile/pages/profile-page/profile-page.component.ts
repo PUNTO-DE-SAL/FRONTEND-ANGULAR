@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ProfileService } from '@profile/services/profile.service';
 import { ProfileResponse } from '@profile/interfaces/profile.interface';
@@ -17,6 +17,7 @@ import { ProfilePasswordFormComponent } from '@profile/components/profile-passwo
     ProfileAccountFormComponent,
     ProfilePasswordFormComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './profile-page.component.html',
 })
 export class ProfilePageComponent {

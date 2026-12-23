@@ -5,6 +5,7 @@ import {
   input,
   output,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ShiftService } from '@shifts/services/shift.service';
@@ -21,6 +22,7 @@ export interface EmployeeOption {
   selector: 'app-open-shift-modal',
   standalone: true,
   imports: [FormsModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './open-shift-modal.component.html',
 })
 export class OpenShiftModalComponent {

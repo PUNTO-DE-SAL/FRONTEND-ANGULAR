@@ -3,12 +3,12 @@
 This file provides guidance to WARP (warp.dev) when working with code in this repository.
 
 ## Project Overview
-DclassicApp is a modern Angular 20 application using the latest Angular features including:
-- **Angular 20.1.0** with the new application builder
+DclassicApp is a modern Angular 22 application using the latest Angular features including:
+- **Angular 22.3** with the new application builder
 - **Zoneless change detection** (`provideZonelessChangeDetection()`)
 - **Standalone components** architecture (no NgModules)
 - **Angular Signals** for reactive state management
-- **TypeScript 5.8.2** with strict configuration
+- **TypeScript 6.0** with strict configuration
 
 ## Development Commands
 

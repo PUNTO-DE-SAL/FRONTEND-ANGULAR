@@ -1,10 +1,11 @@
-import { Component, input, model, output } from '@angular/core';
+import { Component, input, model, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { UnitOfMeasure, UNIT_OF_MEASURE_LABELS } from '../../interfaces/inventory.interface';
 
 @Component({
   selector: 'app-insumo-fields',
   imports: [FormsModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './insumo-fields.component.html',
 })
 export class InsumoFieldsComponent {

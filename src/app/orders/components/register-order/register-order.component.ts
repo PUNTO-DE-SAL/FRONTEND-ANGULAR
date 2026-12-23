@@ -5,6 +5,7 @@ import {
   output,
   signal,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { OrderProductsComponent } from './order-products/order-products.component';
 import { OrderSummaryComponent } from './order-summary/order-summary.component';
@@ -29,6 +30,7 @@ interface OrderUpdated {
 @Component({
   selector: 'app-register-order',
   imports: [OrderProductsComponent, OrderSummaryComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './register-order.component.html',
 })
 export class RegisterOrderComponent {

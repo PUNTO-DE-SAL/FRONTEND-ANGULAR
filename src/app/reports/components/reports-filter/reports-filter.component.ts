@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, computed, output, signal, viewChild, ElementRef } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, computed, output, signal, viewChild, ElementRef, ChangeDetectionStrategy } from '@angular/core';
 
 export interface DateRange { from: string; to: string; }
 
@@ -6,6 +6,7 @@ export interface DateRange { from: string; to: string; }
   selector: 'app-reports-filter',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './reports-filter.component.html',
 })
 export class ReportsFilterComponent {

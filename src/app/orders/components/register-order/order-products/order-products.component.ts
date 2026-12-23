@@ -6,6 +6,7 @@ import {
   input,
   output,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { OrderProductItemComponent } from './order-product-item/order-product-item.component';
 import { OrderProductTabsComponent } from './order-product-tabs/order-product-tabs.component';
@@ -27,6 +28,7 @@ import { SearchProductInputComponent } from '@src/app/products/components/search
     OrderProductTabsComponent,
     SearchProductInputComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './order-products.component.html',
 })
 export class OrderProductsComponent {

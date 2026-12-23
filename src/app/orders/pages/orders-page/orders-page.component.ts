@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { OrderService } from '../../services/order.service';
@@ -18,6 +18,7 @@ enum Direction {
 @Component({
   selector: 'app-orders-page',
   imports: [OrderListComponent, OrderStatusComponent, KpiCardComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './orders-page.component.html',
 })
 export default class OrdersPageComponent {

@@ -5,6 +5,7 @@ import {
   OnDestroy,
   OnInit,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DatePipe, LowerCasePipe, TitleCasePipe } from '@angular/common';
@@ -28,6 +29,7 @@ const DEBOUNCE_MS = 1_200;
 @Component({
   selector: 'app-dashboard-home',
   imports: [RouterLink, DatePipe, LowerCasePipe, TitleCasePipe, StatusBadgeComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './dashboard-home.component.html',
 })
 export default class DashboardHomeComponent implements OnInit, OnDestroy {

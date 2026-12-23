@@ -5,6 +5,7 @@ import {
   input,
   output,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 
 import { ProfileService } from '@profile/services/profile.service';
@@ -14,6 +15,7 @@ import { ProfileResponse } from '@profile/interfaces/profile.interface';
   selector: 'app-profile-personal-form',
   standalone: true,
   imports: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './profile-personal-form.component.html',
 })
 export class ProfilePersonalFormComponent {

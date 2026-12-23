@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Shift } from '@shifts/interfaces/shift.interface';
 
@@ -6,6 +6,7 @@ import { Shift } from '@shifts/interfaces/shift.interface';
   selector: 'app-shift-history-table',
   standalone: true,
   imports: [DatePipe, DecimalPipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './shift-history-table.component.html',
 })
 export class ShiftHistoryTableComponent {

@@ -1,4 +1,4 @@
-import { Component, inject, output, signal } from '@angular/core';
+import { Component, inject, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -12,6 +12,7 @@ import { RESTDniResponse, RESTRucResponse } from '@src/app/shared/interfaces/fac
 @Component({
   selector: 'app-client-selector',
   imports: [FormsModule, PaginationComponent, ClientListComponent, ClientFormInlineComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './client-selector.component.html',
 })
 export class ClientSelectorComponent {

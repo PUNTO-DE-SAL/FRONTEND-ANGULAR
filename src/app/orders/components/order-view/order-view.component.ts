@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, output, signal } from '@angular/core';
+import { Component, effect, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import {
   ContentOrder,
   OrderStatus,
@@ -44,6 +44,7 @@ interface StatusChange {
     PaymentCheckoutComponent,
     StatusBadgeComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './order-view.component.html',
 })
 export class OrderViewComponent {

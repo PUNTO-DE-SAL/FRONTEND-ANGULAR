@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 
@@ -17,6 +17,7 @@ import { Separacion, SeparacionStatus } from '@separaciones/interfaces/separacio
   selector: 'app-separaciones-page',
   standalone: true,
   imports: [PageHeaderComponent, KpiCardComponent, SeparacionCardComponent, NuevaSeparacionModalComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './separaciones-page.component.html',
 })
 export default class SeparacionesPageComponent {

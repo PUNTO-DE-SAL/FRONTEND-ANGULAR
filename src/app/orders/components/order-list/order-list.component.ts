@@ -1,4 +1,4 @@
-import { Component, input, output, linkedSignal } from '@angular/core';
+import { Component, input, output, linkedSignal, ChangeDetectionStrategy } from '@angular/core';
 import {
   ContentOrder,
   OrderStatus,
@@ -17,6 +17,7 @@ interface StatusChange {
 @Component({
   selector: 'app-order-list',
   imports: [OrderListItemComponent, OrderViewComponent, PaginationComponent, ListStateComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './order-list.component.html',
 })
 export class OrderListComponent {

@@ -1,11 +1,12 @@
-import { Component, input, output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
+
 import { OrderStatus, UUID } from '../../interfaces/order.interface';
 
 @Component({
   selector: 'app-confirm-status-modal',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './confirm-status-modal.component.html',
 })
 export class ConfirmStatusModalComponent {

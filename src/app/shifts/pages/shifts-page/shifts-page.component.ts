@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
 
@@ -20,6 +20,7 @@ import { environment } from '@environments/environment';
     OpenShiftModalComponent,
     CloseShiftModalComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './shifts-page.component.html',
 })
 export default class ShiftsPageComponent {

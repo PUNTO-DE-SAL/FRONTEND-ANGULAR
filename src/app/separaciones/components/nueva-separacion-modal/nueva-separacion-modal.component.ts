@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { SeparacionService } from '@separaciones/services/separacion.service';
 import { ClientService } from '@clients/service/client.service';
@@ -21,6 +21,7 @@ type ClienteMode = 'pensionista' | 'libre';
   selector: 'app-nueva-separacion-modal',
   standalone: true,
   imports: [DecimalPipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './nueva-separacion-modal.component.html',
 })
 export class NuevaSeparacionModalComponent {

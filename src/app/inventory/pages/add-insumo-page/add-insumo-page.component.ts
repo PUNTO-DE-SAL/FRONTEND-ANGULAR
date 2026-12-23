@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
@@ -16,6 +16,7 @@ import {
 @Component({
   selector: 'app-add-insumo-page',
   imports: [InsumoFieldsComponent, FormsModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './add-insumo-page.component.html',
 })
 export class AddInsumoPageComponent {

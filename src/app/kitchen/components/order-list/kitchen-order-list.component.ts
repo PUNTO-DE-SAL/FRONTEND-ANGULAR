@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, ChangeDetectionStrategy } from '@angular/core';
 
 import {
   OrderCardComponent,
@@ -19,6 +19,7 @@ export interface StatusChange {
 @Component({
   selector: 'app-kitchen-order-list',
   imports: [OrderCardComponent, ListStateComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './kitchen-order-list.component.html',
 })
 export class KitchenOrderListComponent {

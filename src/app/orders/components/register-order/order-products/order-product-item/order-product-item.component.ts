@@ -6,6 +6,7 @@ import {
   input,
   output,
   signal,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   PartialProductUpdate,
@@ -36,6 +37,7 @@ const FALLBACK_VISUAL: CategoryVisual = {
 @Component({
   selector: 'app-order-product-item',
   imports: [TitleCasePipe, LowerCasePipe],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './order-product-item.component.html',
 })
 export class OrderProductItemComponent {
