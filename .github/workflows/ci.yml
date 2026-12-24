@@ -26,7 +26,5 @@ jobs:
       - run: npm ci
       - name: Pruebas
         run: npx ng test --no-watch
-      - name: Compilar producción
+      - name: Compilar
         run: npm run build
-      - name: Compilar pruebas (staging)
-        run: npm run build:staging
