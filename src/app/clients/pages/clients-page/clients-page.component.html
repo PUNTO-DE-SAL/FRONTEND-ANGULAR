@@ -15,7 +15,8 @@
       ></span>
       <input
         type="text"
-        placeholder="Buscar por nombre o documento..."
+        placeholder="Buscar por nombre, apellido o documento..."
+        aria-label="Buscar clientes"
         class="w-full pl-9 pr-4 py-2 bg-surface border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand transition-colors"
         [value]="query()"
         (input)="onSearch($event)"
@@ -41,7 +42,7 @@
       [empty]="isEmpty()"
       emptyIcon="users"
       emptyTitle="Sin clientes"
-      emptyMessage="No hay clientes registrados. Crea el primero."
+      [emptyMessage]="query().trim() ? 'Ningún cliente coincide con la búsqueda.' : 'No hay clientes registrados. Crea el primero.'"
     />
 
     @if (!isLoading() && !loadError() && clients().length > 0) {

@@ -74,10 +74,9 @@ export class ClientService {
       );
   }
 
-  /** Busca por documento si el texto es numérico y por nombre en otro caso. */
+  /** Clientes cuyo nombre, apellido o documento contiene el texto (hasta 50), como una sola página. */
   search(term: string): Observable<RESTClient> {
-    const results$ = /^\d+$/.test(term) ? this.searchByDocument(term) : this.searchByName(term);
-    return results$.pipe(
+    return this.findMatching(term).pipe(
       map((content) => ({
         content,
         totalPages: 1,
@@ -86,12 +85,6 @@ export class ClientService {
         page: 1,
         empty: content.length === 0,
       }))
-    );
-  }
-
-  searchByDocument(document: string): Observable<Client[]> {
-    return this.http.get<Client[]>(
-      `${this.baseUrl}/customers/document/${document}`
     );
   }
 
@@ -114,9 +107,9 @@ export class ClientService {
     return this.http.get<RESTClient>(`${this.baseUrl}/customers`, { params });
   }
 
-  searchByName(name: string): Observable<Client[]> {
+  findMatching(term: string): Observable<Client[]> {
     return this.http.get<Client[]>(`${this.baseUrl}/customers/search`, {
-      params: new HttpParams().set('q', name),
+      params: new HttpParams().set('q', term),
     });
   }
 

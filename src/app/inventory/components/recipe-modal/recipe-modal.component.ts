@@ -13,6 +13,7 @@ import {
   UnitOfMeasure,
 } from '../../interfaces/inventory.interface';
 import { InventoryService } from '../../services/inventory.service';
+import { matchesSearch } from '@shared/utils/search.utils';
 
 const PAGE_SIZE = 5;
 const SEARCH_LIMIT = 100;
@@ -68,11 +69,11 @@ export class RecipeModalComponent {
       this.inventoryService.findAll({ page: 1, limit: SEARCH_LIMIT }, InventoryType.INGREDIENT),
   });
   protected readonly searchResults = computed(() => {
-    const term = this.searchTerm().trim().toLowerCase();
+    const term = this.searchTerm().trim();
     if (!term) return [];
     return (
       valueOr<PaginatedInventoryResponse | null>(this.searchResource, null)?.content ?? []
-    ).filter(({ name }) => name.toLowerCase().includes(term));
+    ).filter(({ name }) => matchesSearch(name, term));
   });
 
   // Ingrediente que se está agregando

@@ -19,6 +19,7 @@ import { PageHeaderComponent } from '@src/app/shared/components/page-header/page
 import { KpiCardComponent } from '@src/app/shared/components/kpi-card/kpi-card.component';
 import { PaginationComponent } from '@src/app/shared/components/pagination/pagination.component';
 import { PaginationService } from '@src/app/shared/components/pagination/pagination.service';
+import { matchesSearch } from '@shared/utils/search.utils';
 
 type ViewFilter = 'all' | 'products' | 'insumos' | 'low';
 
@@ -86,7 +87,7 @@ export class InventoryPageComponent {
   // Todos los items sin paginar (para calcular total)
   allUnifiedItems = computed<UnifiedInventoryItem[]>(() => {
     const filter = this.viewFilter();
-    const searchQuery = this.searchTerm().trim().toLowerCase();
+    const searchQuery = this.searchTerm();
     const items: UnifiedInventoryItem[] = [];
 
     // Agregar insumos si corresponde
@@ -99,8 +100,8 @@ export class InventoryPageComponent {
           continue;
         }
         
-        // Filtrar por búsqueda (case-insensitive)
-        if (searchQuery && !item.name.toLowerCase().includes(searchQuery)) {
+        // Filtrar por búsqueda
+        if (!matchesSearch(item.name, searchQuery)) {
           continue;
         }
         
@@ -120,8 +121,8 @@ export class InventoryPageComponent {
     if (filter !== 'insumos') {
       const categoryFilter = this.productCategoryFilter();
       for (const prod of this.products()) {
-        // Filtrar por búsqueda (case-insensitive)
-        if (searchQuery && !prod.name.toLowerCase().includes(searchQuery)) {
+        // Filtrar por búsqueda
+        if (!matchesSearch(prod.name, searchQuery)) {
           continue;
         }
         

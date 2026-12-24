@@ -29,7 +29,7 @@ export class CustomerSearchComponent implements FormValueControl<CustomerOption 
 
   protected readonly results = rxResource({
     params: () => (this.term().length >= MIN_LENGTH ? this.term() : undefined),
-    stream: ({ params }) => this.clientService.searchByName(params),
+    stream: ({ params }) => this.clientService.findMatching(params),
   });
   protected readonly customers = computed(() => valueOr<Client[]>(this.results, []));
 

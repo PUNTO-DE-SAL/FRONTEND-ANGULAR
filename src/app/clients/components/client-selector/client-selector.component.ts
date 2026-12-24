@@ -11,6 +11,9 @@ import { ClientFormInlineComponent } from '../client-form-inline/client-form-inl
 import { ClientListComponent } from '../client-list/client-list.component';
 import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
+/** Solo un DNI o un RUC completo se puede consultar para registrar al cliente. */
+const isDocument = (text: string) => /^(\d{8}|\d{11})$/.test(text);
+
 @Component({
   selector: 'app-client-selector',
   imports: [SkeletonComponent, PaginationComponent, ClientListComponent, ClientFormInlineComponent],
@@ -53,7 +56,7 @@ export class ClientSelectorComponent {
   /** Solo se ofrece crear cuando la búsqueda de ese mismo documento terminó sin resultados. */
   protected readonly canCreate = computed(
     () =>
-      this.query().length >= 8 &&
+      isDocument(this.query().trim()) &&
       this.query() === this.searchTerm() &&
       this.clientsResource.hasValue() &&
       !this.clientsResource.isLoading() &&
