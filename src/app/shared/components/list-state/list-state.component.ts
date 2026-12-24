@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 
 @Component({
   selector: 'app-list-state',
@@ -15,4 +15,7 @@ export class ListStateComponent {
   emptyMessage = input<string>('');
 
   loadingMessage = input<string>('Cargando...');
+
+  /** El usuario pide volver a cargar tras un error */
+  retry = output<void>();
 }

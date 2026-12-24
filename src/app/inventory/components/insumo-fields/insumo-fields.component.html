@@ -1,32 +1,27 @@
 <div class="space-y-4">
-
   <!-- Nombre -->
   <div class="pds-field">
     <label class="pds-label">Nombre del ingrediente</label>
     <input
       class="pds-input"
       placeholder="Ej: Harina de Trigo"
-      [ngModel]="name()"
-      (ngModelChange)="name.set($event)"
-      name="insumoName"
+      [formField]="fields().name"
     />
+    <app-field-error [state]="fields().name()" />
   </div>
 
   <!-- Cantidad + Unidad -->
   <div class="grid grid-cols-2 gap-3">
-
     <div class="pds-field">
       <label class="pds-label">Cantidad</label>
       <input
         class="pds-input"
         placeholder="0"
         type="number"
-        min="0"
         [step]="quantityStep()"
-        [ngModel]="quantity()"
-        (ngModelChange)="quantity.set($event)"
-        name="insumoQuantity"
+        [formField]="fields().quantity"
       />
+      <app-field-error [state]="fields().quantity()" />
     </div>
 
     <div class="pds-field">
@@ -34,18 +29,17 @@
       <div class="relative">
         <select
           class="pds-select"
-          [ngModel]="selectedUnit()"
-          (change)="unitChange.emit($event)"
-          name="insumoUnit"
+          [formField]="fields().unit"
+          (change)="onUnitChange()"
         >
-          @for (unit of allowedUnits(); track unit) {
+          @for (unit of allowedUnits; track unit) {
             <option [value]="unit">{{ unitLabels[unit] }}</option>
           }
         </select>
-        <span class="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text-muted text-xs"></span>
+        <span
+          class="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text-muted text-sm"
+        ></span>
       </div>
     </div>
-
   </div>
-
 </div>

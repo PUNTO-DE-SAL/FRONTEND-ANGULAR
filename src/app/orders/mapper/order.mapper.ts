@@ -23,7 +23,7 @@ export class OrderMapper {
   }
 
   static mapCartItemToRequestProductOrder(
-    orderId: UUID,
+    orderId: UUID | undefined,
     cartItem: CartItem
   ): RequestProductOrder {
     return {
@@ -36,7 +36,7 @@ export class OrderMapper {
   }
 
   static mapCartItemsToRequestProductsOrder(
-    orderId: UUID,
+    orderId: UUID | undefined,
     cartItems: CartItem[]
   ): RequestProductOrder[] {
     return cartItems.map((item) =>

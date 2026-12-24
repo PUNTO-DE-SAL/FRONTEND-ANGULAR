@@ -1,11 +1,11 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { inject, Service, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 
 export type Theme = 'dark' | 'light';
 
 const STORAGE_KEY = 'pds-theme';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class ThemeService {
   private doc = inject(DOCUMENT);
 

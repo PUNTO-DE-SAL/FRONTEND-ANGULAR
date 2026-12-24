@@ -1,20 +1,19 @@
-import { Component, input, model, output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { ProductType } from '@src/app/products/interfaces/product.type';
+import { Component, input, output } from '@angular/core';
+import { FieldTree, FormField } from '@angular/forms/signals';
+
+import { ProductType } from '@products/interfaces/product.type';
+import { FieldErrorComponent } from '@shared/components/field-error/field-error.component';
+import { ProductForm } from '../../forms/product.form';
 
 @Component({
   selector: 'app-product-fields',
-  imports: [FormsModule],
+  imports: [FormField, FieldErrorComponent],
   templateUrl: './product-fields.component.html',
 })
 export class ProductFieldsComponent {
-  name        = model.required<string>();
-  price       = model<number | null>(null);
-  description = model<string>('');
-  selectedTypeId = model<number | null>(null);
+  readonly fields = input.required<FieldTree<ProductForm>>();
+  readonly productTypes = input.required<ProductType[]>();
+  readonly categoryChangeWarning = input<string | null>(null);
 
-  productTypes         = input.required<ProductType[]>();
-  categoryChangeWarning = input<string | null>(null);
-
-  typeChange = output<Event>();
+  readonly typeChange = output<void>();
 }

@@ -16,12 +16,12 @@
       <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 sm:w-10 sm:h-10" viewBox="0 0 24 24">
         <path fill="currentColor" d="m8.1 13.34l2.83-2.83L3.91 3.5a4.01 4.01 0 0 0 0 5.66zm6.78-1.81c1.53.71 3.68.21 5.27-1.38c1.91-1.91 2.28-4.65.81-6.12c-1.46-1.46-4.2-1.1-6.12.81c-1.59 1.59-2.09 3.74-1.38 5.27L3.7 19.87l1.41 1.41L12 14.41l6.88 6.88l1.41-1.41L13.41 13z"/>
       </svg>
-      <h1 class="text-3xl sm:text-4xl font-bold text-text-primary">El {{ envs.companyName }}</h1>
+      <h1 class="text-3xl sm:text-4xl font-bold text-text-primary">El {{ companyName }}</h1>
     </div>
     <p class="text-text-secondary text-sm">Bienvenido de nuevo</p>
   </div>
 
-  <form class="space-y-5 transition-all duration-300" [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+  <form class="space-y-5 transition-all duration-300" [formRoot]="loginForm">
 
     <!-- Error -->
     @if (hasError()) {
@@ -37,7 +37,8 @@
       <input
         type="text"
         placeholder="Usuario"
-        formControlName="username"
+        autocomplete="username"
+        [formField]="loginForm.username"
         class="pds-input pl-11"
       />
       <div
@@ -54,7 +55,8 @@
       <input
         [type]="showPassword() ? 'text' : 'password'"
         placeholder="Contraseña"
-        formControlName="password"
+        autocomplete="current-password"
+        [formField]="loginForm.password"
         class="pds-input pl-11 pr-20"
       />
       <button
@@ -87,6 +89,7 @@
     <!-- Submit -->
     <button
       type="submit"
+      [disabled]="loginForm().submitting()"
       class="pds-btn-primary w-full h-12 justify-center font-semibold tracking-wide shadow-lg shadow-brand/20 hover:shadow-brand/30"
     >
       Iniciar Sesión

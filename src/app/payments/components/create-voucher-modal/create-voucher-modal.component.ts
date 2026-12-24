@@ -1,114 +1,97 @@
-import { Component, inject, input, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import {
-  ContentPayment,
-  PaymentCustomer,
-  PaymentType,
-} from '@src/app/payments/interfaces/payments.inteface';
-import { VoucherService } from '@src/app/vouchers/services/voucher.service';
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { firstValueFrom, timer } from 'rxjs';
+
+import { ClientSelectorComponent } from '@clients/components/client-selector/client-selector.component';
+import { Client, DocumentType } from '@clients/interfaces/client.interface';
+import { ClientService } from '@clients/service/client.service';
+import { chargedQuantities, roundMoney, splitIgv } from '@orders/utils/order-pricing';
+import { errorMessage } from '@shared/utils/http-error.utils';
 import {
   CreateVoucherRequest,
   NubefactItem,
   VoucherType,
-} from '@src/app/vouchers/interfaces/nubefact.interface';
-import { ClientService } from '@src/app/clients/service/client.service';
-import { Client, DocumentType } from '@src/app/clients/interfaces/client.interface';
-import { switchMap, of, tap } from 'rxjs';
+} from '@vouchers/interfaces/nubefact.interface';
+import { VoucherService } from '@vouchers/services/voucher.service';
+import { ContentPayment, PaymentCustomer } from '../../interfaces/payments.inteface';
+import { PAYMENT_TYPE_LABELS } from '../../utils/payment-labels';
 
 @Component({
   selector: 'app-create-voucher-modal',
-  imports: [DatePipe],
+  imports: [DatePipe, ClientSelectorComponent],
   templateUrl: './create-voucher-modal.component.html',
 })
 export class CreateVoucherModalComponent {
-  private voucherService  = inject(VoucherService);
-  private clientService   = inject(ClientService);
+  private readonly voucherService = inject(VoucherService);
+  private readonly clientService = inject(ClientService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  payment  = input.required<ContentPayment>();
-  isOpen   = input.required<boolean>();
+  readonly payment = input.required<ContentPayment>();
+  readonly close = output<void>();
 
-  close          = output<void>();
-  voucherCreated = output<void>();
+  protected readonly VoucherType = VoucherType;
+  protected readonly clientSelector = viewChild.required(ClientSelectorComponent);
+  protected readonly typeLabel = computed(() => PAYMENT_TYPE_LABELS[this.payment().paymentType]);
 
-  voucherType    = signal<VoucherType>(VoucherType.RECEIPT);
-  isProcessing   = signal<boolean>(false);
-  errorMessage   = signal<string>('');
-  successMessage = signal<string>('');
+  readonly voucherType = signal<VoucherType>(VoucherType.RECEIPT);
+  /** Cliente elegido aquí cuando el cobro se registró sin uno */
+  readonly selectedClient = signal<Client | null>(null);
 
-  readonly VoucherType = VoucherType;
+  readonly isProcessing = signal(false);
+  readonly successMessage = signal('');
+  /** Se borra al corregir el tipo de comprobante o el cliente */
+  readonly errorMessage = linkedSignal<unknown, string>({
+    source: () => [this.voucherType(), this.selectedClient()],
+    computation: () => '',
+  });
 
-  getPaymentTypeLabel(): string {
-    return this.payment().paymentType === PaymentType.MOBILE_WALLET
-      ? 'Billetera Digital'
-      : 'Efectivo';
-  }
-
-  onClose() {
-    this.close.emit();
-    this.errorMessage.set('');
-    this.successMessage.set('');
-  }
-
-  selectVoucherType(type: VoucherType) {
-    this.voucherType.set(type);
-    this.errorMessage.set('');
-  }
-
-  generateVoucher() {
+  async generateVoucher() {
     const payment = this.payment();
-
     if (!payment.order?.productOrders?.length) {
       this.errorMessage.set('El pago no tiene productos asociados');
       return;
     }
-
-    // El backend incluye el objeto `customer` completo en la respuesta
-    const paymentCustomer = payment.customer;
-    const customerId      = paymentCustomer?.id ?? payment.customerId;
-
-    if (!paymentCustomer && !customerId) {
-      this.errorMessage.set('El pago no tiene un cliente asociado');
+    if (!payment.customer && !payment.customerId && !this.selectedClient()) {
+      this.errorMessage.set('Seleccione el cliente para emitir el comprobante');
       return;
     }
 
     this.isProcessing.set(true);
     this.errorMessage.set('');
-    this.successMessage.set('');
+    try {
+      // El backend incluye el objeto `customer` completo en la respuesta
+      const client = payment.customer
+        ? this._paymentCustomerToClient(payment.customer)
+        : (this.selectedClient() ??
+          (await firstValueFrom(this.clientService.getClientById(payment.customerId))));
 
-    // Si ya tenemos los datos del cliente en el pago, usarlos directamente
-    const client$ = paymentCustomer
-      ? of(this._paymentCustomerToClient(paymentCustomer))
-      : this.clientService.getClientById(customerId);
-
-    client$
-      .pipe(
-        switchMap((client) => {
-          try {
-            const voucherData = this._buildVoucherRequest(payment, client);
-            // Incluir paymentId para que el backend asocie automáticamente
-            voucherData.paymentId = payment.id;
-            return this.voucherService.createVoucher(voucherData, this.voucherType());
-          } catch (err: any) {
-            throw new Error(err.message || 'Error al construir el comprobante');
-          }
-        })
-        // La asociación se hace en el backend automáticamente con paymentId
-      )
-      .subscribe({
-        next: () => {
-          this.isProcessing.set(false);
-          this.successMessage.set('Comprobante generado exitosamente');
-          this.voucherCreated.emit();
-          setTimeout(() => this.onClose(), 2000);
-        },
-        error: (error) => {
-          console.error('Error al generar comprobante:', error);
-          this.isProcessing.set(false);
-          this.errorMessage.set(
-            error?.message || 'Error al generar el comprobante. Intente nuevamente.'
-          );
-        },
-      });
+      await firstValueFrom(
+        this.voucherService.createVoucher(
+          // Con paymentId el backend asocia el comprobante al pago
+          { ...this._buildVoucherRequest(payment, client), paymentId: payment.id },
+          this.voucherType(),
+        ),
+      );
+      this.successMessage.set('Comprobante generado exitosamente');
+      timer(2000)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.close.emit());
+    } catch (error) {
+      this.errorMessage.set(errorMessage(error, 'Error al generar el comprobante electrónico'));
+    } finally {
+      this.isProcessing.set(false);
+    }
   }
 
   // ── Helpers privados ─────────────────────────────────────────────
@@ -134,35 +117,51 @@ export class CreateVoucherModalComponent {
     payment: ContentPayment,
     client:  Client
   ): CreateVoucherRequest {
-    const IGV_RATE = 0.18;
-    const total    = payment.amount / 100; // centavos → soles
+    // Solo se facturan las unidades cobradas: las entradas incluidas con un
+    // segundo no llevan importe y el total coincide con lo que pagó el cliente
+    const lines   = payment.order.productOrders;
+    const charged = chargedQuantities(
+      lines.map((line) => ({
+        typeName:  line.productTypeName,
+        quantity:  line.quantity,
+        unitPrice: line.unitPrice,
+      }))
+    );
 
-    const items: NubefactItem[] = payment.order.productOrders.map((product) => {
-      const itemTotal     = product.subtotal;
-      const itemGravada   = itemTotal / (1 + IGV_RATE);
-      const itemIgv       = itemTotal - itemGravada;
-      const precioUnit    = product.unitPrice;
-      const valorUnit     = precioUnit / (1 + IGV_RATE);
+    const items: NubefactItem[] = lines.flatMap((product, index) => {
+      const cantidad = charged[index];
+      if (cantidad === 0) return [];
 
-      return {
+      const precioUnit = product.unitPrice;
+      const itemTotal  = roundMoney(precioUnit * cantidad);
+      const { subtotal: itemGravada, igv: itemIgv } = splitIgv(itemTotal);
+      const valorUnit  = itemGravada / cantidad;
+
+      return [{
         unidad_de_medida:       'NIU',
         codigo:                 String(product.productId).padStart(3, '0'),
         codigo_producto_sunat:  '51121703',
         descripcion:            product.productName,
-        cantidad:               product.quantity,
-        valor_unitario:         parseFloat(valorUnit.toFixed(2)),
+        cantidad:               cantidad,
+        valor_unitario:         parseFloat(valorUnit.toFixed(10)),
         precio_unitario:        parseFloat(precioUnit.toFixed(2)),
         subtotal:               parseFloat(itemGravada.toFixed(2)),
         tipo_de_igv:            1,
         igv:                    parseFloat(itemIgv.toFixed(2)),
         total:                  parseFloat(itemTotal.toFixed(2)),
         anticipo_regularizacion: false,
-      };
+      }];
     });
 
     const totalGravada     = items.reduce((s, i) => s + i.subtotal, 0);
     const totalIgv         = items.reduce((s, i) => s + i.igv, 0);
     const totalCalculado   = items.reduce((s, i) => s + i.total, 0);
+
+    if (roundMoney(totalCalculado) !== roundMoney(payment.amount / 100)) {
+      throw new Error(
+        `El detalle suma S/ ${totalCalculado.toFixed(2)} pero se cobró S/ ${(payment.amount / 100).toFixed(2)}`
+      );
+    }
 
     const today         = new Date();
     const fechaEmision  = `${today.getDate()}-${today.getMonth() + 1}-${today.getFullYear()}`;

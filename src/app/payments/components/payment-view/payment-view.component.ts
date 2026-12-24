@@ -1,69 +1,18 @@
-import { Component, input, output, signal } from '@angular/core';
-import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
-import {
-  ContentPayment,
-  PaymentType,
-} from '../../interfaces/payments.inteface';
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { Component, computed, input, output } from '@angular/core';
+
+import { ContentPayment } from '../../interfaces/payments.inteface';
+import { PAYMENT_TYPE_LABELS, paymentState } from '../../utils/payment-labels';
 
 @Component({
   selector: 'app-payment-view',
-  imports: [CommonModule, DatePipe, CurrencyPipe],
+  imports: [DatePipe, CurrencyPipe],
   templateUrl: './payment-view.component.html',
 })
 export class PaymentViewComponent {
-  payment = input.required<ContentPayment>();
-  isOpen = input.required<boolean>();
+  readonly payment = input.required<ContentPayment>();
+  readonly close = output<void>();
 
-  close = output<void>();
-
-  paymentType = PaymentType;
-
-  onClose() {
-    this.close.emit();
-  }
-
-  getPaymentTypeText(type: PaymentType): string {
-    switch (type) {
-      case PaymentType.MOBILE_WALLET:
-        return 'Billetera Digital';
-      case PaymentType.CASH:
-        return 'Efectivo';
-      default:
-        return type;
-    }
-  }
-
-  getStatusText(status: string): string {
-    switch (status) {
-      case 'paid':
-        return 'Pagado';
-      case 'pending':
-        return 'Pendiente';
-      case 'cancelled':
-        return 'Cancelado';
-      case 'expired':
-        return 'Expirado';
-      default:
-        return status;
-    }
-  }
-
-  getStatusClass(status: string): string {
-    switch (status) {
-      case 'paid':
-        return 'badge-success';
-      case 'pending':
-        return 'badge-warning';
-      case 'cancelled':
-      case 'expired':
-        return 'badge-error';
-      default:
-        return 'badge-ghost';
-    }
-  }
-
-  formatAmount(amountInCents: number): number {
-    const amountInSoles = amountInCents / 100;
-    return parseFloat(amountInSoles.toFixed(2));
-  }
+  protected readonly typeLabel = computed(() => PAYMENT_TYPE_LABELS[this.payment().paymentType]);
+  protected readonly state = computed(() => paymentState(this.payment().state));
 }

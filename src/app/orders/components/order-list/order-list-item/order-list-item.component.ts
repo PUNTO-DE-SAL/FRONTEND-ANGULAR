@@ -4,6 +4,7 @@ import { Component, input, output } from '@angular/core';
 import {
   ContentOrder,
   OrderStatus,
+  ProductOrder,
 } from '@src/app/orders/interfaces/order.interface';
 import {
   ORDER_STATUS_BORDER_CLASS,
@@ -18,6 +19,8 @@ import { StatusBadgeComponent } from '@src/app/shared/components/status-badge/st
   templateUrl: './order-list-item.component.html',
 })
 export class OrderListItemComponent {
+  protected readonly orderStatus = OrderStatus;
+
   order = input.required<ContentOrder>();
   orderSelected = output<ContentOrder>();
 
@@ -34,7 +37,7 @@ export class OrderListItemComponent {
     return new Date(order.createdAt).getHours() >= 12 ? 'PM' : 'AM';
   }
 
-  getProductsDisplayText(productOrders: any[]): string {
+  getProductsDisplayText(productOrders: ProductOrder[]): string {
     if (!productOrders?.length) return 'Sin productos';
     return productOrders.map(po => `${po.quantity}x ${po.productName ?? 'Producto'}`).join(', ');
   }

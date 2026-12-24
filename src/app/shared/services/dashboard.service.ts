@@ -1,9 +1,9 @@
-import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
-import { catchError, forkJoin, map, Observable, of } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { inject, Service } from '@angular/core';
+import { catchError, forkJoin, map, Observable, of, throwError } from 'rxjs';
 
 import { environment } from '@environments/environment';
-import { ContentOrder, OrderStatus, RESTOrder } from '@src/app/orders/interfaces/order.interface';
+import { ContentOrder, OPEN_STATUSES, OrderStatus, RESTOrder } from '@src/app/orders/interfaces/order.interface';
 import { RESTTable, TableStatus } from '@src/app/tables/interfaces/table.interface';
 import { ContentPayment, RESTPayment } from '@src/app/payments/interfaces/payments.inteface';
 
@@ -16,10 +16,17 @@ export interface DashboardStats {
   todayRevenue:      number;
   occupiedTables:    number;
   totalTables:       number;
-  completedToday:    number;
+  unpaidOrders:      number;
+  unpaidTotal:       number;
 }
 
-@Injectable({ providedIn: 'root' })
+/** Un rol sin permiso ve esa sección vacía; cualquier otro fallo se muestra en vez de parecer un cero. */
+function emptyIfForbidden<T>(empty: T) {
+  return (error: unknown): Observable<T> =>
+    error instanceof HttpErrorResponse && error.status === 403 ? of(empty) : throwError(() => error);
+}
+
+@Service()
 export class DashboardService {
   private http = inject(HttpClient);
   private api  = environment.API_URL;
@@ -30,26 +37,19 @@ export class DashboardService {
       activeOrders:  this.fetchActiveOrders(),
       recentOrders:  this.fetchRecentOrders(),
       tables:        this.fetchTables(),
-      todayPayments: this.fetchTodayPayments(),
+      recentPayments: this.fetchRecentPayments(),
     }).pipe(
-      map(({ activeOrders, recentOrders, tables, todayPayments }) => {
+      map(({ activeOrders, recentOrders, tables, recentPayments }) => {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
-        const completedToday = recentOrders.filter(o => {
-          const created = new Date(o.createdAt);
-          return (
-            o.orderStatus === OrderStatus.COMPLETED &&
-            created >= today
-          );
-        }).length;
+        const unpaid = activeOrders.filter(o => o.orderStatus === OrderStatus.DELIVERED);
 
+        const todayPayments = recentPayments.filter(
+          p => p.paidAt && new Date(p.paidAt) >= today
+        );
         const todayRevenue = todayPayments
-          .filter(p => {
-            const paid = p.paidAt ? new Date(p.paidAt) : null;
-            return paid && paid >= today;
-          })
-          .reduce((sum, p) => sum + (p.amount / 100), 0); // amount viene en centavos para Culqi
+          .reduce((sum, p) => sum + (p.amount / 100), 0); // amount viene en céntimos
 
         const occupiedTables = tables.content.filter(
           t => t.status === TableStatus.OCCUPIED
@@ -74,24 +74,24 @@ export class DashboardService {
           todayRevenue,
           occupiedTables,
           totalTables: tables.totalElements,
-          completedToday,
+          unpaidOrders: unpaid.length,
+          unpaidTotal: unpaid.reduce((sum, o) => sum + o.totalPrice, 0),
         } satisfies DashboardStats;
       })
     );
   }
 
-  /** Pedidos activos: PENDING + PREPARING + READY */
+  /** Pedidos sin cerrar */
   private fetchActiveOrders(): Observable<ContentOrder[]> {
-    const statuses = [OrderStatus.PENDING, OrderStatus.PREPARING, OrderStatus.READY];
     return this.http
       .post<RESTOrder>(
         `${this.api}/orders/filter-array-status`,
-        statuses,
+        OPEN_STATUSES,
         { params: { page: 1, limit: 50, direction: 'ASC', sortField: 'createdAt' } }
       )
       .pipe(
         map(r => r.content ?? []),
-        catchError(() => of([]))
+        catchError(emptyIfForbidden([]))
       );
   }
 
@@ -103,7 +103,7 @@ export class DashboardService {
       })
       .pipe(
         map(r => r.content ?? []),
-        catchError(() => of([]))
+        catchError(emptyIfForbidden([]))
       );
   }
 
@@ -111,16 +111,18 @@ export class DashboardService {
   private fetchTables(): Observable<RESTTable> {
     return this.http
       .get<RESTTable>(`${this.api}/tables`, { params: { page: 1, limit: 50 } })
-      .pipe(catchError(() => of({ content: [], totalPages: 0, totalElements: 0, size: 0, page: 1, empty: true })));
+      .pipe(catchError(emptyIfForbidden({ content: [], totalPages: 0, totalElements: 0, size: 0, page: 1, empty: true })));
   }
 
-  /** Últimos 100 pagos para calcular ingresos del día */
-  private fetchTodayPayments(): Observable<ContentPayment[]> {
+  /** Pagos cobrados más recientes, para calcular ingresos del día */
+  private fetchRecentPayments(): Observable<ContentPayment[]> {
     return this.http
-      .get<RESTPayment>(`${this.api}/payments`, { params: { page: 1, limit: 100 } })
+      .get<RESTPayment>(`${this.api}/payments`, {
+        params: { page: 1, limit: 100, status: 'paid', sortField: 'paidAt', direction: 'DESC' },
+      })
       .pipe(
         map(r => r.content ?? []),
-        catchError(() => of([]))
+        catchError(emptyIfForbidden([]))
       );
   }
 }

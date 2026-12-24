@@ -1,46 +1,36 @@
 <div class="flex flex-col sm:flex-row justify-between items-center mb-6 gap-2">
   <h1 class="pds-page-title flex items-center gap-2">
     <span class="fa-solid fa-table text-brand text-lg"></span>
-    Mesa {{ selectedTable()?.number ?? selectedTable()?.id }}
+    Mesa {{ selectedTable().number }}
   </h1>
-  <button
-    class="pds-btn-icon"
-    (click)="onCloseModal()"
-  >
+  <button type="button" class="pds-btn-icon" aria-label="Cerrar" (click)="closeModal.emit()">
     <span class="fa-solid fa-xmark"></span>
   </button>
 </div>
 
 <div class="mb-4 sm:mb-5">
-  <app-search-product-input (value)="debouncedSearch.set($event)" />
+  <app-search-product-input [(value)]="catalog.searchText" />
 </div>
 
 <app-order-product-tabs
-  [productCategories]="productTypes()"
-  (categorySelected)="onCategorySelected($event)"
+  [productCategories]="catalog.categories()"
+  [(selectedCategory)]="catalog.category"
 />
 
 <div class="px-1 sm:px-2 mt-2">
+  <app-load-error
+    [resource]="catalog.categoriesResource"
+    fallback="Error al cargar las categorías"
+  />
+  <app-load-error [resource]="catalog.productsResource" fallback="Error al cargar productos" />
 
-  <!-- Loading state -->
-  @if (filteredProducts.isLoading()) {
+  @if (catalog.isLoading()) {
     <div class="flex items-center justify-center py-12">
       <span class="loading loading-bars loading-lg text-brand"></span>
     </div>
-  }
-
-  <!-- Error state -->
-  @else if (filteredProducts.error()) {
-    <div class="pds-alert-error justify-center py-4">
-      <span class="fa-solid fa-exclamation-triangle shrink-0"></span>
-      Error al cargar productos
-    </div>
-  }
-
-  <!-- Products grid -->
-  @else if (filteredProducts.value()) {
+  } @else if (catalog.productsResource.hasValue()) {
     <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-      @for (product of products(); track product.id) {
+      @for (product of catalog.products(); track product.id) {
         <app-order-product-item
           (click)="onProductClick(product)"
           [product]="product"
@@ -50,8 +40,7 @@
       }
     </div>
 
-    <!-- Empty state -->
-    @if (filteredProducts.value()?.length === 0) {
+    @if (catalog.products().length === 0) {
       <div class="pds-empty">
         <div class="pds-empty-icon">
           <span class="fa-solid fa-box-open"></span>
@@ -59,15 +48,5 @@
         <p>No hay productos en esta categoría</p>
       </div>
     }
-  }
-
-  <!-- Initial state -->
-  @else {
-    <div class="pds-empty">
-      <div class="pds-empty-icon">
-        <span class="fa-solid fa-utensils"></span>
-      </div>
-      <p>Selecciona una categoría para ver los productos</p>
-    </div>
   }
 </div>

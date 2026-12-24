@@ -1,9 +1,8 @@
-import { Injectable, signal, computed } from '@angular/core';
-import {
-  Product,
-  ProductsType,
-} from '@src/app/products/interfaces/product.type';
+import { computed, Service, signal } from '@angular/core';
+
+import { Product } from '@products/interfaces/product.type';
 import { UUID } from '../interfaces/order.interface';
+import { orderTotal, splitIgv } from '../utils/order-pricing';
 
 export interface CartItem {
   product: Product;
@@ -13,293 +12,113 @@ export interface CartItem {
   orderId?: UUID;
 }
 
-@Injectable({
-  providedIn: 'root',
-})
+/** Pedido en preparación de cada mesa; cambiar de mesa no pierde lo elegido en las demás. */
+@Service()
 export class OrderCartService {
-  private _cartsByTable = signal<Map<number, CartItem[]>>(new Map());
-  private _currentTableId = signal<number | null>(null);
+  private readonly cartsByTable = signal<ReadonlyMap<number, CartItem[]>>(new Map());
+  /** Comentario de un pedido que no se pudo guardar; dura lo que duren sus productos. */
+  private readonly commentsByTable = new Map<number, string>();
+  private readonly currentTableId = signal<number | null>(null);
 
-  cartItems = computed(() => {
-    const tableId = this._currentTableId();
-    const carts = this._cartsByTable();
-    return tableId ? carts.get(tableId) || [] : [];
+  readonly cartItems = computed(() => {
+    const tableId = this.currentTableId();
+    return tableId === null ? [] : (this.cartsByTable().get(tableId) ?? []);
   });
 
-  cartSecondItems = computed(() =>
-    this.cartItems().filter(
-      (item) => item.product.productTypeName === ProductsType.SEGUNDOS
-    )
+  readonly totalItems = computed(() =>
+    this.cartItems().reduce((total, { quantity }) => total + quantity, 0),
   );
 
-  cartStarterItems = computed(() =>
-    this.cartItems().filter(
-      (item) => item.product.productTypeName === ProductsType.ENTRADAS
-    )
+  /** Los precios incluyen IGV: subtotal e impuesto son un desglose del total. */
+  readonly total = computed(() =>
+    orderTotal(
+      this.cartItems().map(({ product, quantity }) => ({
+        typeName: product.productTypeName,
+        quantity,
+        unitPrice: product.price,
+      })),
+    ),
   );
+  readonly subtotal = computed(() => splitIgv(this.total()).subtotal);
+  readonly tax = computed(() => splitIgv(this.total()).igv);
 
-  cartOtherItems = computed(() =>
-    this.cartItems().filter(
-      (item) =>
-        item.product.productTypeName !== ProductsType.SEGUNDOS &&
-        item.product.productTypeName !== ProductsType.ENTRADAS
-    )
+  /** Mesas con productos elegidos y todavía sin guardar. */
+  readonly pendingTables = computed(
+    () =>
+      new Set([...this.cartsByTable()].filter(([, items]) => items.length > 0).map(([id]) => id)),
   );
-
-  totalOthers = computed(() =>
-    this.cartOtherItems().reduce((acc, item) => acc + item.quantity, 0)
-  );
-
-  totalItems = computed(() =>
-    this.cartItems().reduce((acc, item) => acc + item.quantity, 0)
-  );
-
-  totalSeconds = computed(() =>
-    this.cartSecondItems().reduce((acc, item) => acc + item.quantity, 0)
-  );
-
-  totalStarters = computed(() =>
-    this.cartStarterItems().reduce((acc, item) => acc + item.quantity, 0)
-  );
-
-  subtotal = computed(() => {
-    const others = this.cartOtherItems();
-    const starters = this.cartStarterItems();
-    const seconds = this.cartSecondItems();
-    const totalStarters = this.totalStarters();
-    const totalSeconds = this.totalSeconds();
-
-    const secondsTotal = seconds.reduce((acc, item) => acc + item.subtotal, 0);
-
-    const othersTotal = others.reduce((acc, item) => acc + item.subtotal, 0);
-
-    let startersTotal = 0;
-    if (totalStarters === totalSeconds) {
-      startersTotal = 0;
-    } else if (totalStarters > totalSeconds) {
-      const excessStarters = totalStarters - totalSeconds;
-      let remainingExcess = excessStarters;
-
-      for (const starter of starters) {
-        if (remainingExcess <= 0) break;
-
-        const itemsToCharge = Math.min(starter.quantity, remainingExcess);
-        startersTotal += starter.product.price * itemsToCharge;
-        remainingExcess -= itemsToCharge;
-      }
-    }
-
-    return secondsTotal + startersTotal + othersTotal;
-  });
-
-  tax = computed(() => this.subtotal() * 0.18);
-
-  total = computed(() => this.subtotal() + this.tax());
-
-  menuBreakdown = computed(() => {
-    const totalStarters = this.totalStarters();
-    const totalSeconds = this.totalSeconds();
-    const totalOthers = this.totalOthers();
-
-    const menusIncluded = Math.min(totalStarters, totalSeconds);
-    const extraStarters = Math.max(0, totalStarters - totalSeconds);
-    const secondsWithoutStarter = Math.max(0, totalSeconds - totalStarters);
-
-    return {
-      menusIncluded,
-      extraStarters,
-      secondsWithoutStarter,
-      totalStarters,
-      totalSeconds,
-      totalOthers,
-    };
-  });
 
   setCurrentTable(tableId: number) {
-    this._currentTableId.set(tableId);
-  }
-
-  private getTableCart(tableId: number): CartItem[] {
-    const carts = this._cartsByTable();
-    return carts.get(tableId) || [];
-  }
-
-  private updateTableCart(tableId: number, items: CartItem[]) {
-    const carts = new Map(this._cartsByTable());
-    carts.set(tableId, items);
-    this._cartsByTable.set(carts);
+    this.currentTableId.set(tableId);
   }
 
   addProduct(product: Product) {
-    const tableId = this._currentTableId();
-    if (!tableId) return;
-
-    const currentItems = this.getTableCart(tableId);
-    const existingItemIndex = currentItems.findIndex(
-      (item) => item.product.id === product.id
-    );
-
-    if (existingItemIndex >= 0) {
-      const updatedItems = [...currentItems];
-      updatedItems[existingItemIndex] = {
-        ...updatedItems[existingItemIndex],
-        quantity: updatedItems[existingItemIndex].quantity + 1,
-        subtotal:
-          updatedItems[existingItemIndex].product.price *
-          (updatedItems[existingItemIndex].quantity + 1),
-      };
-      this.updateTableCart(tableId, updatedItems);
-    } else {
-      const newItem: CartItem = {
-        product,
-        quantity: 1,
-        subtotal: product.price,
-      };
-      this.updateTableCart(tableId, [...currentItems, newItem]);
-    }
+    const item = this.find(product.id);
+    if (item) this.updateQuantity(product.id, item.quantity + 1);
+    else this.setItems([...this.cartItems(), toItem(product, 1)]);
   }
 
-  addProductWithQuantityAndServed(
-    product: Product,
-    quantity: number,
-    servedQuantity: number = 0,
-    orderId?: UUID
-  ) {
-    const tableId = this._currentTableId();
-    if (!tableId || quantity <= 0) return;
-
-    const currentItems = this.getTableCart(tableId);
-    const existingItemIndex = currentItems.findIndex(
-      (item) => item.product.id === product.id
+  /** Coloca una línea de un pedido ya guardado; si se editó y no se pudo guardar, respeta esa cantidad. */
+  setOrderedProduct(product: Product, quantity: number, servedQuantity: number, orderId: UUID) {
+    if (quantity <= 0) return;
+    const current = this.find(product.id);
+    const wanted =
+      current?.orderId === orderId ? Math.max(current.quantity, servedQuantity) : quantity;
+    const item = { ...toItem(product, wanted), servedQuantity, orderId };
+    this.setItems(
+      current
+        ? this.cartItems().map((current) => (current.product.id === product.id ? item : current))
+        : [...this.cartItems(), item],
     );
-
-    if (existingItemIndex >= 0) {
-      const updatedItems = [...currentItems];
-      updatedItems[existingItemIndex] = {
-        ...updatedItems[existingItemIndex],
-        quantity: quantity,
-        servedQuantity: servedQuantity,
-        orderId: orderId,
-        subtotal: product.price * quantity,
-      };
-      this.updateTableCart(tableId, updatedItems);
-    } else {
-      const newItem: CartItem = {
-        product,
-        quantity,
-        servedQuantity,
-        orderId,
-        subtotal: product.price * quantity,
-      };
-      this.updateTableCart(tableId, [...currentItems, newItem]);
-    }
   }
 
-  canModifyProduct(productId: number): {
-    canDecrease: boolean;
-    canRemove: boolean;
-    availableToModify: number;
-  } {
-    const tableId = this._currentTableId();
-    if (!tableId)
-      return { canDecrease: false, canRemove: false, availableToModify: 0 };
+  /** Lo ya servido no se puede quitar. */
+  updateQuantity(productId: number, quantity: number) {
+    const item = this.find(productId);
+    if (!item || quantity < (item.servedQuantity ?? 0)) return;
 
-    const currentItems = this.getTableCart(tableId);
-    const item = currentItems.find((i) => i.product.id === productId);
-
-    if (!item)
-      return { canDecrease: false, canRemove: false, availableToModify: 0 };
-
-    const servedQty = item.servedQuantity || 0;
-    const availableToModify = item.quantity - servedQty;
-
-    return {
-      canDecrease: availableToModify > 0,
-      canRemove: availableToModify > 0,
-      availableToModify,
-    };
+    this.setItems(
+      quantity <= 0
+        ? this.cartItems().filter(({ product }) => product.id !== productId)
+        : this.cartItems().map((current) =>
+            current === item
+              ? { ...item, quantity, subtotal: item.product.price * quantity }
+              : current,
+          ),
+    );
   }
 
   removeProduct(productId: number) {
-    const tableId = this._currentTableId();
-    if (!tableId) return;
-
-    const currentItems = this.getTableCart(tableId);
-    const item = currentItems.find((i) => i.product.id === productId);
-
-    if (!item) return;
-
-    const servedQty = item.servedQuantity || 0;
-
-    if (servedQty > 0) {
-      console.warn(
-        `No se puede eliminar porque hay ${servedQty} productos ya servidos`
-      );
-      return;
-    }
-
-    const updatedItems = currentItems.filter(
-      (cartItem) => cartItem.product.id !== productId
-    );
-    this.updateTableCart(tableId, updatedItems);
+    this.updateQuantity(productId, 0);
   }
 
-  updateQuantity(productId: number, quantity: number) {
-    const tableId = this._currentTableId();
-    if (!tableId) return;
-
-    const currentItems = this.getTableCart(tableId);
-    const item = currentItems.find((i) => i.product.id === productId);
-
-    if (!item) return;
-
-    const servedQty = item.servedQuantity || 0;
-
-    if (quantity < servedQty) {
-      console.warn(
-        `No se puede reducir por debajo de la cantidad servida (${servedQty})`
-      );
-      return;
-    }
-
-    if (quantity <= 0) {
-      if (servedQty === 0) {
-        this.removeProduct(productId);
-      }
-      return;
-    }
-
-    const updatedItems = currentItems.map((cartItem) =>
-      cartItem.product.id === productId
-        ? { ...cartItem, quantity, subtotal: cartItem.product.price * quantity }
-        : cartItem
-    );
-    this.updateTableCart(tableId, updatedItems);
+  /** Vacía el carrito de la mesa y devuelve lo que tenía, por si hay que restaurarlo. */
+  takeCart(tableId: number): CartItem[] {
+    const items = this.cartsByTable().get(tableId) ?? [];
+    this.setItems([], tableId);
+    return items;
   }
 
-  clearCurrentTableCart() {
-    const tableId = this._currentTableId();
-    if (!tableId) return;
-
-    this.updateTableCart(tableId, []);
+  restoreCart(tableId: number, items: CartItem[], comment: string) {
+    this.setItems(items, tableId);
+    this.commentsByTable.set(tableId, comment);
   }
 
-  clearAllCarts() {
-    this._cartsByTable.set(new Map());
+  restoredComment(tableId: number): string {
+    return this.commentsByTable.get(tableId) ?? '';
   }
 
-  createOrder() {
-    const tableId = this._currentTableId();
-    if (!tableId) return;
-
-    this.clearCurrentTableCart();
+  private find(productId: number): CartItem | undefined {
+    return this.cartItems().find(({ product }) => product.id === productId);
   }
 
-  getTablesWithOrders(): number[] {
-    const carts = this._cartsByTable();
-    return Array.from(carts.keys()).filter((tableId) => {
-      const cart = carts.get(tableId);
-      return cart && cart.length > 0;
-    });
+  private setItems(items: CartItem[], tableId = this.currentTableId()) {
+    if (tableId === null) return;
+    if (items.length === 0) this.commentsByTable.delete(tableId);
+    this.cartsByTable.update((carts) => new Map(carts).set(tableId, items));
   }
+}
+
+function toItem(product: Product, quantity: number): CartItem {
+  return { product, quantity, subtotal: product.price * quantity };
 }

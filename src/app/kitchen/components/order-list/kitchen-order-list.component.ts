@@ -1,20 +1,16 @@
 import { Component, computed, input, output } from '@angular/core';
 
-import {
-  OrderCardComponent,
-  ServedProductOrder,
-} from '../order-card/order-card.component';
-import {
-  ContentOrder,
-  OrderStatus,
-  UUID,
-} from '@orders/interfaces/order.interface';
-import { ListStateComponent } from '@src/app/shared/components/list-state/list-state.component';
+import { ContentOrder, OrderStatus, UUID } from '@orders/interfaces/order.interface';
+import { ListStateComponent } from '@shared/components/list-state/list-state.component';
+import { OrderCardComponent, ServedProductOrder } from '../order-card/order-card.component';
 
 export interface StatusChange {
   orderId: UUID;
   newStatus: OrderStatus;
 }
+
+const oldestFirst = (a: ContentOrder, b: ContentOrder) =>
+  new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
 
 @Component({
   selector: 'app-kitchen-order-list',
@@ -22,39 +18,23 @@ export interface StatusChange {
   templateUrl: './kitchen-order-list.component.html',
 })
 export class KitchenOrderListComponent {
-  orders    = input.required<ContentOrder[]>();
-  isLoading = input<boolean>(false);
-  error     = input<Error | undefined>();
+  readonly orders = input.required<ContentOrder[]>();
+  readonly isLoading = input(false);
+  readonly errorMessage = input<string | null>(null);
+  readonly retry = output<void>();
 
-  statusChange        = output<StatusChange>();
-  servedProductOrder  = output<ServedProductOrder>();
-  refresh             = output<void>();
+  readonly statusChange = output<StatusChange>();
+  readonly servedProductOrder = output<ServedProductOrder>();
 
-  errorMessage = computed(() => this.error()?.message ?? null);
-
-  filteredOrders = computed(() => {
-    const active = this.orders().filter(o =>
-      o.orderStatus === OrderStatus.PENDING  ||
-      o.orderStatus === OrderStatus.PREPARING ||
-      o.orderStatus === OrderStatus.READY
-    );
-
-    const byDate = (a: ContentOrder, b: ContentOrder) =>
-      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-
-    const ready    = active.filter(o => o.orderStatus === OrderStatus.READY).sort(byDate);
-    const nonReady = active.filter(o => o.orderStatus !== OrderStatus.READY).sort(byDate);
-
-    return [...nonReady, ...ready];
+  /** Primero lo que falta preparar, empezando por el más antiguo; al final lo que espera entrega. */
+  protected readonly activeOrders = computed(() => {
+    const sorted = [...this.orders()].sort(oldestFirst);
+    return [
+      ...sorted.filter(
+        ({ orderStatus }) =>
+          orderStatus === OrderStatus.PENDING || orderStatus === OrderStatus.PREPARING,
+      ),
+      ...sorted.filter(({ orderStatus }) => orderStatus === OrderStatus.READY),
+    ];
   });
-
-  onStatusChange(orderId: UUID, newStatus: OrderStatus) {
-    this.statusChange.emit({ orderId, newStatus });
-  }
-
-  onRefresh() { this.refresh.emit(); }
-
-  onServedProductOrder(served: ServedProductOrder) {
-    this.servedProductOrder.emit(served);
-  }
 }

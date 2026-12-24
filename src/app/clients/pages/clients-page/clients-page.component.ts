@@ -1,149 +1,108 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
-import { map, Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { firstValueFrom } from 'rxjs';
 
-import { ClientService } from '../../service/client.service';
+import { ListStateComponent } from '@shared/components/list-state/list-state.component';
+import { PageHeaderComponent } from '@shared/components/page-header/page-header.component';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
+import { PaginationService } from '@shared/components/pagination/pagination.service';
+import { errorMessage } from '@shared/utils/http-error.utils';
+import { debouncedSignal, valueOr } from '@shared/utils/resource.utils';
+import { ClientFormModalComponent } from '../../components/client-form-modal/client-form-modal.component';
 import { Client, RESTClient } from '../../interfaces/client.interface';
 import { ClientMapper } from '../../mapper/client.mapper';
-import { PaginationService } from '@src/app/shared/components/pagination/pagination.service';
-import { PaginationComponent } from '@src/app/shared/components/pagination/pagination.component';
-import { ListStateComponent } from '@src/app/shared/components/list-state/list-state.component';
-import { PageHeaderComponent } from '@src/app/shared/components/page-header/page-header.component';
-import { ClientFormModalComponent } from '../../components/client-form-modal/client-form-modal.component';
+import { ClientService } from '../../service/client.service';
 
 @Component({
   selector: 'app-clients-page',
-  imports: [
-    FormsModule,
-    PaginationComponent,
-    ListStateComponent,
-    PageHeaderComponent,
-    ClientFormModalComponent,
-  ],
+  imports: [PaginationComponent, ListStateComponent, PageHeaderComponent, ClientFormModalComponent],
   templateUrl: './clients-page.component.html',
   providers: [PaginationService],
 })
 export class ClientsPageComponent {
-  private clientService = inject(ClientService);
-  readonly paginationService = inject(PaginationService);
+  private readonly clientService = inject(ClientService);
+  protected readonly paginationService = inject(PaginationService);
 
-  searchTerm = signal('');
-  private searchSubject = new Subject<string>();
+  protected readonly query = signal('');
+  private readonly searchTerm = debouncedSignal(this.query, 400);
 
-  showFormModal = signal(false);
-  selectedClient = signal<Client | null>(null);
-
-  showDeleteConfirm = signal(false);
-  clientToDelete = signal<Client | null>(null);
-  deleteError = signal<string | null>(null);
-  isDeleting = signal(false);
-
-  clientsResource = rxResource<RESTClient, { page: number; search: string }>({
-    params: () => ({
-      page: this.paginationService.currentPage(),
-      search: this.searchTerm(),
-    }),
-    stream: ({ params }) => {
-      const term = params.search.trim();
-      if (term.length >= 2) {
-        const src = /^\d+$/.test(term)
-          ? this.clientService.searchByDocument(term)
-          : this.clientService.searchByName(term);
-        return src.pipe(
-          map(clients => ({
-            content: clients,
-            totalPages: 1,
-            totalElements: clients.length,
-            size: clients.length,
-            page: 1,
-            empty: clients.length === 0,
-          } as RESTClient))
-        );
-      }
-      return this.clientService.fetchClientsPage({ page: params.page, limit: 10 });
+  protected readonly clientsResource = rxResource({
+    params: () => {
+      const search = this.searchTerm().trim();
+      return search.length >= 2
+        ? { search }
+        : { search: null, page: this.paginationService.currentPage() };
     },
+    stream: ({ params }) =>
+      params.search
+        ? this.clientService.search(params.search)
+        : this.clientService.fetchClientsPage({ page: params.page }),
   });
 
-  clients = computed<Client[]>(() => this.clientsResource.value()?.content ?? []);
-  totalPages = computed<number>(() => this.clientsResource.value()?.totalPages ?? 1);
+  private readonly page = computed(() => valueOr<RESTClient | null>(this.clientsResource, null));
+  protected readonly clients = computed(() => this.page()?.content ?? []);
+  protected readonly totalPages = computed(() => this.page()?.totalPages ?? 1);
 
-  isLoading = computed(() => this.clientsResource.isLoading());
-  loadError = computed(
-    () => (this.clientsResource.error() as Error | undefined)?.message ?? null,
-  );
-  isEmpty = computed(
+  protected readonly isLoading = this.clientsResource.isLoading;
+  protected readonly loadError = computed(() => {
+    const error = this.clientsResource.error();
+    return error ? errorMessage(error, 'Error al cargar los clientes.') : null;
+  });
+  protected readonly isEmpty = computed(
     () => !this.isLoading() && !this.loadError() && this.clients().length === 0,
   );
 
-  constructor() {
-    this.searchSubject
-      .pipe(debounceTime(400), distinctUntilChanged())
-      .subscribe((term) => {
-        this.searchTerm.set(term);
-        this.paginationService.resetPage();
-      });
+  protected readonly showFormModal = signal(false);
+  protected readonly selectedClient = signal<Client | null>(null);
+
+  protected readonly clientToDelete = signal<Client | null>(null);
+  protected readonly deleteError = linkedSignal<Client | null, string | null>({
+    source: this.clientToDelete,
+    computation: () => null,
+  });
+  protected readonly isDeleting = signal(false);
+
+  protected readonly getFullName = ClientMapper.getFullName;
+  protected readonly getDocumentLabel = ClientMapper.getDocumentLabel;
+
+  protected onSearch(event: Event) {
+    this.query.set((event.target as HTMLInputElement).value);
+    if (this.paginationService.currentPage() !== 1) this.paginationService.resetPage();
   }
 
-  onSearchInput(event: Event) {
-    this.searchSubject.next((event.target as HTMLInputElement).value);
-  }
-
-  openCreate() {
+  protected openCreate() {
     this.selectedClient.set(null);
     this.showFormModal.set(true);
   }
 
-  openEdit(client: Client) {
+  protected openEdit(client: Client) {
     this.selectedClient.set(client);
     this.showFormModal.set(true);
   }
 
-  onFormSaved() {
+  protected onFormSaved() {
     this.showFormModal.set(false);
-    this.selectedClient.set(null);
     this.clientsResource.reload();
   }
 
-  onFormCancel() {
-    this.showFormModal.set(false);
-    this.selectedClient.set(null);
-  }
-
-  openDeleteConfirm(client: Client) {
+  protected openDeleteConfirm(client: Client) {
     this.clientToDelete.set(client);
-    this.deleteError.set(null);
-    this.showDeleteConfirm.set(true);
   }
 
-  cancelDelete() {
-    this.showDeleteConfirm.set(false);
-    this.clientToDelete.set(null);
-    this.deleteError.set(null);
-  }
-
-  confirmDelete() {
+  protected async confirmDelete() {
     const client = this.clientToDelete();
-    if (!client) return;
+    if (!client || this.isDeleting()) return;
 
     this.isDeleting.set(true);
     this.deleteError.set(null);
-
-    this.clientService.deleteClient(client.id).subscribe({
-      next: () => {
-        this.isDeleting.set(false);
-        this.showDeleteConfirm.set(false);
-        this.clientToDelete.set(null);
-        this.clientsResource.reload();
-      },
-      error: (err: Error) => {
-        this.isDeleting.set(false);
-        this.deleteError.set(err.message);
-      },
-    });
+    try {
+      await firstValueFrom(this.clientService.deleteClient(client.id));
+      this.clientToDelete.set(null);
+      this.clientsResource.reload();
+    } catch (error) {
+      this.deleteError.set(errorMessage(error, 'Error al eliminar el cliente.'));
+    } finally {
+      this.isDeleting.set(false);
+    }
   }
-
-  getFullName = ClientMapper.getFullName;
-  getDocumentLabel = ClientMapper.getDocumentLabel;
 }

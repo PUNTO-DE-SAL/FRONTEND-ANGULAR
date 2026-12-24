@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '@auth/services/auth.service';
 import { ThemeService } from '@shared/services/theme.service';
@@ -12,16 +12,6 @@ interface MenuOption {
   allowedRoles?: string[];
 }
 
-export interface UserData {
-  id: number;
-  fullName: string;
-  username: string;
-  email: string;
-  jobTitle: string;
-  role?: string;
-  isActive: boolean;
-}
-
 @Component({
   selector: 'app-navbar',
   imports: [RouterLink],
@@ -32,7 +22,7 @@ export class NavbarComponent {
   themeService = inject(ThemeService);
   envs = environment;
 
-  userRole = signal<string>('');
+  readonly currentUser = this.authService.user;
 
   allMenuOptions: MenuOption[] = [
     {
@@ -80,7 +70,7 @@ export class NavbarComponent {
   ];
 
   menuOptions = computed(() => {
-    const role = this.userRole().toUpperCase();
+    const role = (this.currentUser()?.role ?? '').toUpperCase();
     if (!role) return [];
     // ADMINISTRADOR ve todas las opciones del menú
     if (role === 'ADMINISTRADOR') return this.allMenuOptions;
@@ -88,29 +78,4 @@ export class NavbarComponent {
       !opt.allowedRoles?.length || opt.allowedRoles.includes(role)
     );
   });
-
-  constructor() {
-    this.loadUserRole();
-  }
-
-  private loadUserRole() {
-    try {
-      const raw = localStorage.getItem('user-data');
-      if (raw) {
-        const data: UserData = JSON.parse(raw);
-        this.userRole.set(data.role || '');
-      }
-    } catch {
-      this.userRole.set('');
-    }
-  }
-
-  get currentUser(): UserData | null {
-    try {
-      const raw = localStorage.getItem('user-data');
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  }
 }

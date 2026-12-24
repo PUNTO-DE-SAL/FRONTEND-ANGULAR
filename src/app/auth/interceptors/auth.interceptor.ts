@@ -4,29 +4,13 @@ import {
   HttpHandlerFn,
   HttpRequest,
 } from '@angular/common/http';
-import { inject } from '@angular/core';
-import {
-  BehaviorSubject,
-  catchError,
-  filter,
-  Observable,
-  switchMap,
-  take,
-  throwError,
-} from 'rxjs';
+import { inject, untracked } from '@angular/core';
+import { catchError, Observable, switchMap, throwError } from 'rxjs';
 
 import { AuthService } from '@auth/services/auth.service';
 
-// ── Estado compartido del refresh ────────────────────────────────────
-let isRefreshing = false;
-const refreshDone$ = new BehaviorSubject<string | null>(null);
-
-// Sentinel para notificar a la cola que el refresh falló
-const REFRESH_FAILED = '__REFRESH_FAILED__';
-
 const SKIP_INTERCEPTOR = [
   '/auth/login',
-  '/auth/register',
   '/auth/refresh-token',
   '/auth/logout',
 ];
@@ -47,7 +31,8 @@ export function authInterceptor(
     return next(addBearer(req, auth.getAccessToken()));
   }
 
-  return handleRequest(req, next, auth);
+  // Sin untracked, un effect() que pide datos se repetiría en cada renovación del token
+  return untracked(() => handleRequest(req, next, auth));
 }
 
 function handleRequest(
@@ -55,8 +40,8 @@ function handleRequest(
   next: HttpHandlerFn,
   auth: AuthService
 ): Observable<HttpEvent<unknown>> {
-  // Refresh proactivo si el token expira pronto pero sigue siendo válido
-  if (auth.isAccessTokenExpiringSoon() && !auth.isAccessTokenExpired()) {
+  // Renovar antes de enviar si el token venció o está por vencer
+  if (auth.getAccessToken() && auth.isAccessTokenExpiringSoon()) {
     return refreshAndRetry(req, next, auth);
   }
 
@@ -75,45 +60,14 @@ function refreshAndRetry(
   next: HttpHandlerFn,
   auth: AuthService
 ): Observable<HttpEvent<unknown>> {
-  if (isRefreshing) {
-    // Esperar al refresh en curso — el sentinel REFRESH_FAILED desbloquea la cola
-    return refreshDone$.pipe(
-      filter(token => token !== null),
-      take(1),
-      switchMap(token => {
-        if (token === REFRESH_FAILED) {
-          return throwError(() => new Error('Session invalidated'));
-        }
-        return next(addBearer(req, token));
-      })
-    );
-  }
-
-  isRefreshing = true;
-  refreshDone$.next(null);
-
+  // AuthService comparte la renovación: aunque lleguen varias peticiones hay un solo refresh
   return auth.refreshAccessToken().pipe(
     switchMap(success => {
-      isRefreshing = false;
-
       if (!success) {
         auth.invalidateFromExternal();
-        // Emitir REFRESH_FAILED para desbloquear todos los requests en cola
-        refreshDone$.next(REFRESH_FAILED);
-        // Limpiar el sentinel después de un tick para el próximo ciclo
-        setTimeout(() => refreshDone$.next(null), 0);
         return throwError(() => new Error('Session invalidated'));
       }
-
-      const newToken = auth.getAccessToken();
-      refreshDone$.next(newToken);
-      return next(addBearer(req, newToken));
-    }),
-    catchError(err => {
-      isRefreshing = false;
-      refreshDone$.next(REFRESH_FAILED);
-      setTimeout(() => refreshDone$.next(null), 0);
-      return throwError(() => err);
+      return next(addBearer(req, auth.getAccessToken()));
     })
   );
 }

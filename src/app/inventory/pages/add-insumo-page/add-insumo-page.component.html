@@ -1,5 +1,5 @@
 <div class="pds-modal-overlay" (click)="goBack()">
-  <div class="pds-modal max-w-lg" (click)="$event.stopPropagation()">
+  <form class="pds-modal max-w-lg" (click)="$event.stopPropagation()" [formRoot]="insumoForm">
     <div class="pds-modal-header">
       <div
         class="w-9 h-9 rounded-xl bg-amber-500/15 flex items-center justify-center shrink-0"
@@ -8,31 +8,19 @@
       </div>
       <div class="flex-1 min-w-0">
         <h2 class="pds-modal-title">Nuevo Ingrediente</h2>
-        <p class="text-xs text-text-muted mt-0.5">
+        <p class="text-sm text-text-muted mt-0.5">
           Insumo para recetas del menú
         </p>
       </div>
-      <button class="pds-modal-close" (click)="goBack()">
+      <button type="button" aria-label="Cerrar" class="pds-modal-close" (click)="goBack()">
         <span class="fa-solid fa-xmark"></span>
       </button>
     </div>
 
     <div class="pds-modal-body space-y-4">
-      @if (errorMessage()) {
-        <div class="pds-alert-error">
-          <span class="fa-solid fa-exclamation-circle shrink-0"></span>
-          {{ errorMessage() }}
-        </div>
-      }
+      <app-field-error [state]="insumoForm()" />
 
-      <app-insumo-fields
-        [(name)]="name"
-        [(quantity)]="quantity"
-        [(selectedUnit)]="selectedUnit"
-        [allowedUnits]="allowedUnits"
-        [quantityStep]="quantityStep"
-        (unitChange)="onUnitChange($event)"
-      />
+      <app-insumo-fields [fields]="insumoForm" />
     </div>
 
     <div class="pds-modal-footer">
@@ -40,18 +28,18 @@
         Cancelar
       </button>
       <button
+        type="submit"
         class="pds-btn-primary btn-sm disabled:opacity-50"
-        (click)="onSubmit($event)"
-        [disabled]="isSubmitting()"
+        [disabled]="insumoForm().submitting()"
       >
-        @if (isSubmitting()) {
-          <span class="loading loading-spinner loading-xs"></span>
+        @if (insumoForm().submitting()) {
+          <span class="loading loading-spinner loading-sm"></span>
           Guardando...
         } @else {
-          <span class="fa-solid fa-check text-xs"></span>
+          <span class="fa-solid fa-check text-sm"></span>
           Guardar Ingrediente
         }
       </button>
     </div>
-  </div>
+  </form>
 </div>

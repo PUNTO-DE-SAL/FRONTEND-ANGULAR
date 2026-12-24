@@ -1,392 +1,239 @@
+import { DatePipe } from '@angular/common';
 import {
   Component,
-  effect,
+  computed,
+  DestroyRef,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   viewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { CulqiService } from '@shared/services/culqi.service';
-import { ClientSelectorComponent } from '@src/app/clients/components/client-selector/client-selector.component';
-import { Client } from '@src/app/clients/interfaces/client.interface';
-import { filter, Subscription } from 'rxjs';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { firstValueFrom, timer } from 'rxjs';
+
+import { ClientSelectorComponent } from '@clients/components/client-selector/client-selector.component';
+import { Client } from '@clients/interfaces/client.interface';
+import { ContentOrder } from '@orders/interfaces/order.interface';
 import {
   CreateCulqiOrder,
-  RESTCulqiOrder,
   RESTChangeStatusCulqiOrder,
-  ClientDetailsRequest,
-} from '@src/app/shared/interfaces/culqi.interface';
-import { WebSocketService } from '@src/app/shared/services/websocket.service';
-import {
-  ContentPayment,
-  CreatePaymentRequest,
-  PaymentType,
-} from '../../interfaces/payments.inteface';
-import { ContentOrder } from '@src/app/orders/interfaces/order.interface';
+  RESTCulqiOrder,
+} from '@shared/interfaces/culqi.interface';
+import { CulqiService } from '@shared/services/culqi.service';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { WebSocketService } from '@shared/services/websocket.service';
+import { errorMessage } from '@shared/utils/http-error.utils';
+import { valueOr } from '@shared/utils/resource.utils';
+import { ContentPayment, DirectWallet, PaymentType, WalletQr } from '../../interfaces/payments.inteface';
 import { PaymentsService } from '../../services/payments.service';
+import { CULQI_ENABLED, PAYMENT_TYPE_LABELS } from '../../utils/payment-labels';
 
+/** Límites de Culqi para Yape y Plin, en céntimos */
+const WALLET_MIN = 600;
+const WALLET_MAX = 50_000;
+
+const QR_ERRORS: Record<string, string> = {
+  expired: 'El código de pago ha expirado',
+  cancelled: 'El pago fue cancelado',
+};
+
+/** Cobro de un pedido. Se monta al empezar a cobrar, así siempre arranca limpio. */
 @Component({
   selector: 'app-payment-checkout',
-  imports: [CommonModule, ClientSelectorComponent],
+  imports: [DatePipe, ClientSelectorComponent, LoadErrorComponent],
   templateUrl: './payment-checkout.component.html',
 })
 export class PaymentCheckoutComponent {
-  private culqiService = inject(CulqiService);
-  private websocketService = inject(WebSocketService);
-  private paymentService = inject(PaymentsService);
-  private wsSubscription?: Subscription;
+  private readonly culqiService = inject(CulqiService);
+  private readonly paymentsService = inject(PaymentsService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  order = input.required<ContentOrder>();
-  isOpen = input.required<boolean>();
-  paymentRequest = input.required<CreateCulqiOrder>();
-  existingOrder = input<RESTCulqiOrder | null>(null);
+  readonly order = input.required<ContentOrder>();
+  readonly paymentRequest = input.required<CreateCulqiOrder>();
+  /** QR vigente generado antes para este pedido */
+  readonly existingOrder = input<RESTCulqiOrder | null>(null);
 
-  paymentSuccess = output<RESTCulqiOrder>();
-  paymentError = output<any>();
-  cancel = output<void>();
+  /** QR nuevo o con otro estado */
+  readonly qrChange = output<RESTCulqiOrder>();
+  /** Cobro en efectivo o por Yape o Plin directo ya registrado */
+  readonly manualPaid = output<ContentPayment>();
+  readonly closed = output<void>();
 
-  clientSelector = viewChild<ClientSelectorComponent>('clientSelector');
+  protected readonly clientSelector = viewChild.required(ClientSelectorComponent);
 
-  isProcessing = signal<boolean>(false);
-  errorMessage = signal<string>('');
-  selectedPaymentMethod = signal<string>('mobile_wallet');
-  selectedClient = signal<Client | null>(null);
+  protected readonly PaymentType = PaymentType;
+  protected readonly methods = [
+    { type: PaymentType.YAPE, logo: '/assets/images/yape-app-logo.webp' },
+    { type: PaymentType.PLIN, logo: '/assets/images/plin-logo.webp' },
+    { type: PaymentType.MOBILE_WALLET, icon: 'fa-solid fa-qrcode' },
+    { type: PaymentType.CASH, icon: 'fa-solid fa-cash-register' },
+  ]
+    .filter(({ type }) => CULQI_ENABLED || type !== PaymentType.MOBILE_WALLET)
+    .map((method) => ({ ...method, label: PAYMENT_TYPE_LABELS[method.type] }));
+  protected readonly method = signal(PaymentType.YAPE);
+  protected readonly methodLabel = computed(() => PAYMENT_TYPE_LABELS[this.method()]);
+  protected readonly client = signal<Client | null>(null);
+  protected readonly isProcessing = signal(false);
+  protected readonly errorMessage = signal('');
+  protected readonly showCopyToast = signal(false);
 
-  qrResponse = signal<RESTCulqiOrder | null>(null);
-  showQrModal = signal<boolean>(false);
-  showCopyToast = signal<boolean>(false);
+  protected readonly qr = linkedSignal(() => this.existingOrder());
+  protected readonly qrError = computed(() => QR_ERRORS[this.qr()?.state.toLowerCase() ?? ''] ?? '');
+  protected readonly manualPayment = signal<ContentPayment | null>(null);
+  protected readonly manualLabel = computed(
+    () => PAYMENT_TYPE_LABELS[this.manualPayment()?.paymentType ?? PaymentType.CASH],
+  );
+  /** App cuyo QR propio se muestra, a la espera de que el cajero confirme */
+  protected readonly directWallet = signal<DirectWallet | null>(null);
+  /** QR propio del negocio en esa app */
+  protected readonly walletQrResource = rxResource({
+    params: () => this.directWallet() ?? undefined,
+    stream: ({ params: type }) => this.paymentsService.getWalletQr(type),
+  });
+  protected readonly walletQr = computed(
+    () => valueOr<WalletQr>(this.walletQrResource, { image: null }).image,
+  );
+  /** El cajero descartó el QR vigente para cobrar de otra forma */
+  private readonly changingMethod = signal(false);
 
-  paymentStatus = signal<string>('pending');
-  isListeningForPayment = signal<boolean>(false);
-  showPaymentSuccessModal = signal<boolean>(false);
-
-  showCashPaymentModal = signal<boolean>(false);
-  cashPaymentData = signal<ContentPayment | null>(null);
+  protected readonly step = computed<'manual-paid' | 'qr-paid' | 'direct' | 'qr' | 'method'>(() => {
+    if (this.manualPayment()) return 'manual-paid';
+    const qr = this.qr();
+    if (qr?.state.toLowerCase() === 'paid') return 'qr-paid';
+    if (this.directWallet()) return 'direct';
+    return qr && !this.changingMethod() ? 'qr' : 'method';
+  });
 
   constructor() {
-    effect(() => {
-      const isOpen = this.isOpen();
-      const existingOrder = this.existingOrder();
-
-      if (isOpen && existingOrder) {
-        this.qrResponse.set(existingOrder);
-        this.showQrModal.set(true);
-        console.log('showQrModal true', this.showQrModal());
-
-        this.paymentStatus.set(existingOrder.state || 'pending');
-        this.subscribeToOrderUpdates(existingOrder.id);
-        return;
-      }
-
-      if (!isOpen) {
-        this.showQrModal.set(false);
-        this.showPaymentSuccessModal.set(false);
-        this.showCashPaymentModal.set(false);
-        this.qrResponse.set(null);
-        this.cashPaymentData.set(null);
-        this.isListeningForPayment.set(false);
-
-        if (this.wsSubscription) {
-          this.wsSubscription.unsubscribe();
-          this.wsSubscription = undefined;
-        }
-      }
-    });
+    inject(WebSocketService)
+      .culqiEvents$.pipe(takeUntilDestroyed())
+      .subscribe((update) => this.onQrUpdate(update));
   }
 
-  private subscribeToOrderUpdates(culqiOrderId: string) {
-    if (this.wsSubscription) {
-      console.log('unsubscribe');
-      this.wsSubscription.unsubscribe();
-    }
-
-    this.isListeningForPayment.set(true);
-    console.log('Listening for payment updates for order:', culqiOrderId);
-
-    this.wsSubscription = this.websocketService.culqiEvents$
-      .pipe(
-        filter(
-          (update): update is RESTChangeStatusCulqiOrder =>
-            !!update && update.id === culqiOrderId,
-        ),
-      )
-      .subscribe({
-        next: (update) => {
-          console.log('Payment update received:', update);
-          this.handlePaymentUpdate(update);
-        },
-        error: (error) => {
-          console.error('WebSocket subscription error:', error);
-          this.isListeningForPayment.set(false);
-        },
-      });
+  private onQrUpdate({ id, state, paid_at, updated_at }: RESTChangeStatusCulqiOrder) {
+    const qr = this.qr();
+    if (qr?.id !== id) return;
+    this.setQr({ ...qr, state, paid_at, updated_at });
   }
 
-  private handlePaymentUpdate(update: RESTChangeStatusCulqiOrder) {
-    const status = update.state;
-    this.paymentStatus.set(status);
-
-    switch (status.toLowerCase()) {
-      case 'paid':
-        console.log('Payment confirmed!');
-        this.onPaymentConfirmed(update);
-        break;
-
-      case 'expired':
-        console.log('Payment expired');
-        this.errorMessage.set('El código de pago ha expirado');
-        break;
-
-      case 'cancelled':
-        console.log('Payment cancelled');
-        this.errorMessage.set('El pago fue cancelado');
-        break;
-
-      default:
-        console.log('Payment status:', status);
-    }
+  private setQr(qr: RESTCulqiOrder) {
+    this.qr.set(qr);
+    this.qrChange.emit(qr);
   }
 
-  private onPaymentConfirmed(update: RESTChangeStatusCulqiOrder) {
-    const currentOrder = this.qrResponse();
-
-    if (currentOrder) {
-      const updatedOrder: RESTCulqiOrder = {
-        ...currentOrder,
-        state: update.state,
-        paid_at: update.paid_at,
-        updated_at: update.updated_at,
-      };
-
-      this.qrResponse.set(updatedOrder);
-      this.paymentSuccess.emit(updatedOrder);
-      this.isListeningForPayment.set(false);
-      this.showPaymentSuccessModal.set(true);
-    }
-  }
-
-  closePaymentSuccessModal() {
-    this.showPaymentSuccessModal.set(false);
-    this.closeQrModal();
-  }
-
-  onClientSelectorCancel() {}
-
-  onSelectPaymentMethod(method: any) {
-    this.selectedPaymentMethod.set(method);
-  }
-
-  onOpenClientSelector() {
-    this.clientSelector()?.open();
-  }
-
-  onClientSelected(client: Client) {
-    this.selectedClient.set(client);
+  protected onClientSelected(client: Client) {
+    this.client.set(client);
     this.errorMessage.set('');
   }
 
-  getCustomerInfo(): ClientDetailsRequest {
-    const client = this.selectedClient();
-    if (!client) {
-      return this.paymentRequest().clientDetailsRequest;
-    }
-
-    return {
-      first_name: client.name,
-      last_name: client.lastname,
-      phone_number: client.phone,
-      email: client.email,
-    };
+  protected useAnotherMethod() {
+    this.changingMethod.set(true);
+    this.method.set(PaymentType.CASH);
   }
 
-  onPayWithCash() {
-    const order = this.order();
-    const now = new Date().toISOString();
-    const payment: CreatePaymentRequest = {
-      provider: 'system',
-      externalId: '',
-      amount: order.totalPrice,
-      currencyCode: 'PEN',
-      description: `Order ${order.id} - Mesa ${order.tableId}`,
-      orderId: order.id,
-      customerId: this.selectedClient()?.id || 0,
-      paymentType: PaymentType.CASH,
-      state: 'paid',
-      qr: '',
-      urlPe: '',
-      creationDate: now,
-      expirationDate: now,
-      updatedAt: now,
-      paidAt: now,
-      rawResponse: '',
-    };
-    const customerInfo = this.getCustomerInfo();
-
-    if (!customerInfo) {
-      this.errorMessage.set(
-        'Selecciona un cliente o proporciona información del cliente',
-      );
-      return;
+  protected async onPay() {
+    if (this.isProcessing()) return;
+    this.errorMessage.set('');
+    const method = this.method();
+    switch (method) {
+      case PaymentType.CASH:
+        return this.registerPayment(PaymentType.CASH);
+      case PaymentType.YAPE:
+      case PaymentType.PLIN:
+        return this.directWallet.set(method);
+      case PaymentType.MOBILE_WALLET:
+        return this.payWithCulqi();
     }
+  }
 
+  protected async confirmDirect() {
+    const type = this.directWallet();
+    if (!type || this.isProcessing()) return;
+    this.errorMessage.set('');
+    await this.registerPayment(type);
+  }
+
+  protected cancelDirect() {
+    this.directWallet.set(null);
+    this.errorMessage.set('');
+  }
+
+  private async registerPayment(paymentType: PaymentType.CASH | DirectWallet) {
+    const { id, tableId } = this.order();
     this.isProcessing.set(true);
-    this.onProcessPaymentCash(payment);
-    this.errorMessage.set('');
+    try {
+      const payment = await firstValueFrom(
+        this.paymentsService.createManualPayment({
+          orderId: id,
+          customerId: this.client()?.id ?? null,
+          paymentType,
+          description: `Order ${id} - Mesa ${tableId}`,
+        }),
+      );
+      this.manualPayment.set(payment);
+      this.manualPaid.emit(payment);
+    } catch (error) {
+      this.errorMessage.set(errorMessage(error, 'No se pudo registrar el pago'));
+    } finally {
+      this.isProcessing.set(false);
+    }
   }
 
-  onPayWithWallet() {
-    const request = this.paymentRequest();
-    const customerInfo = this.getCustomerInfo();
-    const client = this.selectedClient();
-
-    if (!client || !customerInfo?.first_name || !customerInfo?.last_name) {
+  private async payWithCulqi() {
+    const client = this.client();
+    if (!client?.name || !client.lastname) {
       this.errorMessage.set('Selecciona un cliente para continuar con el pago');
       return;
     }
-
-    if (!customerInfo.email || !customerInfo.phone_number) {
+    if (!client.email || !client.phone) {
       this.errorMessage.set(
         'El cliente seleccionado no tiene email o teléfono registrado. Edítalo antes de continuar.',
       );
       return;
     }
 
-    const amountInCents = request.amount * 100;
-
-    if (amountInCents < 600) {
-      this.errorMessage.set(
-        'El monto mínimo para billeteras móviles es S/ 6.00',
-      );
+    const request = this.paymentRequest();
+    const amount = Math.round(request.amount * 100);
+    if (amount < WALLET_MIN) {
+      this.errorMessage.set('El monto mínimo para billeteras móviles es S/ 6.00');
       return;
     }
-
-    if (amountInCents > 50000) {
-      this.errorMessage.set(
-        'El monto máximo para billeteras móviles es S/ 500.00',
-      );
+    if (amount > WALLET_MAX) {
+      this.errorMessage.set('El monto máximo para billeteras móviles es S/ 500.00');
       return;
     }
 
     this.isProcessing.set(true);
-    this.onProcessPaymentWallet(request, customerInfo, amountInCents);
-    this.errorMessage.set('');
-  }
-
-  onProcessPaymentCash(payment: CreatePaymentRequest) {
-    this.paymentService.createPayment(payment).subscribe({
-      next: (response) => {
-        this.isProcessing.set(false);
-        this.cashPaymentData.set(response as ContentPayment);
-        this.showCashPaymentModal.set(true);
-      },
-      error: (error) => {
-        console.error('Error al crear pago:', error);
-        this.isProcessing.set(false);
-        this.errorMessage.set('Error al crear pago en efectivo');
-        this.paymentError.emit(error);
-      },
-    });
-  }
-
-  onProcessPaymentWallet(
-    request: CreateCulqiOrder,
-    customerInfo: ClientDetailsRequest,
-    amountInCents: number,
-  ) {
-    const orderRequest = {
-      ...request,
-      clientDetailsRequest: customerInfo,
-      amount: amountInCents,
-      metadata: {
-        customer_id: this.selectedClient()?.id || 0,
-      },
-    };
-
-    console.log({ orderRequest });
-
-    this.culqiService.createCulqiOrder(orderRequest).subscribe({
-      next: (response) => {
-        console.log('Orden creada exitosamente:', response);
-        this.isProcessing.set(false);
-        this.qrResponse.set(response);
-        this.showQrModal.set(true);
-        this.subscribeToOrderUpdates(response.id);
-        this.paymentSuccess.emit(response);
-      },
-      error: (error) => {
-        console.error('Error al crear orden:', error);
-        this.isProcessing.set(false);
-        this.errorMessage.set(error?.message || 'Error al crear orden de pago');
-        this.paymentError.emit(error);
-      },
-    });
-  }
-
-  closeQrModal() {
-    this.showQrModal.set(false);
-    this.qrResponse.set(null);
-    this.isListeningForPayment.set(false);
-
-    if (this.wsSubscription) {
-      this.wsSubscription.unsubscribe();
-      this.wsSubscription = undefined;
-    }
-
-    this.cancel.emit();
-  }
-
-  closeCashPaymentModal() {
-    this.showCashPaymentModal.set(false);
-    this.cashPaymentData.set(null);
-    this.cancel.emit();
-  }
-
-  copyPaymentCode() {
-    const code = this.qrResponse()?.payment_code;
-    if (code) {
-      navigator.clipboard.writeText(code);
-      this.showCopyToast.set(true);
-      setTimeout(() => {
-        this.showCopyToast.set(false);
-      }, 1000);
+    try {
+      const qr = await firstValueFrom(
+        this.culqiService.createCulqiOrder({
+          ...request,
+          amount,
+          clientDetailsRequest: {
+            first_name: client.name,
+            last_name: client.lastname,
+            email: client.email,
+            phone_number: client.phone,
+          },
+          metadata: { customer_id: client.id },
+        }),
+      );
+      this.changingMethod.set(false);
+      this.setQr(qr);
+    } catch (error) {
+      this.errorMessage.set(errorMessage(error, 'No se pudo generar el código de pago'));
+    } finally {
+      this.isProcessing.set(false);
     }
   }
 
-  onPay() {
-    const method = this.selectedPaymentMethod();
-    if (method === 'mobile_wallet') {
-      this.onPayWithWallet();
-    } else {
-      this.onPayWithCash();
-    }
-  }
-
-  onCancel() {
-    this.showQrModal.set(false);
-    this.cancel.emit();
-  }
-
-  openExistingQr() {
-    const order = this.existingOrder();
-    console.log('exist order', { order });
-    if (!order) return;
-
-    this.qrResponse.set(order);
-    this.showQrModal.set(true);
-    this.paymentStatus.set(order.state || 'pending');
-    this.subscribeToOrderUpdates(order.id);
-  }
-
-  formatAmount(amountInCents: number): string {
-    const amountInSoles = amountInCents / 100;
-    return amountInSoles.toFixed(2);
-  }
-
-  getClientFullName(): string {
-    const client = this.selectedClient();
-    if (!client) return '';
-    return `${client.name} ${client.lastname}`;
+  protected async copyPaymentCode(code: string) {
+    await navigator.clipboard.writeText(code);
+    this.showCopyToast.set(true);
+    timer(1000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.showCopyToast.set(false));
   }
 }

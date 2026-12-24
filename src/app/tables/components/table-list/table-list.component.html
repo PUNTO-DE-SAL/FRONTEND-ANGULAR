@@ -1,6 +1,5 @@
 <div
   class="font-display relative grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 my-4 min-h-[300px]"
-  #groupDiv
 >
   @if (isLoading()) {
     <div class="absolute inset-0 flex items-center justify-center bg-surface/80 backdrop-blur-sm rounded-xl z-10">
@@ -16,6 +15,7 @@
         <span class="fa-solid fa-exclamation-triangle text-5xl"></span>
         <span class="text-lg font-bold">Error al cargar</span>
         <span class="text-sm text-center px-4">{{ errorMessage() }}</span>
+        <button type="button" class="pds-btn-secondary btn-sm" (click)="refresh.emit()">Reintentar</button>
       </div>
     </div>
 
@@ -24,8 +24,8 @@
       <app-table-list-item
         class="min-h-[180px] sm:min-h-[200px]"
         [table]="table"
-        [activeOrder]="getActiveOrderByTable(table.id)"
-        (tableSelected)="openRegisterOrder($event)"
+        [activeOrder]="activeOrdersByTable().get(table.id) ?? null"
+        (tableSelected)="openTable($event)"
       />
     }
 
@@ -41,26 +41,28 @@
 
 </div>
 
-@if (selectedTable()) {
-  @if (getActiveOrderByTable(selectedTable()!.id) && !modifyStatus()) {
-    <app-order-view
-      [selectedTable]="selectedTable()!"
-      [activeOrder]="getActiveOrderByTable(selectedTable()!.id)!"
-      [isAtm]="false"
-      textConfirm="Completar Pedido"
-      [changeStatusQuery]="orderStatus.COMPLETED"
-      (statusModifyModalChange)="onChangeModifyStatus($event)"
-      (statusChange)="onChangeStatus($event.orderId, $event.newStatus)"
-      (closeModal)="closeRegisterOrder()"
-    />
-  } @else {
+@if (selectedTable(); as table) {
+  @if (isNewOrder()) {
     <app-register-order
-      [selectedTable]="selectedTable()!"
-      [activeOrder]="getActiveOrderByTable(selectedTable()!.id)"
-      (orderCreated)="onOrderCreated($event)"
-      (orderUpdated)="onOrderUpdated($event.id, $event.order)"
-      (closeModal)="closeRegisterOrder()"
-      (statusModifyModalChange)="onChangeModifyStatus($event)"
+      [selectedTable]="table"
+      (orderCreated)="orderCreated.emit($event)"
+      (closeModal)="closeTable()"
     />
+  } @else if (selectedOrder(); as order) {
+    @if (isModifying()) {
+      <app-register-order
+        [selectedTable]="table"
+        [activeOrder]="order"
+        (orderUpdated)="orderUpdated.emit($event)"
+        (closeModal)="closeTable()"
+      />
+    } @else {
+      <app-order-view
+        [activeOrder]="order"
+        [isAtm]="false"
+        (modify)="isModifying.set(true)"
+        (closeModal)="closeTable()"
+      />
+    }
   }
 }

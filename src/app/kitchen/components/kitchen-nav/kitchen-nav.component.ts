@@ -1,13 +1,9 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, model, output, signal } from '@angular/core';
 
-import { PaginationComponent } from '@shared/components/pagination/pagination.component';
-import { ChangeStatusProductComponent } from '@products/components/change-status-product/change-status-product.component';
 import { MenuDiarioModalComponent } from '@menu/components/menu-diario-modal/menu-diario-modal.component';
-import {
-  ProductType,
-  PartialProductUpdate,
-} from '@products/interfaces/product.type';
 import { ContentOrder, OrderStatus } from '@orders/interfaces/order.interface';
+import { ChangeStatusProductComponent } from '@products/components/change-status-product/change-status-product.component';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 import { SearchInputComponent } from '@src/app/tables/components/search-input/search-input.component';
 
 @Component({
@@ -21,71 +17,21 @@ import { SearchInputComponent } from '@src/app/tables/components/search-input/se
   templateUrl: './kitchen-nav.component.html',
 })
 export class KitchenNavComponent {
-  orders = input<ContentOrder[]>();
-  isLoading = input<boolean>(false);
-  error = input<Error | undefined>();
-  currentPage = input.required<number>();
-  totalPages = input.required<number>();
-  refreshTrigger = input<number>(0);
+  readonly orders = input.required<ContentOrder[]>();
+  readonly currentPage = input.required<number>();
+  readonly totalPages = input.required<number>();
+  readonly isLoading = input(false);
 
-  productTypes = input.required<ProductType[]>();
+  readonly tableNumber = model<number | null>(null);
+  readonly refresh = output<void>();
 
-  selectedButtonProducts = signal<boolean>(false);
-  showMenuDiario         = signal<boolean>(false);
+  protected readonly openModal = signal<'products' | 'menu' | null>(null);
 
-  updatedProductStaus = output<PartialProductUpdate>();
-  statusChange = output<{ orderId: number; newStatus: OrderStatus }>();
-  refresh = output<void>();
-  closeModal = output<void>();
-  value = output<number>();
+  protected readonly pendingCount = computed(() => this.count(OrderStatus.PENDING));
+  protected readonly preparingCount = computed(() => this.count(OrderStatus.PREPARING));
+  protected readonly readyCount = computed(() => this.count(OrderStatus.READY));
 
-  modalStatus = computed(() => this.selectedButtonProducts());
-
-  activeOrdersCount = computed(() => {
-    const list = this.orders() ?? [];
-    return list.filter(o =>
-      o.orderStatus === OrderStatus.PENDING ||
-      o.orderStatus === OrderStatus.PREPARING
-    ).length;
-  });
-
-  pendingCount = computed(() =>
-    (this.orders() ?? []).filter(o => o.orderStatus === OrderStatus.PENDING).length
-  );
-
-  preparingCount = computed(() =>
-    (this.orders() ?? []).filter(o => o.orderStatus === OrderStatus.PREPARING).length
-  );
-
-  readyCount = computed(() =>
-    (this.orders() ?? []).filter(o => o.orderStatus === OrderStatus.READY).length
-  );
-
-  tableNumberValue(number: number) {
-    this.value.emit(number);
-  }
-
-  onProductStatusUpdated(product: PartialProductUpdate) {
-    this.updatedProductStaus.emit(product);
-  }
-
-  onSelectedButton() {
-    this.selectedButtonProducts.set(true);
-  }
-
-  onCloseModal() {
-    this.selectedButtonProducts.set(false);
-    this.closeModal.emit();
-  }
-
-  onOpenMenuDiario()  { this.showMenuDiario.set(true); }
-  onCloseMenuDiario() { this.showMenuDiario.set(false); }
-
-  onStatusChange(orderId: number, newStatus: OrderStatus) {
-    this.statusChange.emit({ orderId, newStatus });
-  }
-
-  onRefresh() {
-    this.refresh.emit();
+  private count(status: OrderStatus): number {
+    return this.orders().filter(({ orderStatus }) => orderStatus === status).length;
   }
 }

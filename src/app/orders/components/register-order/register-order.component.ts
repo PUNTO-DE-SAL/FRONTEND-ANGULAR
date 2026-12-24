@@ -1,27 +1,12 @@
-import {
-  Component,
-  inject,
-  input,
-  output,
-  signal,
-  viewChild,
-} from '@angular/core';
-import { OrderProductsComponent } from './order-products/order-products.component';
-import { OrderSummaryComponent } from './order-summary/order-summary.component';
-import {
-  ContentOrder,
-  RequestOrder,
-  UUID,
-} from '../../interfaces/order.interface';
+import { Component, inject, input, output, signal } from '@angular/core';
 
 import { Table } from '@src/app/tables/interfaces/table.interface';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { tap } from 'rxjs';
-import { ProductService } from '@src/app/products/services/product.service';
-import { OrderCartService } from '@src/app/orders/services/order-cart.service';
-import { ConfirmModifyModalComponent } from '../confirm-modify-modal/confirm-modify-modal.component';
+import { ContentOrder, RequestOrder, UUID } from '../../interfaces/order.interface';
+import { OrderCartService } from '../../services/order-cart.service';
+import { OrderProductsComponent } from './order-products/order-products.component';
+import { OrderSummaryComponent } from './order-summary/order-summary.component';
 
-interface OrderUpdated {
+export interface OrderUpdated {
   id: UUID;
   order: RequestOrder;
 }
@@ -32,75 +17,24 @@ interface OrderUpdated {
   templateUrl: './register-order.component.html',
 })
 export class RegisterOrderComponent {
-  private productService  = inject(ProductService);
-  private cartService     = inject(OrderCartService);
+  readonly selectedTable = input.required<Table>();
+  readonly activeOrder = input<ContentOrder | null>(null);
 
-  selectedTable = input.required<Table>();
-  modifyStatus  = input<boolean>();
-  activeOrder   = input<ContentOrder | null>();
+  readonly orderCreated = output<RequestOrder>();
+  readonly orderUpdated = output<OrderUpdated>();
+  readonly closeModal = output<void>();
 
-  orderCreated          = output<RequestOrder>();
-  orderUpdated          = output<OrderUpdated>();
-  closeModal            = output<void>();
-  statusModifyModalChange = output<boolean>();
-
-  showCreateConfirmModal = signal<boolean>(false);
-  pendingOrderData       = signal<RequestOrder | ContentOrder | null>(null);
+  /** Pedido a la espera de confirmación */
+  protected readonly pendingOrder = signal<RequestOrder | null>(null);
 
   /** Tab activo en móvil */
-  activeTab    = signal<'products' | 'summary'>('products');
-  /** Expone el conteo del carrito para el badge del tab */
-  cartCount    = this.cartService.totalItems;
+  protected readonly activeTab = signal<'products' | 'summary'>('products');
+  protected readonly cartCount = inject(OrderCartService).totalItems;
 
-  orderSummary = viewChild(OrderSummaryComponent);
-
-  productTypeResource = rxResource({
-    stream: () => {
-      return this.productService
-        .fetchProductsType()
-        .pipe(tap((productTypes) => productTypes));
-    },
-  });
-
-  onCreateOrder(orderData: RequestOrder) {
-    this.pendingOrderData.set(orderData);
-    this.showCreateConfirmModal.set(true);
-  }
-
-  onUpdateOrder(id: UUID, order: RequestOrder) {
-    this.pendingOrderData.set(order);
-    this.showCreateConfirmModal.set(true);
-  }
-
-  confirmCreateOrder() {
-    const orderData = this.pendingOrderData();
-    const activeOrder = this.activeOrder();
-    if (orderData) {
-      if (activeOrder !== null && activeOrder !== undefined) {
-        // Emitir solo RequestOrder (orderData ya tiene el formato correcto)
-        this.orderUpdated.emit({
-          id: activeOrder.id,
-          order: orderData as RequestOrder,
-        });
-      } else {
-        this.orderCreated.emit(orderData as RequestOrder);
-      }
-
-      this.orderSummary()?.clearCart();
-
-      this.pendingOrderData.set(null);
-      this.showCreateConfirmModal.set(false);
-      this.onCloseModal();
-    }
-  }
-
-  cancelCreateOrder() {
-    this.pendingOrderData.set(null);
-    this.showCreateConfirmModal.set(false);
-  }
-
-  onCloseModal() {
+  protected confirm(order: RequestOrder) {
+    const id = this.activeOrder()?.id;
+    if (id) this.orderUpdated.emit({ id, order });
+    else this.orderCreated.emit(order);
     this.closeModal.emit();
-    this.statusModifyModalChange.emit(false);
   }
 }

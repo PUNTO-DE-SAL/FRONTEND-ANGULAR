@@ -1,17 +1,26 @@
-<div class="fixed inset-0 bg-overlay z-50 flex items-center justify-center p-2 sm:p-4">
-  <div class="relative w-full max-w-3xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto custom-secondary-scrollbar rounded-xl shadow-2xl bg-surface border border-border/50">
-
+<div
+  class="fixed inset-0 bg-overlay z-50 flex items-center justify-center p-2 sm:p-4"
+>
+  <div
+    class="relative w-full max-w-3xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto custom-secondary-scrollbar rounded-xl shadow-2xl bg-surface border border-border/50"
+  >
     <!-- Header sticky -->
-    <header class="sticky top-0 z-10 px-5 py-4 border-b border-border bg-surface/95 backdrop-blur-sm">
+    <header
+      class="sticky top-0 z-10 px-5 py-4 border-b border-border bg-surface/95 backdrop-blur-sm"
+    >
       <div class="pr-8">
-        <h2 class="text-lg sm:text-xl font-bold text-text-primary leading-tight">
+        <h2
+          class="text-lg sm:text-xl font-bold text-text-primary leading-tight"
+        >
           Mesa {{ activeOrder().tableId }} — Detalle
         </h2>
-        <p class="text-xs text-text-muted mt-0.5 font-mono truncate">{{ activeOrder().id }}</p>
+        <p class="text-sm text-text-muted mt-0.5 font-mono truncate">
+          {{ activeOrder().id }}
+        </p>
       </div>
       <button
         class="absolute top-3.5 right-4 btn btn-ghost btn-sm btn-circle text-text-muted hover:text-text-primary"
-        (click)="onCloseModal()"
+        (click)="closeModal.emit()"
         aria-label="Cerrar"
       >
         <span class="fa-solid fa-xmark text-base"></span>
@@ -19,12 +28,14 @@
     </header>
 
     <main class="p-4 sm:p-6 space-y-5">
-
       <!-- Resumen -->
       <section class="bg-background-secondary rounded-xl p-4 sm:p-5">
-        <h3 class="text-sm font-semibold text-text-secondary uppercase tracking-wider mb-3">Resumen</h3>
+        <h3
+          class="text-sm font-semibold text-text-secondary uppercase tracking-wider mb-3"
+        >
+          Resumen
+        </h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-
           <div class="flex items-center gap-2">
             <span class="text-text-muted w-24 shrink-0">Estado</span>
             <app-status-badge [status]="activeOrder().orderStatus" />
@@ -32,16 +43,34 @@
 
           <div class="flex items-center gap-2">
             <span class="text-text-muted w-24 shrink-0">Hora</span>
-            <span class="text-text-primary font-mono text-xs bg-surface px-2 py-1 rounded-md border border-border">
-              {{ activeOrder().createdAt | date : 'HH:mm' }}
-              {{ getOrderAmPm(activeOrder()!) }}
+            <span
+              class="text-text-primary font-mono text-sm bg-surface px-2 py-1 rounded-md border border-border"
+            >
+              {{ activeOrder().createdAt | date: "HH:mm a" }}
             </span>
           </div>
 
           @if (activeOrder().comment) {
             <div class="sm:col-span-2 flex gap-2">
               <span class="text-text-muted w-24 shrink-0 pt-0.5">Nota</span>
-              <p class="text-text-primary italic text-sm flex-1">{{ activeOrder().comment }}</p>
+              <p class="text-text-primary italic text-sm flex-1">
+                {{ activeOrder().comment }}
+              </p>
+            </div>
+          }
+
+          @if (activeOrder().orderStatus === orderStatus.CANCELLED) {
+            <div class="sm:col-span-2 flex gap-2">
+              <span class="text-text-muted w-24 shrink-0">Cancelado</span>
+              <p class="text-text-primary flex-1">
+                {{ activeOrder().cancelReason || "Sin motivo registrado" }}
+                @if (activeOrder().cancelledBy) {
+                  <span class="text-text-muted">
+                    — {{ activeOrder().cancelledBy }},
+                    {{ activeOrder().cancelledAt | date: "dd/MM HH:mm" }}
+                  </span>
+                }
+              </p>
             </div>
           }
         </div>
@@ -49,7 +78,7 @@
 
       <!-- Tabla de productos -->
       <section class="overflow-x-auto rounded-xl border border-border/50">
-        <table class="min-w-full text-sm">
+        <table class="min-w-full text-xs">
           <thead class="bg-background-secondary border-b border-border/50">
             <tr class="text-text-muted text-xs uppercase tracking-wider">
               <th class="px-4 py-3 text-left font-medium">Producto</th>
@@ -64,11 +93,15 @@
                 <td class="px-4 py-3 font-medium text-text-primary">
                   {{ product.productName | titlecase }}
                 </td>
-                <td class="px-4 py-3 text-center text-text-secondary">{{ product.quantity }}</td>
+                <td class="px-4 py-3 text-center text-text-secondary">
+                  {{ product.quantity }}
+                </td>
                 <td class="px-4 py-3 text-right text-text-secondary font-mono">
                   S/ {{ product.unitPrice.toFixed(2) }}
                 </td>
-                <td class="px-4 py-3 text-right text-text-primary font-semibold font-mono">
+                <td
+                  class="px-4 py-3 text-right text-text-primary font-semibold font-mono"
+                >
                   S/ {{ product.subtotal.toFixed(2) }}
                 </td>
               </tr>
@@ -82,33 +115,39 @@
         <div class="w-full sm:w-72 space-y-2 text-sm">
           <div class="flex justify-between text-text-secondary">
             <span>Subtotal</span>
-            <span class="font-mono">S/ {{ calcSubtotal().toFixed(2) }}</span>
+            <span class="font-mono">S/ {{ breakdown().subtotal.toFixed(2) }}</span>
           </div>
           <div class="flex justify-between text-text-secondary">
             <span>IGV (18%)</span>
-            <span class="font-mono">S/ {{ calcTax().toFixed(2) }}</span>
+            <span class="font-mono">S/ {{ breakdown().igv.toFixed(2) }}</span>
           </div>
-          <div class="flex justify-between font-bold text-base text-text-primary border-t border-border pt-2 mt-1">
+          <div
+            class="flex justify-between font-bold text-base text-text-primary border-t border-border pt-2 mt-1"
+          >
             <span>Total</span>
-            <span class="font-mono text-brand">S/ {{ calcTotal().toFixed(2) }}</span>
+            <span class="font-mono text-brand"
+              >S/ {{ total().toFixed(2) }}</span
+            >
           </div>
         </div>
       </section>
 
       <!-- Botones de acción -->
       <div class="flex flex-col sm:flex-row gap-2 pt-1">
-
         @if (canProcessPayment() && isAtm()) {
-          @if (checkingPayment()) {
+          @if (existingPayment.status() === 'loading') {
             <!-- Verificando si ya existe un pago... -->
-            <button class="flex-1 btn h-11 bg-surface border-border text-text-secondary gap-2" disabled>
-              <span class="loading loading-spinner loading-xs"></span>
+            <button
+              class="sm:flex-1 btn h-11 bg-surface border-border text-text-secondary gap-2"
+              disabled
+            >
+              <span class="loading loading-spinner loading-sm"></span>
               Verificando pago...
             </button>
-          } @else if (existingPayment()) {
+          } @else if (isPaid()) {
             <!-- Pago ya registrado → redirigir a pagos -->
             <button
-              class="flex-1 btn h-11 bg-brand hover:bg-brand-dark text-white border-0 gap-2 transition-all"
+              class="sm:flex-1 btn h-11 bg-brand hover:bg-brand-dark text-white border-0 gap-2 transition-all"
               (click)="viewExistingPayment()"
             >
               <span class="fa-solid fa-receipt text-sm"></span>
@@ -117,8 +156,12 @@
           } @else {
             <!-- Sin pago → procesar -->
             <button
-              class="flex-1 btn h-11 text-white border-0 gap-2 transition-all
-                {{ culqiOrder() ? 'bg-brand hover:bg-brand-dark' : 'bg-orange-600 hover:bg-orange-700' }}"
+              class="sm:flex-1 btn h-11 text-white border-0 gap-2 transition-all
+                {{
+                culqiOrder()
+                  ? 'bg-brand hover:bg-brand-dark'
+                  : 'bg-orange-600 hover:bg-orange-700'
+              }}"
               (click)="openPayment()"
             >
               @if (culqiOrder()) {
@@ -132,19 +175,30 @@
           }
         }
 
-        @if (!isAtm()) {
+        @if (canDeliver()) {
           <button
-            class="flex-1 btn h-11 bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-nav gap-2 transition-all"
-            (click)="onStatusConfirmModifyModalChange()"
+            class="sm:flex-1 btn h-11 bg-status-to-ready hover:opacity-90 text-white border-0 font-semibold gap-2 transition-all"
+            [disabled]="isSaving()"
+            (click)="deliver()"
+          >
+            <span class="fa-solid fa-bell-concierge text-sm"></span>
+            Marcar entregado
+          </button>
+        }
+
+        @if (!isAtm() && isOpen()) {
+          <button
+            class="sm:flex-1 btn h-11 bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-nav gap-2 transition-all"
+            (click)="showConfirmModifyModal.set(true)"
           >
             <span class="fa-solid fa-pen-to-square text-sm"></span>
             Modificar
           </button>
         }
 
-        @if (activeOrder().orderStatus === orderStatus.PAID) {
+        @if (activeOrder().orderStatus === orderStatus.PAID && isCashier()) {
           <button
-            class="flex-1 btn h-11 bg-brand hover:bg-brand-dark text-white border-0 gap-2 transition-all"
+            class="sm:flex-1 btn h-11 bg-brand hover:bg-brand-dark text-white border-0 gap-2 transition-all"
             (click)="viewExistingPayment()"
           >
             <span class="fa-solid fa-receipt text-sm"></span>
@@ -152,43 +206,62 @@
           </button>
         }
 
-        @if (activeOrder().orderStatus !== orderStatus.PAID) {
+        @if (isOpen() && isCashier()) {
           <button
-            class="flex-1 btn h-11 bg-status-to-ready hover:opacity-90 text-white border-0 font-semibold gap-2 transition-all"
-            (click)="onStatusChange()"
+            class="btn h-11 bg-transparent border-red-500/40 text-red-400 hover:bg-red-500/10 gap-2 transition-all"
+            [disabled]="isSaving()"
+            (click)="showCancelModal.set(true)"
           >
-            <span class="fa-solid fa-check text-sm"></span>
-            {{ textConfirm() }}
+            <span class="fa-solid fa-ban text-sm"></span>
+            Cancelar pedido
           </button>
         }
-
       </div>
+
+      @if (isOpen() && !canProcessPayment()) {
+        <p class="pds-alert-info text-sm">
+          <span class="fa-solid fa-circle-info shrink-0"></span>
+          @if (inKitchen()) {
+            En cocina. Se podrá cobrar cuando se entregue en la mesa.
+          } @else if (activeOrder().orderStatus === orderStatus.READY) {
+            Listo en cocina: falta llevarlo a la mesa.
+          } @else {
+            Entregado: falta cobrarlo en caja.
+          }
+        </p>
+      } @else if (canProcessPayment() && !isAtm()) {
+        <p class="pds-alert-info text-sm">
+          <span class="fa-solid fa-circle-info shrink-0"></span>
+          Entregado: se cobra desde Pedidos.
+        </p>
+      }
     </main>
   </div>
 </div>
 
-<app-payment-checkout
-  [isOpen]="showPaymentModal()"
-  [order]="activeOrder()"
-  [paymentRequest]="paymentData()"
-  [existingOrder]="culqiOrder()"
-  (paymentSuccess)="onPaymentSuccess($event)"
-  (paymentError)="onPaymentError($event)"
-  (cancel)="onPaymentCancel()"
-/>
+@if (paymentRequest(); as request) {
+  <app-payment-checkout
+    [order]="activeOrder()"
+    [paymentRequest]="request"
+    [existingOrder]="culqiOrder()"
+    (qrChange)="onQrChange($event)"
+    (manualPaid)="onManualPaid($event)"
+    (closed)="paymentRequest.set(null)"
+  />
+}
 
 <app-confirm-modify-modal
   [isOpen]="showConfirmModifyModal()"
   [orderId]="activeOrder().id"
-  (confirm)="confirmStatusModifyModalChange($event)"
-  (cancel)="cancelConfirmModifyModalChange()"
+  (confirm)="confirmModify()"
+  (cancel)="showConfirmModifyModal.set(false)"
 />
 
-<app-confirm-status-modal
-  [isOpen]="showConfirmModal()"
-  [orderId]="activeOrder().id"
-  [confirmText]="textConfirm()"
-  [statusQuery]="changeStatusQuery()"
-  (confirm)="confirmStatusChange($event)"
-  (cancel)="cancelStatusChange()"
-/>
+@if (showCancelModal()) {
+  <app-cancel-order-modal
+    [tableId]="activeOrder().tableId"
+    [cooked]="activeOrder().orderStatus !== orderStatus.PENDING"
+    (confirm)="showCancelModal.set(false); cancelOrder($event)"
+    (closed)="showCancelModal.set(false)"
+  />
+}

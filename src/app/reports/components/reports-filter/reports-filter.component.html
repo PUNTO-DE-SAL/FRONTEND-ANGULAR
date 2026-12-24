@@ -1,0 +1,49 @@
+<div class="card bg-surface border border-border shadow-sm">
+  <div class="card-body p-4">
+    <div class="flex flex-wrap items-center gap-3">
+
+      <!-- Presets rápidos -->
+      <div class="join">
+        <button class="btn btn-xs join-item btn-ghost" (click)="setPreset(7)">7 días</button>
+        <button class="btn btn-xs join-item btn-ghost" (click)="setPreset(14)">14 días</button>
+        <button class="btn btn-xs join-item btn-ghost" (click)="setPreset(30)">30 días</button>
+      </div>
+
+      <span class="text-border select-none">|</span>
+
+      <!-- Trigger del picker -->
+      <button
+        popovertarget="reports-cally-popover"
+        class="btn btn-sm btn-ghost border border-border gap-2 font-mono text-xs min-w-52"
+        style="anchor-name:--reports-cally">
+        <span class="fa-solid fa-calendar-days text-text-muted"></span>
+        {{ displayText() }}
+        <span class="fa-solid fa-chevron-down text-text-muted text-[10px] ml-auto"></span>
+      </button>
+
+      <!-- Popover con Cally -->
+      <div
+        popover
+        id="reports-cally-popover"
+        #callyPopover
+        class="bg-surface border border-border rounded-2xl shadow-2xl p-3 m-0"
+        style="position-anchor:--reports-cally; inset:unset; top:calc(anchor(bottom) + 6px); left:anchor(left)">
+        <calendar-range
+          class="cally"
+          [attr.value]="rangeValue()"
+          (change)="onCalendarChange($event)">
+          <svg aria-label="Anterior" class="fill-current size-4" slot="previous"
+               xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M15.75 19.5 8.25 12l7.5-7.5"/>
+          </svg>
+          <svg aria-label="Siguiente" class="fill-current size-4" slot="next"
+               xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="m8.25 4.5 7.5 7.5-7.5 7.5"/>
+          </svg>
+          <calendar-month></calendar-month>
+        </calendar-range>
+      </div>
+
+    </div>
+  </div>
+</div>

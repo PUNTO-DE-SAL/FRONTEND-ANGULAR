@@ -1,6 +1,28 @@
+import { Data } from '@shared/interfaces/factiliza.interface';
 import { Client, CreateClientRequest } from '../interfaces/client.interface';
 
 export class ClientMapper {
+  static fromDocument(
+    documentNumber: string,
+    kind: 'dni' | 'ruc',
+    data: Data
+  ): CreateClientRequest {
+    const isDni = kind === 'dni';
+    return {
+      documentNumber,
+      name: isDni ? data.nombres : data.nombre_o_razon_social,
+      lastname: isDni
+        ? `${data.apellido_paterno} ${data.apellido_materno}`
+        : data.tipo_contribuyente || 'PERSONA JURIDICA',
+      phone: '',
+      email: '',
+      department: data.departamento ?? '',
+      province: data.provincia ?? '',
+      district: data.distrito ?? '',
+      completeAddress: (isDni ? data.direccion_completa : data.direccion) ?? '',
+    };
+  }
+
   static toCreateRequest(client: Client): CreateClientRequest {
     return {
       name: client.name ?? '',

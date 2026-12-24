@@ -1,0 +1,41 @@
+<div class="bg-surface border border-border rounded-2xl p-6 space-y-5">
+  <h2 class="text-base font-display font-semibold text-text-primary">Cuenta</h2>
+
+  <!-- Username -->
+  <form class="space-y-2" [formRoot]="usernameForm">
+    <label class="text-xs font-ui text-text-secondary" for="profile-username">Nombre de usuario</label>
+    <div class="flex gap-2">
+      <input id="profile-username" type="text" placeholder="username" class="pds-input flex-1"
+             [formField]="usernameForm.username" />
+      <button type="submit" class="pds-btn-secondary btn-sm shrink-0"
+              [disabled]="usernameForm().submitting()">
+        @if (usernameForm().submitting()) { <span class="loading loading-spinner loading-xs"></span> }
+        @else { Guardar }
+      </button>
+    </div>
+    @if (usernameSuccess()) {
+      <p class="text-xs text-status-ready font-ui">Usuario actualizado.</p>
+    }
+    <app-field-error [state]="usernameForm.username()" />
+    <app-field-error [state]="usernameForm()" />
+  </form>
+
+  <!-- Email -->
+  <form class="space-y-2" [formRoot]="emailForm">
+    <label class="text-xs font-ui text-text-secondary" for="profile-email">Correo electrónico</label>
+    <div class="flex gap-2">
+      <input id="profile-email" type="email" placeholder="correo@ejemplo.com" class="pds-input flex-1"
+             [formField]="emailForm.email" />
+      <button type="submit" class="pds-btn-secondary btn-sm shrink-0"
+              [disabled]="emailForm().submitting()">
+        @if (emailForm().submitting()) { <span class="loading loading-spinner loading-xs"></span> }
+        @else { Guardar }
+      </button>
+    </div>
+    @if (emailSuccess()) {
+      <p class="text-xs text-status-ready font-ui">Correo actualizado.</p>
+    }
+    <app-field-error [state]="emailForm.email()" />
+    <app-field-error [state]="emailForm()" />
+  </form>
+</div>

@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
-import { Voucher } from '../../interfaces/voucher.interface';
+import { Voucher } from '@vouchers/interfaces/voucher.interface';
 import { VoucherListItemComponent } from './voucher-list-item/voucher-list-item.component';
-import { PaginationComponent } from '@src/app/shared/components/pagination/pagination.component';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 @Component({
   selector: 'app-voucher-list',

@@ -123,18 +123,18 @@
         </p>
       </div>
 
-      <!-- Completados hoy -->
+      <!-- Por cobrar -->
       <div class="pds-card p-5 flex flex-col gap-2">
         <div class="flex items-center justify-between">
-          <span class="pds-section-title mb-0">Completados hoy</span>
+          <span class="pds-section-title mb-0">Por cobrar</span>
           <span
-            class="fa-solid fa-circle-check text-status-ready text-lg"
+            class="fa-solid fa-cash-register text-status-delivered text-lg"
           ></span>
         </div>
         <p class="text-3xl font-bold text-text-primary font-mono">
-          {{ s.completedToday }}
+          {{ s.unpaidOrders }}
         </p>
-        <p class="text-xs text-text-muted">pedidos finalizados</p>
+        <p class="text-xs text-text-muted">S/ {{ s.unpaidTotal.toFixed(2) }} entregados sin pagar</p>
       </div>
     </div>
 
