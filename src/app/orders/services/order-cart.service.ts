@@ -1,8 +1,8 @@
 import { computed, Service, signal } from '@angular/core';
 
 import { Product } from '@products/interfaces/product.type';
-import { UUID } from '../interfaces/order.interface';
-import { orderTotal, splitIgv } from '../utils/order-pricing';
+import { ContentOrder, UUID } from '../interfaces/order.interface';
+import { orderTotal } from '../utils/order-pricing';
 
 export interface CartItem {
   product: Product;
@@ -10,6 +10,8 @@ export interface CartItem {
   subtotal: number;
   servedQuantity?: number;
   orderId?: UUID;
+  /** Versión del pedido de la que salió esta línea. */
+  revision?: number;
 }
 
 /** Pedido en preparación de cada mesa; cambiar de mesa no pierde lo elegido en las demás. */
@@ -29,7 +31,7 @@ export class OrderCartService {
     this.cartItems().reduce((total, { quantity }) => total + quantity, 0),
   );
 
-  /** Los precios incluyen IGV: subtotal e impuesto son un desglose del total. */
+  /** Los precios ya incluyen IGV. */
   readonly total = computed(() =>
     orderTotal(
       this.cartItems().map(({ product, quantity }) => ({
@@ -39,8 +41,6 @@ export class OrderCartService {
       })),
     ),
   );
-  readonly subtotal = computed(() => splitIgv(this.total()).subtotal);
-  readonly tax = computed(() => splitIgv(this.total()).igv);
 
   /** Mesas con productos elegidos y todavía sin guardar. */
   readonly pendingTables = computed(
@@ -58,18 +58,25 @@ export class OrderCartService {
     else this.setItems([...this.cartItems(), toItem(product, 1)]);
   }
 
-  /** Coloca una línea de un pedido ya guardado; si se editó y no se pudo guardar, respeta esa cantidad. */
-  setOrderedProduct(product: Product, quantity: number, servedQuantity: number, orderId: UUID) {
-    if (quantity <= 0) return;
-    const current = this.find(product.id);
-    const wanted =
-      current?.orderId === orderId ? Math.max(current.quantity, servedQuantity) : quantity;
-    const item = { ...toItem(product, wanted), servedQuantity, orderId };
-    this.setItems(
-      current
-        ? this.cartItems().map((current) => (current.product.id === product.id ? item : current))
-        : [...this.cartItems(), item],
+  /**
+   * Coloca las líneas de un pedido guardado, con el precio y el tipo que tenían al pedirse.
+   * Si se editaron y no se pudo guardar respeta esas cantidades, salvo que otra persona haya
+   * cambiado el pedido: entonces vale lo guardado y solo se conservan los productos nuevos.
+   */
+  loadOrder({ id: orderId, revision, productOrders }: ContentOrder, products: Map<number, Product>) {
+    const cart = this.cartItems().filter(
+      (item) => !item.orderId || (item.orderId === orderId && item.revision === revision),
     );
+    const lines = productOrders.flatMap((line) => {
+      const product = products.get(line.productId);
+      if (!product || line.quantity <= 0) return [];
+      const edited = cart.find((item) => item.product.id === line.productId && item.orderId);
+      const { unitPrice: price, productTypeName, servedQuantity } = line;
+      const quantity = edited ? Math.max(edited.quantity, servedQuantity) : line.quantity;
+      return { ...toItem({ ...product, price, productTypeName }, quantity), servedQuantity, orderId, revision };
+    });
+    const loaded = new Set(lines.map(({ product }) => product.id));
+    this.setItems([...lines, ...cart.filter(({ product }) => !loaded.has(product.id))]);
   }
 
   /** Lo ya servido no se puede quitar. */
@@ -102,6 +109,11 @@ export class OrderCartService {
   restoreCart(tableId: number, items: CartItem[], comment: string) {
     this.setItems(items, tableId);
     this.commentsByTable.set(tableId, comment);
+  }
+
+  /** Tras un choque con los cambios de otra persona solo se conservan los productos agregados. */
+  restoreAdded(tableId: number, items: CartItem[]) {
+    this.setItems(items.filter(({ orderId }) => !orderId), tableId);
   }
 
   restoredComment(tableId: number): string {

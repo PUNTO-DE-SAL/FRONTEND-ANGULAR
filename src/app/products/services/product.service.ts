@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { map, Observable, of, tap } from 'rxjs';
+import { map, merge, Observable, of, tap } from 'rxjs';
 
 import { environment } from '@environments/environment';
 import { WebSocketService } from '@shared/services/websocket.service';
@@ -18,7 +18,8 @@ import {
 import { ProductMapper, ProductTypeMapper } from '../mapper/product-mapper';
 
 const CACHE_TTL = 5 * 60 * 1000;
-const PAGE = { page: 1, limit: 10 };
+/** Categorías y productos se muestran completos, sin paginar. */
+const ALL = { page: 1, limit: 500 };
 
 @Service()
 export class ProductService {
@@ -33,12 +34,11 @@ export class ProductService {
   readonly version = this.changes.asReadonly();
 
   constructor() {
-    // Cambios de disponibilidad hechos por otros usuarios
-    inject(WebSocketService)
-      .productEvents$.pipe(takeUntilDestroyed())
-      .subscribe((event) => {
-        if (event.type === 'PRODUCT_AVAILABILITY') this.notifyChange();
-      });
+    // Cambios hechos por otros usuarios, o que se pudieron perder sin conexión
+    const ws = inject(WebSocketService);
+    merge(ws.productEvents$, ws.reconnected$)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.notifyChange());
   }
 
   /** Cambia solo la disponibilidad del producto. */
@@ -88,7 +88,7 @@ export class ProductService {
   searchByName(name: string): Observable<Product[]> {
     return this.http.get<Product[]>(
       `${this.productsUrl}/name-contains/${encodeURIComponent(name)}`,
-      { params: PAGE },
+      { params: ALL },
     );
   }
 
@@ -96,7 +96,7 @@ export class ProductService {
     return this.cached(
       'types',
       this.http
-        .get<RESTProductType>(`${environment.API_URL}/products-types`, { params: PAGE })
+        .get<RESTProductType>(`${environment.API_URL}/products-types`, { params: ALL })
         .pipe(map(({ content }) => ProductTypeMapper.mapRestProductsTypeToProductTypeArray(content))),
     );
   }
@@ -105,7 +105,7 @@ export class ProductService {
     return this.cached(
       `type-${productTypeId}`,
       this.http
-        .get<RESTProduct>(`${this.productsUrl}/by-product-type/${productTypeId}`, { params: PAGE })
+        .get<RESTProduct>(`${this.productsUrl}/by-product-type/${productTypeId}`, { params: ALL })
         .pipe(map(({ content }) => ProductMapper.mapRestProductsToProductArray(content))),
     );
   }

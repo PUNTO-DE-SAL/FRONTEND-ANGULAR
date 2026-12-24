@@ -33,8 +33,6 @@ export class ClientFormInlineComponent {
     linkedSignal<CreateClientRequest>(() => ({ ...EMPTY_FORM, ...this.initialData() })),
     (path) => {
       notBlank(path.name, 'El nombre es requerido');
-      notBlank(path.phone, 'El teléfono es requerido');
-      notBlank(path.email, 'El email es requerido');
     },
     { submission: { action: () => this.save() } },
   );
@@ -63,18 +61,10 @@ export class ClientFormInlineComponent {
     }
   }
 
-  protected useGenericContactData() {
-    this.clientForm().value.update((current) => ({
-      ...current,
-      phone: '999000000',
-      email: `${current.documentNumber || 'cliente'}@cliente.pe`,
-    }));
-  }
-
   private async save() {
     const value = this.clientForm().value();
     const phone = value.phone.trim();
-    const data = { ...value, phone: phone.startsWith('+51') ? phone : `+51${phone}` };
+    const data = { ...value, phone: !phone || phone.startsWith('+51') ? phone : `+51${phone}` };
     const id = this.editClientId();
 
     try {

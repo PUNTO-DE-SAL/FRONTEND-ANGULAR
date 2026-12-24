@@ -23,10 +23,12 @@ import {
   round2,
   toRecipeRequest,
 } from '../../forms/product.form';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 @Component({
   selector: 'app-add-product-page',
   imports: [
+    SkeletonComponent,
     FormRoot,
     RecipeModalComponent,
     ProductFieldsComponent,
@@ -77,7 +79,7 @@ export class AddProductPageComponent {
   }
 
   private async save() {
-    const { name, price, description, typeId, quantity, recipe } = this.product();
+    const { name, price, description, typeId, quantity, minStock, recipe } = this.product();
     try {
       await firstValueFrom(
         this.productService.createProduct({
@@ -86,7 +88,7 @@ export class AddProductPageComponent {
           description: description.trim(),
           productTypeId: Number(typeId),
           ...(this.ownStock()
-            ? { initialQuantity: quantity! }
+            ? { initialQuantity: quantity!, minStock: minStock ?? 0 }
             : { recipe: toRecipeRequest(recipe) }),
         }),
       );

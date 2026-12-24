@@ -10,10 +10,12 @@ import { OrderStatusComponent } from '../../components/order-header-status/order
 import { OrderListComponent } from '../../components/order-list/order-list.component';
 import { OrderStatus, RESTOrder } from '../../interfaces/order.interface';
 import { OrderService } from '../../services/order.service';
+import { DateFilterComponent } from '@shared/components/date-filter/date-filter.component';
+import { ANY_DATE, DateRange } from '@shared/utils/date-range.utils';
 
 @Component({
   selector: 'app-orders-page',
-  imports: [OrderListComponent, OrderStatusComponent, KpiCardComponent],
+  imports: [DateFilterComponent, OrderListComponent, OrderStatusComponent, KpiCardComponent],
   templateUrl: './orders-page.component.html',
 })
 export default class OrdersPageComponent {
@@ -26,17 +28,15 @@ export default class OrdersPageComponent {
   protected readonly tableNumber = signal<number | null>(null);
   private readonly searchedTable = debouncedSignal(this.tableNumber, 500);
 
-  /** La mesa buscada tiene prioridad sobre el filtro de estado. */
+  protected readonly dates = signal(ANY_DATE);
+
   protected readonly orderResource = rxResource({
     params: () => ({
       page: this.currentPage(),
-      status: this.status(),
-      table: this.searchedTable(),
+      filters: { status: this.status(), tableNumber: this.searchedTable(), dates: this.dates() },
     }),
-    stream: ({ params: { page, status, table } }) =>
-      table
-        ? this.orderService.fetchByTable(table, { page, limit: 5 })
-        : this.orderService.fetchOrders(status, { page, limit: 5 }),
+    stream: ({ params: { page, filters } }) =>
+      this.orderService.fetchOrders(filters, { page, limit: 5 }),
   });
 
   private readonly result = computed(() => valueOr<RESTOrder | null>(this.orderResource, null));
@@ -65,6 +65,11 @@ export default class OrdersPageComponent {
 
   protected onTableSearch(table: number | null) {
     this.tableNumber.set(table);
+    this.pagination.resetPage();
+  }
+
+  protected onDates(dates: DateRange) {
+    this.dates.set(dates);
     this.pagination.resetPage();
   }
 

@@ -1,13 +1,8 @@
 <div
-  class="font-display relative grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 my-4 min-h-[300px]"
+  class="font-display relative grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 my-4 min-h-[300px]"
 >
   @if (isLoading()) {
-    <div class="absolute inset-0 flex items-center justify-center bg-surface/80 backdrop-blur-sm rounded-xl z-10">
-      <div class="flex flex-col items-center gap-3">
-        <span class="loading loading-bars loading-lg text-brand"></span>
-        <span class="text-text-primary font-medium text-sm">Cargando mesas...</span>
-      </div>
-    </div>
+    <app-skeleton class="col-span-full" variant="cards" [count]="8" label="Cargando mesas..." />
 
   } @else if (errorMessage()) {
     <div class="absolute inset-0 flex items-center justify-center bg-surface/90 rounded-xl z-10">
@@ -21,12 +16,24 @@
 
   } @else if (tables().length > 0) {
     @for (table of tables(); track table.id) {
-      <app-table-list-item
-        class="min-h-[180px] sm:min-h-[200px]"
-        [table]="table"
-        [activeOrder]="activeOrdersByTable().get(table.id) ?? null"
-        (tableSelected)="openTable($event)"
-      />
+      <div class="relative min-h-36 sm:min-h-[200px]">
+        <app-table-list-item
+          [table]="table"
+          [activeOrder]="activeOrdersByTable().get(table.id) ?? null"
+          (tableSelected)="openTable($event)"
+        />
+        @if (canEdit()) {
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm btn-circle absolute bottom-1 right-1 sm:bottom-2 sm:right-2 z-10 text-text-muted hover:text-brand"
+            [attr.aria-label]="'Editar mesa ' + table.number"
+            title="Editar mesa"
+            (click)="edit.emit(table)"
+          >
+            <span class="fa-solid fa-pen"></span>
+          </button>
+        }
+      </div>
     }
 
   } @else {

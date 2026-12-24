@@ -6,10 +6,11 @@ import { Pensionista, PensionistaConsumo } from '@pensionistas/interfaces/pensio
 import { PensionistaService } from '@pensionistas/services/pensionista.service';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { valueOr } from '@shared/utils/resource.utils';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 @Component({
   selector: 'app-pensionista-historial-modal',
-  imports: [DatePipe, DecimalPipe, LoadErrorComponent],
+  imports: [SkeletonComponent, DatePipe, DecimalPipe, LoadErrorComponent],
   templateUrl: './pensionista-historial-modal.component.html',
 })
 export class PensionistaHistorialModalComponent {

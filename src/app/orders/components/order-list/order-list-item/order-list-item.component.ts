@@ -12,10 +12,12 @@ import {
   ORDER_STATUS_LABELS,
 } from '@src/app/shared/utils/order-status.utils';
 import { StatusBadgeComponent } from '@src/app/shared/components/status-badge/status-badge.component';
+import { OrderPlacePipe } from '@orders/utils/order-place.pipe';
 
 @Component({
   selector: 'app-order-list-item',
-  imports: [TitleCasePipe, DatePipe, StatusBadgeComponent],
+  host: { class: 'block' },
+  imports: [OrderPlacePipe, TitleCasePipe, DatePipe, StatusBadgeComponent],
   templateUrl: './order-list-item.component.html',
 })
 export class OrderListItemComponent {

@@ -5,51 +5,71 @@ import { TestBed } from '@angular/core/testing';
 
 import { CreateVoucherModalComponent } from './create-voucher-modal.component';
 
-const product = (id: number, productTypeName: string, quantity: number, unitPrice: number) => ({
-  id,
-  productId: id,
-  productName: `Producto ${id}`,
-  productTypeName,
-  quantity,
-  unitPrice,
-  subtotal: quantity * unitPrice,
-});
-
 describe('CreateVoucherModalComponent', () => {
-  const generate = (amount: number) => {
+  const setup = async (settings: object = { enabled: true, problem: null }) => {
     TestBed.configureTestingModule({
-      providers: [
-        provideZonelessChangeDetection(),
-        provideHttpClient(withXhr()),
-        provideHttpClientTesting(),
-      ],
+      providers: [provideZonelessChangeDetection(), provideHttpClient(withXhr()), provideHttpClientTesting()],
     });
     const fixture = TestBed.createComponent(CreateVoucherModalComponent);
     fixture.componentRef.setInput('payment', {
-      id: 1,
-      amount,
-      state: 'paid',
-      customer: { id: 1, name: 'Ana', lastname: 'Prueba', documentNumber: '00000000', documentType: 'DNI' },
-      order: { productOrders: [product(14, 'SEGUNDOS', 2, 10), product(1, 'ENTRADAS', 3, 5)] },
+      id: 9, amount: 1000, state: 'paid', paymentType: 'CASH', order: { productOrders: [] },
     });
-    fixture.componentInstance.generateVoucher();
-    return fixture.componentInstance;
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    const settle = async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+      await fixture.whenStable();
+    };
+    http.expectOne((r) => r.url.endsWith('/vouchers/settings')).flush(settings);
+    await settle();
+    const element: HTMLElement = fixture.nativeElement;
+    const submit = element.querySelector<HTMLButtonElement>('.pds-modal-footer .pds-btn-primary')!;
+    const issue = () => http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/vouchers'));
+    return { http, element, submit, issue, settle };
   };
 
-  it('factura solo lo cobrado: la entrada excedente y los segundos', () => {
-    generate(2500);
-    const { body } = TestBed.inject(HttpTestingController).expectOne((r) =>
-      r.url.endsWith('/nubefact/receipt'),
-    ).request;
+  const voucher = { id: 1, series: 'BBB1', number: '7', voucherType: 'RECEIPT', pdfUrl: '' };
 
-    expect(body.total).toBe(25);
-    expect(body.total_gravada + body.total_igv).toBeCloseTo(25, 2);
-    expect(body.items.map((i: { cantidad: number }) => i.cantidad)).toEqual([2, 1]);
+  it('emite una boleta sin cliente y no deja emitirla dos veces', async () => {
+    const { element, submit, issue, settle } = await setup();
+    submit.click();
+    const request = issue();
+    expect(request.request.body).toEqual({ paymentId: 9, type: 'RECEIPT', customerId: null });
+    request.flush({ ...voucher, status: 'ACCEPTED', pdfUrl: 'http://x/1.pdf' });
+    await settle();
+    expect(element.textContent).toContain('Boleta BBB1-000007 emitida');
+    expect(submit.disabled).toBe(true);
   });
 
-  it('no emite si el detalle no coincide con el monto cobrado', () => {
-    const component = generate(3500);
-    TestBed.inject(HttpTestingController).expectNone((r) => r.url.includes('/nubefact/'));
-    expect(component.errorMessage()).toContain('se cobró S/ 35.00');
+  it('avisa que no se emita otra si Nubefact no respondió', async () => {
+    const { element, submit, issue, settle } = await setup();
+    submit.click();
+    issue().flush({ ...voucher, status: 'PENDING' });
+    await settle();
+    expect(element.textContent).toContain('No emitas otra');
+    expect(submit.disabled).toBe(true);
+  });
+
+  it('muestra el motivo del rechazo y permite corregir', async () => {
+    const { element, submit, issue, settle } = await setup();
+    submit.click();
+    issue().flush({ message: 'Nubefact rechazó la operación: RUC' }, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    expect(element.textContent).toContain('RUC');
+    expect(submit.disabled).toBe(false);
+  });
+
+  it('ofrece factura solo si el negocio tiene serie de facturas', async () => {
+    const { element } = await setup({ enabled: true, problem: null, invoiceSeries: '', igvRate: 0 });
+    expect(element.textContent).not.toContain('Requiere RUC');
+    TestBed.resetTestingModule();
+    const other = await setup({ enabled: true, problem: null, invoiceSeries: 'FFF1', igvRate: 18 });
+    expect(other.element.textContent).toContain('Requiere RUC');
+  });
+
+  it('no permite emitir con la facturación apagada', async () => {
+    const { element, submit } = await setup({ enabled: false, problem: 'No está activada' });
+    expect(submit.disabled).toBe(true);
+    expect(element.textContent).toContain('No está activada');
   });
 });

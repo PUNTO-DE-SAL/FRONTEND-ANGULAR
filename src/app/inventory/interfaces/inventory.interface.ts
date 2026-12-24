@@ -147,6 +147,7 @@ export interface InventoryRequest {
   quantity: number;
   type: InventoryType;
   unitOfMeasure: UnitOfMeasure;
+  minStock?: number;
 }
 
 /**
@@ -159,6 +160,8 @@ export interface InventoryResponse {
   quantity: number;
   type: InventoryType;
   unitOfMeasure: UnitOfMeasure;
+  /** Con esta cantidad o menos se avisa; 0 avisa solo al agotarse. */
+  minStock: number;
 }
 
 /**
@@ -168,8 +171,11 @@ export interface InventoryResponse {
 export interface InventoryUpdate {
   name?: string;
   quantity?: number;
+  /** Cantidad que se veía al editar: el backend aplica la diferencia y no pisa las ventas de mientras. */
+  previousQuantity?: number;
   type?: InventoryType;
   unitOfMeasure?: UnitOfMeasure;
+  minStock?: number;
 }
 
 /**
@@ -284,6 +290,8 @@ export interface UnifiedInventoryItem {
   quantity?: number;
   unitOfMeasure?: UnitOfMeasure;
   inventoryType?: InventoryType;
+  /** Solo lo que tiene stock propio: insumos, bebidas y descartables. */
+  minStock?: number;
   // Campos de producto
   price?: number;
   description?: string;
@@ -388,14 +396,14 @@ export function validateUnitChange(
 }
 
 /**
- * Valida que la cantidad sea válida (positiva)
+ * Valida que la cantidad sea válida: 0 es un insumo agotado
  */
 export function validateQuantity(quantity: number): { valid: boolean; message?: string } {
   if (quantity === null || quantity === undefined) {
     return { valid: false, message: 'La cantidad no puede ser nula' };
   }
-  if (quantity <= 0) {
-    return { valid: false, message: 'La cantidad debe ser mayor a 0' };
+  if (quantity < 0) {
+    return { valid: false, message: 'La cantidad no puede ser negativa' };
   }
   return { valid: true };
 }

@@ -11,10 +11,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom, timer } from 'rxjs';
 
 import { ClientSelectorComponent } from '@clients/components/client-selector/client-selector.component';
 import { Client } from '@clients/interfaces/client.interface';
+import { Voucher } from '@vouchers/interfaces/voucher.interface';
+import { BillingSettingsService } from '@vouchers/services/billing-settings.service';
+import { isActive, voucherNumber, voucherTypeLabel } from '@vouchers/utils/voucher-labels';
+import { CreateVoucherModalComponent } from '../create-voucher-modal/create-voucher-modal.component';
 import { ContentOrder } from '@orders/interfaces/order.interface';
 import {
   CreateCulqiOrder,
@@ -29,6 +34,8 @@ import { valueOr } from '@shared/utils/resource.utils';
 import { ContentPayment, DirectWallet, PaymentType, WalletQr } from '../../interfaces/payments.inteface';
 import { PaymentsService } from '../../services/payments.service';
 import { CULQI_ENABLED, PAYMENT_TYPE_LABELS } from '../../utils/payment-labels';
+import { orderPlace, OrderPlacePipe } from '@orders/utils/order-place.pipe';
+import { ShiftService } from '@shifts/services/shift.service';
 
 /** Límites de Culqi para Yape y Plin, en céntimos */
 const WALLET_MIN = 600;
@@ -42,12 +49,14 @@ const QR_ERRORS: Record<string, string> = {
 /** Cobro de un pedido. Se monta al empezar a cobrar, así siempre arranca limpio. */
 @Component({
   selector: 'app-payment-checkout',
-  imports: [DatePipe, ClientSelectorComponent, LoadErrorComponent],
+  imports: [OrderPlacePipe, RouterLink, DatePipe, ClientSelectorComponent, LoadErrorComponent, CreateVoucherModalComponent],
   templateUrl: './payment-checkout.component.html',
 })
 export class PaymentCheckoutComponent {
   private readonly culqiService = inject(CulqiService);
   private readonly paymentsService = inject(PaymentsService);
+  private readonly billingSettings = inject(BillingSettingsService);
+  private readonly shiftService = inject(ShiftService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly order = input.required<ContentOrder>();
@@ -74,6 +83,17 @@ export class PaymentCheckoutComponent {
     .map((method) => ({ ...method, label: PAYMENT_TYPE_LABELS[method.type] }));
   protected readonly method = signal(PaymentType.YAPE);
   protected readonly methodLabel = computed(() => PAYMENT_TYPE_LABELS[this.method()]);
+  private readonly shiftResource = rxResource({
+    params: () => this.method() === PaymentType.CASH || undefined,
+    stream: () => this.shiftService.getCurrentShift(),
+  });
+  /** El efectivo entra a un turno: sin uno abierto no se puede cobrar así. */
+  protected readonly withoutShift = computed(
+    () =>
+      this.method() === PaymentType.CASH &&
+      this.shiftResource.hasValue() &&
+      !this.shiftResource.value(),
+  );
   protected readonly client = signal<Client | null>(null);
   protected readonly isProcessing = signal(false);
   protected readonly errorMessage = signal('');
@@ -82,6 +102,21 @@ export class PaymentCheckoutComponent {
   protected readonly qr = linkedSignal(() => this.existingOrder());
   protected readonly qrError = computed(() => QR_ERRORS[this.qr()?.state.toLowerCase() ?? ''] ?? '');
   protected readonly manualPayment = signal<ContentPayment | null>(null);
+  /** Con la facturación apagada no se ofrece emitir */
+  protected readonly billing = computed(() => {
+    const settings = this.billingSettings.settings();
+    return settings?.enabled ? settings : null;
+  });
+  protected readonly issuingVoucher = signal(false);
+  protected readonly voucher = signal<Voucher | null>(null);
+  protected readonly voucherName = computed(() => {
+    const voucher = this.voucher();
+    return voucher ? `${voucherTypeLabel(voucher)} ${voucherNumber(voucher)}` : '';
+  });
+  protected readonly canIssue = computed(() => {
+    const voucher = this.voucher();
+    return !!this.billing() && (!voucher || !isActive(voucher));
+  });
   protected readonly manualLabel = computed(
     () => PAYMENT_TYPE_LABELS[this.manualPayment()?.paymentType ?? PaymentType.CASH],
   );
@@ -161,7 +196,7 @@ export class PaymentCheckoutComponent {
   }
 
   private async registerPayment(paymentType: PaymentType.CASH | DirectWallet) {
-    const { id, tableId } = this.order();
+    const { id } = this.order();
     this.isProcessing.set(true);
     try {
       const payment = await firstValueFrom(
@@ -169,7 +204,7 @@ export class PaymentCheckoutComponent {
           orderId: id,
           customerId: this.client()?.id ?? null,
           paymentType,
-          description: `Order ${id} - Mesa ${tableId}`,
+          description: `Order ${id} - ${orderPlace(this.order())}`,
         }),
       );
       this.manualPayment.set(payment);

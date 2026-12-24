@@ -6,43 +6,43 @@
   </div>
 } @else if (summary()) {
   @let s = summary()!;
-  <div class="stats stats-horizontal bg-surface border border-border shadow-sm w-full overflow-x-auto">
-    <div class="stat">
-      <div class="stat-figure text-brand">
+  <div class="grid grid-cols-2 xl:grid-cols-4 gap-px overflow-hidden rounded-box bg-border border border-border shadow-sm">
+    <div class="stat bg-surface border-0 px-4 sm:px-6">
+      <div class="stat-figure max-sm:hidden text-brand">
         <span class="fa-solid fa-money-bill-wave text-2xl"></span>
       </div>
-      <div class="stat-title text-text-muted text-xs">Ingresos totales</div>
-      <div class="stat-value text-text-primary text-2xl font-mono">S/ {{ s.totalRevenue | number:'1.2-2' }}</div>
-      <div class="stat-desc text-text-muted">período seleccionado</div>
+      <div class="stat-title whitespace-normal text-text-muted text-xs">Ingresos totales</div>
+      <div class="stat-value text-text-primary text-xl sm:text-2xl max-sm:tracking-tighter font-mono">S/ {{ s.totalRevenue | number:'1.2-2' }}</div>
+      <div class="stat-desc whitespace-normal text-text-muted">período seleccionado</div>
     </div>
 
-    <div class="stat">
-      <div class="stat-figure text-status-preparing">
+    <div class="stat bg-surface border-0 px-4 sm:px-6">
+      <div class="stat-figure max-sm:hidden text-status-preparing">
         <span class="fa-solid fa-receipt text-2xl"></span>
       </div>
-      <div class="stat-title text-text-muted text-xs">Pedidos pagados</div>
-      <div class="stat-value text-text-primary text-2xl font-mono">{{ s.totalOrders }}</div>
-      <div class="stat-desc text-text-muted">órdenes completadas</div>
+      <div class="stat-title whitespace-normal text-text-muted text-xs">Pedidos pagados</div>
+      <div class="stat-value text-text-primary text-xl sm:text-2xl max-sm:tracking-tighter font-mono">{{ s.totalOrders }}</div>
+      <div class="stat-desc whitespace-normal text-text-muted">órdenes completadas</div>
     </div>
 
-    <div class="stat">
-      <div class="stat-figure text-status-ready">
+    <div class="stat bg-surface border-0 px-4 sm:px-6">
+      <div class="stat-figure max-sm:hidden text-status-ready">
         <span class="fa-solid fa-chart-line text-2xl"></span>
       </div>
-      <div class="stat-title text-text-muted text-xs">Ticket promedio</div>
-      <div class="stat-value text-text-primary text-2xl font-mono">S/ {{ s.averageTicket | number:'1.2-2' }}</div>
-      <div class="stat-desc text-text-muted">por pedido</div>
+      <div class="stat-title whitespace-normal text-text-muted text-xs">Ticket promedio</div>
+      <div class="stat-value text-text-primary text-xl sm:text-2xl max-sm:tracking-tighter font-mono">S/ {{ s.averageTicket | number:'1.2-2' }}</div>
+      <div class="stat-desc whitespace-normal text-text-muted">por pedido</div>
     </div>
 
-    <div class="stat">
-      <div class="stat-figure text-text-muted">
+    <div class="stat bg-surface border-0 px-4 sm:px-6">
+      <div class="stat-figure max-sm:hidden text-text-muted">
         <span class="fa-solid fa-wallet text-2xl"></span>
       </div>
-      <div class="stat-title text-text-muted text-xs">Tipo de pago</div>
+      <div class="stat-title whitespace-normal text-text-muted text-xs">Tipo de pago</div>
       <div class="stat-value text-text-primary text-base font-mono leading-tight mt-1">
         <div class="flex flex-col gap-0.5">
-          <span class="text-sm">Efectivo: S/ {{ s.totalCashRevenue | number:'1.2-2' }}</span>
-          <span class="text-sm">Digital: S/ {{ s.totalWalletRevenue | number:'1.2-2' }}</span>
+          <span class="text-xs sm:text-sm max-sm:tracking-tighter">Efectivo: S/ {{ s.totalCashRevenue | number:'1.2-2' }}</span>
+          <span class="text-xs sm:text-sm max-sm:tracking-tighter">Digital: S/ {{ s.totalWalletRevenue | number:'1.2-2' }}</span>
         </div>
       </div>
     </div>

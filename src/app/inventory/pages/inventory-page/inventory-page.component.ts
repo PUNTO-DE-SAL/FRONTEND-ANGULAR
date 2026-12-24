@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 
@@ -19,10 +19,15 @@ import { PageHeaderComponent } from '@src/app/shared/components/page-header/page
 import { KpiCardComponent } from '@src/app/shared/components/kpi-card/kpi-card.component';
 import { PaginationComponent } from '@src/app/shared/components/pagination/pagination.component';
 import { PaginationService } from '@src/app/shared/components/pagination/pagination.service';
+import { matchesSearch } from '@shared/utils/search.utils';
 
-type ViewFilter = 'all' | 'products' | 'insumos';
+type ViewFilter = 'all' | 'products' | 'insumos' | 'low';
 
 const ITEMS_PER_PAGE = 10;
+
+/** Llegó a su stock mínimo o se agotó. Los platos no tienen stock propio. */
+const isLow = ({ quantity, minStock }: UnifiedInventoryItem) =>
+  quantity != null && minStock != null && quantity <= minStock;
 
 @Component({
   selector: 'app-inventory-page',
@@ -37,7 +42,9 @@ export class InventoryPageComponent {
 
   // Filtros
   searchTerm            = signal('');
-  viewFilter            = signal<ViewFilter>('all');
+  /** Filtro inicial que llega en la dirección, p. ej. `?view=low` desde el dashboard. */
+  readonly view         = input<ViewFilter>();
+  viewFilter            = linkedSignal<ViewFilter>(() => this.view() ?? 'all');
   productCategoryFilter = signal<number | null>(null);
 
   // Paginación local (usa PaginationService como fuente de verdad)
@@ -47,6 +54,7 @@ export class InventoryPageComponent {
     { value: 'all',      label: 'Todos'     },
     { value: 'products', label: 'Productos' },
     { value: 'insumos',  label: 'Items'     },
+    { value: 'low',      label: 'Reponer'   },
   ];
 
   // Tipos de productos (cargar una sola vez)
@@ -61,13 +69,13 @@ export class InventoryPageComponent {
   // Recursos - traemos todos los datos, filtrado se hace localmente
   inventoryResource = rxResource({
     stream: () => {
-      return this.inventoryService.findAll({ page: 1, limit: 100 });
+      return this.inventoryService.findAll({ page: 1, limit: 500 });
     },
   });
 
   productsResource = rxResource({
     stream: () => {
-      return this.productService.fetchAllProducts(100);
+      return this.productService.fetchAllProducts();
     },
   });
 
@@ -79,12 +87,12 @@ export class InventoryPageComponent {
   // Todos los items sin paginar (para calcular total)
   allUnifiedItems = computed<UnifiedInventoryItem[]>(() => {
     const filter = this.viewFilter();
-    const searchQuery = this.searchTerm().trim().toLowerCase();
+    const searchQuery = this.searchTerm();
     const items: UnifiedInventoryItem[] = [];
 
     // Agregar insumos si corresponde
     // NOTA: Excluir BEVERAGE y DISPOSABLE ya que ahora son productos
-    if (filter === 'all' || filter === 'insumos') {
+    if (filter !== 'products') {
       for (const item of this.inventoryItems()) {
         
         // Excluir bebidas y descartables - ahora se manejan como productos
@@ -92,8 +100,8 @@ export class InventoryPageComponent {
           continue;
         }
         
-        // Filtrar por búsqueda (case-insensitive)
-        if (searchQuery && !item.name.toLowerCase().includes(searchQuery)) {
+        // Filtrar por búsqueda
+        if (!matchesSearch(item.name, searchQuery)) {
           continue;
         }
         
@@ -104,16 +112,17 @@ export class InventoryPageComponent {
           quantity: item.quantity,
           unitOfMeasure: item.unitOfMeasure,
           inventoryType: item.type,
+          minStock: item.minStock,
         });
       }
     }
 
     // Agregar productos si corresponde
-    if (filter === 'all' || filter === 'products') {
+    if (filter !== 'insumos') {
       const categoryFilter = this.productCategoryFilter();
       for (const prod of this.products()) {
-        // Filtrar por búsqueda (case-insensitive)
-        if (searchQuery && !prod.name.toLowerCase().includes(searchQuery)) {
+        // Filtrar por búsqueda
+        if (!matchesSearch(prod.name, searchQuery)) {
           continue;
         }
         
@@ -130,11 +139,12 @@ export class InventoryPageComponent {
           productTypeId: prod.productTypeId,
           productTypeName: prod.productTypeName,
           quantity: prod.stock ?? undefined,  // stock directo del backend (para bebidas/descartables)
+          minStock: prod.active ? (prod.minStock ?? undefined) : undefined,
         });
       }
     }
 
-    return items;
+    return filter === 'low' ? items.filter(isLow) : items;
   });
 
   // Vista unificada PAGINADA
@@ -239,8 +249,8 @@ export class InventoryPageComponent {
 
   viewTabClass(filter: ViewFilter): string {
     return this.viewFilter() === filter
-      ? 'bg-surface-nav text-white shadow-sm'
-      : 'text-gray-400 hover:text-gray-200 hover:bg-surface-nav/50';
+      ? 'bg-surface-nav text-text-primary shadow-sm'
+      : 'text-text-secondary hover:text-text-primary hover:bg-surface-nav/50';
   }
 
   categoryBtnClass(id: number | null): string {
@@ -283,8 +293,7 @@ export class InventoryPageComponent {
     const qty = item.quantity;
     if (qty == null) return 'text-text-muted';
     if (qty <= 0)    return 'text-red-400';
-    if (qty <= 5)    return 'text-orange-400';
-    if (qty <= 20)   return 'text-amber-400';
+    if (isLow(item)) return 'text-amber-400';
     return 'text-status-ready';
   }
 

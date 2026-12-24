@@ -4,6 +4,7 @@ import { Client, IMessage, StompSubscription } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from '@environments/environment';
 import { AuthService } from '@auth/services/auth.service';
+import { UnitOfMeasure } from '@src/app/inventory/interfaces/inventory.interface';
 import { RESTChangeStatusCulqiOrder } from '../interfaces/culqi.interface';
 
 // ── Event types ───────────────────────────────────────────────────
@@ -13,25 +14,44 @@ export type WsConnectionStatus = 'connecting' | 'connected' | 'disconnected' | '
 export interface WsOrderEvent {
   type: 'ORDER_CREATED' | 'ORDER_UPDATED' | 'ORDER_STATUS_CHANGED' | 'PRODUCT_SERVED';
   orderId: string;
-  tableId: number;
+  tableId: number | null;
+  tableNumber: string | null;
+  /** A nombre de quién está, si no tiene mesa. */
+  customerName?: string | null;
   orderStatus: string;
   timestamp: string;
 }
 
 export interface WsTableEvent {
-  type: 'TABLE_STATUS_CHANGED';
+  /** TABLES_CHANGED: se creó, editó o eliminó una mesa; llega sin estado. */
+  type: 'TABLE_STATUS_CHANGED' | 'TABLES_CHANGED';
   tableId: number;
-  tableStatus: string;
+  tableNumber: string;
+  tableStatus: string | null;
   timestamp: string;
 }
 
 export interface WsProductEvent {
-  type: 'PRODUCT_AVAILABILITY';
+  /** PRODUCT_CHANGED: se creó, editó o eliminó. */
+  type: 'PRODUCT_AVAILABILITY' | 'PRODUCT_CHANGED';
   productId: number;
   productName: string;
   available: boolean;
   timestamp: string;
   updatedBy?: string;
+}
+
+export interface WsStockEvent {
+  type: 'STOCK_LOW';
+  inventoryId: number;
+  name: string;
+  quantity: number;
+  unitOfMeasure: UnitOfMeasure;
+}
+
+export interface WsSeparacionEvent {
+  separacionId: number;
+  status: string;
 }
 
 // ── Service ───────────────────────────────────────────────────────
@@ -49,7 +69,12 @@ export class WebSocketService {
   readonly orderEvents$   = new Subject<WsOrderEvent>();
   readonly tableEvents$   = new Subject<WsTableEvent>();
   readonly productEvents$ = new Subject<WsProductEvent>();
+  readonly stockEvents$   = new Subject<WsStockEvent>();
   readonly culqiEvents$   = new Subject<RESTChangeStatusCulqiOrder>();
+  readonly separacionEvents$ = new Subject<WsSeparacionEvent>();
+  /** La conexión volvió tras un corte: los avisos de mientras se perdieron y hay que recargar. */
+  readonly reconnected$ = new Subject<void>();
+  private wasConnected = false;
 
   constructor() {
     // El servidor exige sesión: conectar al iniciarla y cortar al cerrarla
@@ -92,6 +117,8 @@ export class WebSocketService {
       onConnect: () => {
         this.connectionStatus.set('connected');
         this._subscribe();
+        if (this.wasConnected) this.reconnected$.next();
+        this.wasConnected = true;
       },
 
       onStompError: (frame) => {
@@ -118,6 +145,7 @@ export class WebSocketService {
 
   private disconnect(): void {
     this.client?.deactivate();
+    this.wasConnected = false;
     this.subscriptions = [];
     this.connectionStatus.set('disconnected');
   }
@@ -136,6 +164,8 @@ export class WebSocketService {
     sub('/topic/orders',      msg => this._emit(msg.body, this.orderEvents$));
     sub('/topic/tables',      msg => this._emit(msg.body, this.tableEvents$));
     sub('/topic/products',    msg => this._emit(msg.body, this.productEvents$));
+    sub('/topic/inventory',   msg => this._emit(msg.body, this.stockEvents$));
+    sub('/topic/separaciones', msg => this._emit(msg.body, this.separacionEvents$));
     sub('/topic/culqi-order', msg => this._emit(msg.body, this.culqiEvents$));
   }
 

@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom, merge } from 'rxjs';
 
+import { AuthService } from '@auth/services/auth.service';
 import { OrderUpdated } from '@orders/components/register-order/register-order.component';
 import { ContentOrder, RequestOrder } from '@orders/interfaces/order.interface';
 import { OrderCartService } from '@orders/services/order-cart.service';
@@ -14,14 +15,20 @@ import { OrderSyncService } from '@shared/services/order-sync.service';
 import { TableSyncService } from '@shared/services/table-sync.service';
 import { errorMessage } from '@shared/utils/http-error.utils';
 import { valueOr } from '@shared/utils/resource.utils';
+import { TableFormModalComponent } from '../../components/table-form-modal/table-form-modal.component';
 import { TableHeaderStatusComponent } from '../../components/table-header-status/table-header-status.component';
 import { TableListComponent } from '../../components/table-list/table-list.component';
-import { RESTTable, TableStatus } from '../../interfaces/table.interface';
+import { ContentTable, RESTTable, TableStatus } from '../../interfaces/table.interface';
 import { TableService } from '../../services/table.service';
 
 @Component({
   selector: 'app-tables-page',
-  imports: [TableListComponent, TableHeaderStatusComponent, PaginationComponent],
+  imports: [
+    TableListComponent,
+    TableHeaderStatusComponent,
+    TableFormModalComponent,
+    PaginationComponent,
+  ],
   templateUrl: './tables-page.component.html',
 })
 export class TablesPageComponent {
@@ -31,9 +38,13 @@ export class TablesPageComponent {
   private readonly orderSync = inject(OrderSyncService);
   private readonly notifications = inject(NotificationService);
   private readonly pagination = inject(PaginationService);
+  private readonly auth = inject(AuthService);
 
   protected readonly currentPage = this.pagination.currentPage;
   protected readonly status = signal<TableStatus | null>(null);
+  protected readonly canManage = computed(() => this.auth.hasRole('GERENTE'));
+  /** Mesa que se edita, 'new' al crear una o `null` con el formulario cerrado. */
+  protected readonly editing = signal<ContentTable | 'new' | null>(null);
 
   protected readonly tablesResource = rxResource({
     params: () => ({ page: this.currentPage(), status: this.status() }),
@@ -60,7 +71,7 @@ export class TablesPageComponent {
         // Llegan del más nuevo al más antiguo: si una mesa tuviera varios, queda el más nuevo
         [...valueOr<ContentOrder[]>(this.activeOrdersResource, [])]
           .reverse()
-          .map((order) => [order.tableId, order]),
+          .flatMap((order) => (order.tableId === null ? [] : [[order.tableId, order] as const])),
       ),
   );
 
@@ -92,6 +103,20 @@ export class TablesPageComponent {
     this.activeOrdersResource.reload();
   }
 
+  protected onTableSaved() {
+    this.editing.set(null);
+    this.refresh();
+  }
+
+  protected onTableDeleted({ id }: ContentTable) {
+    this.editing.set(null);
+    // Lo que quedó sin enviar en su carrito ya no tiene mesa
+    this.cart.takeCart(id);
+    // Era la única de la página: quedarse mostraría una lista vacía
+    if (this.tables().length === 1) this.pagination.resetPage();
+    this.refresh();
+  }
+
   protected async onOrderCreated(order: RequestOrder) {
     const items = this.cart.takeCart(order.tableId);
     try {
@@ -109,8 +134,10 @@ export class TablesPageComponent {
     try {
       await firstValueFrom(this.orderService.updateOrder(id, order));
     } catch (error) {
-      // Se conserva lo editado para reintentar, salvo que el pedido ya se haya cerrado (409)
-      if (!(error instanceof HttpErrorResponse && error.status === 409)) {
+      // Con 409 otra persona cambió o cerró el pedido: lo editado ya no vale, solo lo agregado
+      if (error instanceof HttpErrorResponse && error.status === 409) {
+        this.cart.restoreAdded(order.tableId, items);
+      } else {
         this.cart.restoreCart(order.tableId, items, order.comment);
       }
       this.showError(error, 'Error al actualizar el pedido');

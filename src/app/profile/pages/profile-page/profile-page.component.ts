@@ -8,10 +8,12 @@ import { ProfilePersonalFormComponent } from '@profile/components/profile-person
 import { ProfileAccountFormComponent } from '@profile/components/profile-account-form/profile-account-form.component';
 import { ProfilePasswordFormComponent } from '@profile/components/profile-password-form/profile-password-form.component';
 import { errorMessage } from '@shared/utils/http-error.utils';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 @Component({
   selector: 'app-profile-page',
   imports: [
+    SkeletonComponent,
     RouterLink,
     ProfileAvatarCardComponent,
     ProfilePersonalFormComponent,

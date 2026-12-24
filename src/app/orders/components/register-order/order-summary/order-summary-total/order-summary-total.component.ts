@@ -1,15 +1,13 @@
 import { Component, inject } from '@angular/core';
+
 import { OrderCartService } from '@src/app/orders/services/order-cart.service';
+import { IgvBreakdownComponent } from '../../../igv-breakdown/igv-breakdown.component';
 
 @Component({
   selector: 'app-order-summary-total',
-  imports: [],
-  templateUrl: './order-summary-total.component.html',
+  imports: [IgvBreakdownComponent],
+  template: `<app-igv-breakdown class="block pt-2" [total]="total()" />`,
 })
 export class OrderSummaryTotalComponent {
-  private orderCartService = inject(OrderCartService);
-
-  subtotal = this.orderCartService.subtotal;
-  tax = this.orderCartService.tax;
-  total = this.orderCartService.total;
+  protected readonly total = inject(OrderCartService).total;
 }

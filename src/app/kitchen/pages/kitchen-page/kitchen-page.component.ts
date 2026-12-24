@@ -34,7 +34,7 @@ export default class KitchenPageComponent {
     params: () => ({ page: this.currentPage(), table: this.searchedTable() }),
     stream: ({ params: { page, table } }) =>
       table
-        ? this.orderService.fetchByTable(table, { page, limit: 8 })
+        ? this.orderService.fetchByTableNumber(table, { page, limit: 8 })
         : this.kitchenService.fetchActiveOrders(page),
   });
 

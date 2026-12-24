@@ -26,6 +26,7 @@ import {
 } from '../../forms/product.form';
 import { ProductInventoryResponse } from '../../interfaces/inventory.interface';
 import { InventoryService } from '../../services/inventory.service';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 interface ProductDetail {
   product: Product;
@@ -36,6 +37,7 @@ interface ProductDetail {
 @Component({
   selector: 'app-edit-product-page',
   imports: [
+    SkeletonComponent,
     FormRoot,
     RecipeModalComponent,
     ProductFieldsComponent,
@@ -89,6 +91,7 @@ export class EditProductPageComponent {
       description: product.description ?? '',
       typeId: String(product.productTypeId),
       quantity: this.stock()?.inventoryQuantityAvailable ?? 0,
+      minStock: product.minStock ?? 0,
       recipe: this.hadOwnStock()
         ? []
         : recipe.map(({ inventoryId, inventoryName, quantity, unitOfMeasure }) => ({
@@ -156,7 +159,7 @@ export class EditProductPageComponent {
   }
 
   private async save() {
-    const { name, price, description, typeId, quantity, recipe } = this.product();
+    const { name, price, description, typeId, quantity, minStock, recipe } = this.product();
     const original = this.originalProduct();
     const stock = this.stock();
 
@@ -170,14 +173,19 @@ export class EditProductPageComponent {
           active: original?.active ?? true,
           available: original?.available ?? true,
           ...(this.ownStock()
-            ? { initialQuantity: quantity ?? 0 }
+            ? { initialQuantity: quantity ?? 0, minStock: minStock ?? 0 }
             : { recipe: toRecipeRequest(recipe) }),
         }),
       );
       // El stock existente se actualiza aparte; el de un plato convertido lo crea el backend
       if (this.ownStock() && stock) {
+        // La cantidad solo si se cambió: mientras se editaba pudo haber ventas
+        const previousQuantity = stock.inventoryQuantityAvailable ?? 0;
         await firstValueFrom(
-          this.inventoryService.update(stock.inventoryId, { quantity: quantity ?? 0 }),
+          this.inventoryService.update(stock.inventoryId, {
+            ...(quantity !== previousQuantity && { quantity: quantity ?? 0, previousQuantity }),
+            minStock: minStock ?? 0,
+          }),
         );
       }
       this.goBack();

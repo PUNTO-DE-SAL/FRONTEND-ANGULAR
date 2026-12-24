@@ -1,7 +1,7 @@
 import { schema, validate } from '@angular/forms/signals';
 
 import { ProductType, RecipeItemRequest } from '@products/interfaces/product.type';
-import { notBlank } from '@shared/utils/form-rules.utils';
+import { minimumStockError, notBlank } from '@shared/utils/form-rules.utils';
 import { UnitOfMeasure } from '../interfaces/inventory.interface';
 
 export interface RecipeItem {
@@ -19,6 +19,8 @@ export interface ProductForm {
   typeId: string;
   /** Solo bebidas y descartables. */
   quantity: number | null;
+  /** Solo bebidas y descartables. */
+  minStock: number | null;
   /** Solo platos. */
   recipe: RecipeItem[];
 }
@@ -29,10 +31,13 @@ export const EMPTY_PRODUCT: ProductForm = {
   description: '',
   typeId: '',
   quantity: null,
+  minStock: 0,
   recipe: [],
 };
 
 export const round2 = (value: number) => Math.round(value * 100) / 100;
+/** Una receta puede usar milésimas de kilo: se guardan 6 decimales. */
+export const roundRecipe = (value: number) => Math.round(value * 1e6) / 1e6;
 
 /** Bebidas y descartables se controlan por stock propio; los platos, por receta. */
 export function hasOwnStock(type: ProductType | undefined): boolean {
@@ -55,6 +60,9 @@ export function productSchema(ownStock: () => boolean) {
         ? null
         : { kind: 'quantity', message: 'Ingresa una cantidad entera que no sea negativa' };
     });
+    validate(path.minStock, ({ value }) =>
+      ownStock() ? minimumStockError(value(), true) : null,
+    );
     validate(path.recipe, ({ value }) =>
       ownStock() || value().length
         ? null

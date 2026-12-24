@@ -6,7 +6,7 @@
       <div class="pds-modal-header">
         <span class="fa-solid fa-file-invoice text-brand text-lg shrink-0"></span>
         <div class="flex-1 min-w-0">
-          <h3 class="pds-modal-title">{{ label() }} {{ serieNumero() }}</h3>
+          <h3 class="pds-modal-title">{{ label() }} {{ number() }}</h3>
           <p class="text-xs text-text-muted mt-0.5">{{ v.issuedAt | date:'dd/MM/yyyy HH:mm' }}</p>
         </div>
         <button class="pds-modal-close" (click)="closed.emit()">
@@ -37,7 +37,7 @@
                   <span class="fa-solid" [class]="v.voucherType === 'RECEIPT' ? 'fa-receipt' : 'fa-building'"></span>
                   {{ label() }}
                 </span>
-                <span class="font-mono text-lg font-bold text-text-primary">{{ serieNumero() }}</span>
+                <span class="font-mono text-lg font-bold text-text-primary">{{ number() }}</span>
               </div>
 
               <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
@@ -50,10 +50,31 @@
                   <p class="text-xs text-text-muted">Moneda</p>
                   <p class="text-text-primary font-mono font-bold">{{ v.currency }}</p>
                 </div>
+                <div>
+                  <p class="text-xs text-text-muted">Estado</p>
+                  <p class="text-text-primary font-medium">{{ status().label }}</p>
+                </div>
+                <div>
+                  <p class="text-xs text-text-muted">Cliente</p>
+                  <p class="text-text-primary">{{ v.customerName || 'Clientes varios' }}</p>
+                  <p class="text-xs text-text-muted font-mono">{{ v.customerDocument }}</p>
+                </div>
                 @if (v.paymentId) {
                   <div>
                     <p class="text-xs text-text-muted">Pago asociado</p>
                     <p class="text-text-primary font-mono">#{{ v.paymentId }}</p>
+                  </div>
+                }
+                @if (v.sunatMessage) {
+                  <div class="col-span-2">
+                    <p class="text-xs text-text-muted">Respuesta de SUNAT</p>
+                    <p class="text-text-secondary text-xs">{{ v.sunatMessage }}</p>
+                  </div>
+                }
+                @if (v.voidReason) {
+                  <div class="col-span-2">
+                    <p class="text-xs text-text-muted">Motivo de anulación</p>
+                    <p class="text-text-secondary text-xs">{{ v.voidReason }}</p>
                   </div>
                 }
                 @if (v.observations) {
@@ -65,6 +86,7 @@
               </div>
 
               <div class="bg-background-secondary rounded-lg p-3 space-y-1.5">
+                @if (v.igvPercentage) {
                 <div class="flex justify-between text-xs text-text-muted">
                   <span>Base gravada</span>
                   <span class="font-mono">S/ {{ v.totalGravada | number:'1.2-2' }}</span>
@@ -73,6 +95,9 @@
                   <span>IGV ({{ v.igvPercentage }}%)</span>
                   <span class="font-mono">S/ {{ v.totalIgv | number:'1.2-2' }}</span>
                 </div>
+                } @else {
+                  <p class="text-xs text-text-muted">Sin IGV</p>
+                }
                 <div class="border-t border-border pt-1.5 flex justify-between items-center">
                   <span class="text-sm font-bold text-text-primary">Total</span>
                   <span class="text-xl font-bold text-brand font-mono">S/ {{ v.total | number:'1.2-2' }}</span>
@@ -80,22 +105,10 @@
               </div>
             </div>
 
-            <!-- QR -->
-            @if (v.qrCodeString) {
-              <div class="flex flex-col items-center gap-2 sm:w-44 shrink-0">
-                <p class="text-xs text-text-muted uppercase tracking-wide">Código QR SUNAT</p>
-                <div class="bg-white p-2 rounded-xl border border-border/50">
-                  <img [src]="qrUrl()" alt="QR SUNAT" class="w-36 h-36 object-contain" loading="lazy" />
-                </div>
-                <p class="text-[10px] text-text-muted text-center leading-relaxed max-w-36 break-all">
-                  {{ v.qrCodeString.slice(0, 40) }}...
-                </p>
-              </div>
-            }
-
           </div>
         </div>
 
+        @if (v.pdfUrl) {
         <a [href]="v.pdfUrl" target="_blank"
            class="flex items-center gap-3 px-4 py-3 rounded-xl border border-red-500/30 bg-red-500/5
                   hover:bg-red-500/10 transition-colors group">
@@ -108,16 +121,19 @@
           </div>
           <span class="fa-solid fa-external-link text-text-muted text-sm shrink-0"></span>
         </a>
+        }
 
       </div>
 
       <!-- Footer -->
       <div class="pds-modal-footer">
         <button class="pds-btn-secondary btn-sm" (click)="closed.emit()">Cerrar</button>
+        @if (v.pdfUrl) {
         <button class="pds-btn-secondary btn-sm gap-1.5 ml-auto" (click)="copyLink.emit(v)">
           <span class="fa-solid fa-copy text-xs"></span>
           Copiar enlace
         </button>
+        }
       </div>
 
     </div>

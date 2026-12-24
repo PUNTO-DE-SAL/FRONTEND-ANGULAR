@@ -1,14 +1,32 @@
-import { Component, input, output } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { Component, computed, input, output } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Separacion, SeparacionStatus } from '@separaciones/interfaces/separacion.interface';
+import { OrderStatus } from '@orders/interfaces/order.interface';
+import { daysAgo } from '@shared/utils/date-range.utils';
 
 @Component({
   selector: 'app-separacion-card',
-  imports: [DecimalPipe],
+  host: { class: 'block' },
+  imports: [DatePipe, DecimalPipe],
   templateUrl: './separacion-card.component.html',
 })
 export class SeparacionCardComponent {
   separacion = input.required<Separacion>();
+  /** Con una petición en curso no se puede volver a pulsar. */
+  busy = input(false);
+
+  /** Quedó sin entregar otro día. */
+  protected readonly isOld = computed(() => this.separacion().date !== daysAgo(0));
+
+  /** El cobro empieza al entregarla y se registra en Pedidos. */
+  protected readonly charge = computed(() => {
+    switch (this.separacion().orderStatus) {
+      case OrderStatus.DELIVERED: return { label: 'Por cobrar en Pedidos', class: 'text-status-delivered' };
+      case OrderStatus.PAID:      return { label: 'Cobrada', class: 'text-status-ready' };
+      case OrderStatus.CANCELLED: return { label: 'Cobro cancelado', class: 'text-status-cancelled' };
+      default:                    return null;
+    }
+  });
 
   changeStatus = output<SeparacionStatus>();
   cancel       = output<void>();

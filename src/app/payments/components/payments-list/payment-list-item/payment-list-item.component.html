@@ -1,34 +1,34 @@
-<td
+<td data-label="Pago"
   class="pds-table-td font-mono text-brand font-semibold group-hover:text-brand transition-colors"
   (click)="viewDetails.emit(payment())"
 >
   #{{ payment().id }}
 </td>
 
-<td class="pds-table-td-center cursor-pointer" (click)="viewDetails.emit(payment())">
+<td data-label="Fecha" class="pds-table-td-center cursor-pointer" (click)="viewDetails.emit(payment())">
   <div class="flex items-center justify-center gap-2">
     <i class="fa-regular fa-calendar text-text-muted text-sm"></i>
     <span>{{ payment().createdAt | date: "dd/MM/yyyy" }}</span>
   </div>
 </td>
 
-<td class="pds-table-td-center cursor-pointer" (click)="viewDetails.emit(payment())">
+<td data-label="Hora" class="pds-table-td-center cursor-pointer" (click)="viewDetails.emit(payment())">
   <div class="flex items-center justify-center gap-2">
     <i class="fa-regular fa-clock text-text-muted text-sm"></i>
     <span>{{ payment().createdAt | date: "HH:mm" }}</span>
   </div>
 </td>
 
-<td
+<td data-label="Monto"
   class="pds-table-td-center cursor-pointer font-semibold"
   (click)="viewDetails.emit(payment())"
 >
-  <span class="font-bold text-lg text-brand">
+  <span class="font-bold text-lg text-brand whitespace-nowrap">
     {{ payment().amount / 100 | currency: "S/ " }}
   </span>
 </td>
 
-<td class="pds-table-td-center cursor-pointer" (click)="viewDetails.emit(payment())">
+<td data-label="Método" class="pds-table-td-center cursor-pointer" (click)="viewDetails.emit(payment())">
   <div class="flex items-center justify-center gap-2">
     @if (payment().paymentType !== paymentType.CASH) {
       <div class="badge badge-outline gap-2 py-3 px-3">
@@ -44,7 +44,7 @@
   </div>
 </td>
 
-<td class="pds-table-td-center cursor-pointer" (click)="viewDetails.emit(payment())">
+<td data-label="Estado" class="pds-table-td-center cursor-pointer" (click)="viewDetails.emit(payment())">
   <span
     class="badge {{
       state().badge
@@ -63,16 +63,39 @@
   </span>
 </td>
 
-<td class="pds-table-td-center">
-  <div class="flex items-center justify-center">
-    <button
-      class="pds-btn-primary btn-sm"
-      (click)="createVoucher.emit(payment())"
-      [disabled]="payment().state !== 'paid'"
-      title="Generar comprobante"
-    >
-      <i class="fa-solid fa-file-invoice text-sm"></i>
-      Generar
-    </button>
+<td class="pds-table-td-center pds-cell-full md:px-1!">
+  <div class="flex flex-wrap items-center justify-center gap-2">
+    @if (voucherStatus(); as status) {
+      <span class="badge badge-sm h-auto gap-1 {{ status.badge }}">
+        <span class="fa-solid {{ status.icon }} text-xs"></span>
+        {{ status.label }}
+      </span>
+    }
+    @if (voucher(); as voucher) {
+      @if (voucher.pdfUrl) {
+        <a
+          [href]="voucher.pdfUrl"
+          target="_blank"
+          rel="noopener"
+          class="pds-btn-secondary btn-sm px-2! font-mono whitespace-nowrap"
+          title="Ver PDF"
+        >
+          <span class="fa-solid fa-file-pdf text-sm md:max-lg:hidden"></span>
+          {{ voucherNumber(voucher) }}
+        </a>
+      } @else {
+        <span class="font-mono text-sm whitespace-nowrap">{{ voucherNumber(voucher) }}</span>
+      }
+    } @else {
+      <button
+        class="pds-btn-primary btn-sm"
+        (click)="createVoucher.emit(payment())"
+        [disabled]="payment().state !== 'paid'"
+        title="Generar comprobante"
+      >
+        <span class="fa-solid fa-file-invoice text-sm"></span>
+        Generar
+      </button>
+    }
   </div>
 </td>

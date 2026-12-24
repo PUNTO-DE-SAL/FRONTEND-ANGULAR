@@ -1,18 +1,24 @@
 <div class="pds-page-header font-display">
 
   <!-- Título -->
-  <div>
+  <div class="flex items-center justify-between gap-3">
     <h1 class="pds-page-title flex items-center gap-2">
       <span class="fa-solid fa-table text-brand"></span>
       Mesas
     </h1>
+    @if (canCreate()) {
+      <button type="button" class="pds-btn-primary btn-sm" (click)="create.emit()">
+        <span class="fa-solid fa-plus"></span>
+        Nueva mesa
+      </button>
+    }
   </div>
 
   <!-- Filtros de estado -->
   <div class="flex items-center gap-1 bg-background-secondary rounded-xl p-1">
 
     <button
-      class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 whitespace-nowrap"
+      class="max-sm:flex-1 px-3 sm:px-4 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 whitespace-nowrap"
       [class.bg-surface]="selectedStatus() === null"
       [class.text-text-primary]="selectedStatus() === null"
       [class.shadow-sm]="selectedStatus() === null"
@@ -23,7 +29,7 @@
     </button>
 
     <button
-      class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 whitespace-nowrap"
+      class="max-sm:flex-1 px-3 sm:px-4 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 whitespace-nowrap"
       [class.bg-surface]="selectedStatus() === tableStatus.AVAILABLE"
       [class.text-table-available]="selectedStatus() === tableStatus.AVAILABLE"
       [class.shadow-sm]="selectedStatus() === tableStatus.AVAILABLE"
@@ -34,7 +40,7 @@
     </button>
 
     <button
-      class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 whitespace-nowrap"
+      class="max-sm:flex-1 px-3 sm:px-4 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 whitespace-nowrap"
       [class.bg-surface]="selectedStatus() === tableStatus.OCCUPIED"
       [class.text-table-occupied]="selectedStatus() === tableStatus.OCCUPIED"
       [class.shadow-sm]="selectedStatus() === tableStatus.OCCUPIED"

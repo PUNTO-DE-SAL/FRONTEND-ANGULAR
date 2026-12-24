@@ -7,6 +7,7 @@ import { ProductForm } from '../../forms/product.form';
 
 @Component({
   selector: 'app-product-fields',
+  host: { class: 'block' },
   imports: [FormField, FieldErrorComponent],
   templateUrl: './product-fields.component.html',
 })

@@ -5,8 +5,8 @@
     </div>
 
     @if (loading()) {
-      <div class="flex justify-center py-10">
-        <span class="loading loading-spinner loading-sm text-brand"></span>
+      <div class="p-4">
+        <app-skeleton [count]="4" label="Cargando productos..." />
       </div>
     } @else if (products().length === 0) {
       <div class="py-12 text-center text-sm text-text-muted">Sin datos en el período</div>
@@ -17,7 +17,7 @@
             <tr class="bg-background-secondary text-[11px] text-text-muted uppercase tracking-wide">
               <th class="w-8">#</th>
               <th>Producto</th>
-              <th>Tipo</th>
+              <th class="hidden sm:table-cell lg:hidden xl:table-cell">Tipo</th>
               <th class="text-right">Cant.</th>
               <th class="text-right">Ingresos</th>
             </tr>
@@ -37,11 +37,11 @@
                   }
                 </td>
                 <td class="font-medium text-text-primary">{{ p.productName }}</td>
-                <td>
+                <td class="hidden sm:table-cell lg:hidden xl:table-cell">
                   <span class="badge badge-ghost badge-sm">{{ p.productTypeName }}</span>
                 </td>
                 <td class="font-mono text-right">{{ p.totalQuantity }}</td>
-                <td class="font-mono text-right font-medium">S/ {{ p.totalRevenue | number:'1.2-2' }}</td>
+                <td class="font-mono text-right font-medium whitespace-nowrap">S/ {{ p.totalRevenue | number:'1.2-2' }}</td>
               </tr>
             }
           </tbody>

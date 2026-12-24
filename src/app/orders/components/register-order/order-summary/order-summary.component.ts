@@ -21,6 +21,7 @@ import { OrderMapper } from '../../../mapper/order.mapper';
 import { OrderCartService } from '../../../services/order-cart.service';
 import { OrderSummaryItemComponent } from './order-summary-item/order-summary-item.component';
 import { OrderSummaryTotalComponent } from './order-summary-total/order-summary-total.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 const TABLE_STATUS_LABELS: Record<TableStatus, string> = {
   [TableStatus.AVAILABLE]: 'Disponible',
@@ -31,6 +32,7 @@ const TABLE_STATUS_LABELS: Record<TableStatus, string> = {
 @Component({
   selector: 'app-order-summary',
   imports: [
+    SkeletonComponent,
     OrderSummaryItemComponent,
     OrderSummaryTotalComponent,
     TitleCasePipe,
@@ -74,6 +76,9 @@ export class OrderSummaryComponent {
     () => this.cartItems().length > 0 && (!this.orderId() || this.orderedProducts.hasValue()),
   );
 
+  /** Versión del pedido que se cargó en el carrito, no la última que llegó. */
+  private revision?: number;
+
   constructor() {
     // El carrito es compartido entre mesas: se rellena cuando llegan los productos del pedido
     effect(() => {
@@ -85,18 +90,16 @@ export class OrderSummaryComponent {
 
   private fillCart(products: Map<number, Product>) {
     const order = this.activeOrder();
-    for (const line of order?.productOrders ?? []) {
-      const product = products.get(line.productId);
-      if (product) {
-        this.cart.setOrderedProduct(product, line.quantity, line.servedQuantity, line.orderId);
-      }
-    }
+    if (!order) return;
+    this.revision = order.revision;
+    this.cart.loadOrder(order, products);
   }
 
   protected onSave() {
     if (!this.canSave()) return;
     this.save.emit({
       comment: this.comment(),
+      revision: this.orderId() ? this.revision : undefined,
       // El backend asigna al empleado de la sesión
       orderEmployees: [],
       productOrders: OrderMapper.mapCartItemsToRequestProductsOrder(

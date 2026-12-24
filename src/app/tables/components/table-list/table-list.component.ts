@@ -9,10 +9,11 @@ import { ContentOrder, RequestOrder } from '@orders/interfaces/order.interface';
 import { OrderCartService } from '@orders/services/order-cart.service';
 import { ContentTable, Table } from '../../interfaces/table.interface';
 import { TableListItemComponent } from './table-list-item/table-list-item.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 @Component({
   selector: 'app-table-list',
-  imports: [TableListItemComponent, RegisterOrderComponent, OrderViewComponent],
+  imports: [SkeletonComponent, TableListItemComponent, RegisterOrderComponent, OrderViewComponent],
   templateUrl: './table-list.component.html',
 })
 export class TableListComponent {
@@ -22,8 +23,10 @@ export class TableListComponent {
   readonly activeOrdersByTable = input<ReadonlyMap<number, ContentOrder>>(new Map());
   readonly isLoading = input(false);
   readonly errorMessage = input<string | null>(null);
+  readonly canEdit = input(false);
 
   readonly refresh = output<void>();
+  readonly edit = output<ContentTable>();
   readonly orderCreated = output<RequestOrder>();
   readonly orderUpdated = output<OrderUpdated>();
 

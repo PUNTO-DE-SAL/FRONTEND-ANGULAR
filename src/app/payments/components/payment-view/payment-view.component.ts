@@ -3,10 +3,11 @@ import { Component, computed, input, output } from '@angular/core';
 
 import { ContentPayment } from '../../interfaces/payments.inteface';
 import { PAYMENT_TYPE_LABELS, paymentState } from '../../utils/payment-labels';
+import { OrderPlacePipe } from '@orders/utils/order-place.pipe';
 
 @Component({
   selector: 'app-payment-view',
-  imports: [DatePipe, CurrencyPipe],
+  imports: [OrderPlacePipe, DatePipe, CurrencyPipe],
   templateUrl: './payment-view.component.html',
 })
 export class PaymentViewComponent {

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { DatePipe, LowerCasePipe, TitleCasePipe } from '@angular/common';
@@ -9,11 +9,14 @@ import { WebSocketService } from '../../services/websocket.service';
 import { ContentOrder, OPEN_STATUSES, OrderStatus } from '@src/app/orders/interfaces/order.interface';
 import { TableStatus } from '@src/app/tables/interfaces/table.interface';
 import { valueOr } from '../../utils/resource.utils';
+import { VoucherAlertComponent } from '@src/app/payments/components/voucher-alert/voucher-alert.component';
+import { LowStockAlertComponent } from '@src/app/inventory/components/low-stock-alert/low-stock-alert.component';
 import { StatusBadgeComponent } from '../../components/status-badge/status-badge.component';
 import {
   ORDER_STATUS_BG_CLASS,
   ORDER_STATUS_LABELS,
 } from '../../utils/order-status.utils';
+import { OrderPlacePipe } from '@orders/utils/order-place.pipe';
 
 /** Intervalo de seguridad (fallback si WebSocket no funciona) */
 const REFRESH_INTERVAL = 60_000; // 60 s — el WS se encarga de las actualizaciones frecuentes
@@ -22,12 +25,14 @@ const DEBOUNCE_MS = 1_200;
 
 @Component({
   selector: 'app-dashboard-home',
-  imports: [RouterLink, DatePipe, LowerCasePipe, TitleCasePipe, StatusBadgeComponent],
+  imports: [OrderPlacePipe, RouterLink, DatePipe, LowerCasePipe, TitleCasePipe, StatusBadgeComponent, LowStockAlertComponent, VoucherAlertComponent],
   templateUrl: './dashboard-home.component.html',
 })
 export default class DashboardHomeComponent {
   private dashboardService = inject(DashboardService);
   private ws               = inject(WebSocketService);
+  private readonly lowStock = viewChild(LowStockAlertComponent);
+  private readonly voucherAlert = viewChild(VoucherAlertComponent);
 
   // Al recargar conserva los datos anteriores hasta recibir los nuevos
   private readonly statsResource = rxResource({ stream: () => this.dashboardService.loadAll() });
@@ -54,13 +59,6 @@ export default class DashboardHomeComponent {
   readonly statusLabels = ORDER_STATUS_LABELS;
   readonly statusBg     = ORDER_STATUS_BG_CLASS;
 
-  /** KPI: ingresos formateados */
-  revenue = computed(() => {
-    const s = this.stats();
-    if (!s) return '0.00';
-    return s.todayRevenue.toFixed(2);
-  });
-
   /** KPI: porcentaje de mesas ocupadas */
   tableOccupancyPct = computed(() => {
     const s = this.stats();
@@ -76,7 +74,7 @@ export default class DashboardHomeComponent {
     })).filter((b) => b.count > 0),
   );
 
-  /** Breakdown de estados para el día */
+  /** Pedidos abiertos y los de hoy ya cerrados, por estado */
   statusBreakdown = computed(() => {
     const s = this.stats();
     if (!s) return [];
@@ -93,7 +91,7 @@ export default class DashboardHomeComponent {
   constructor() {
     // Eventos de pedidos y mesas agrupados por ráfagas, más una recarga periódica de seguridad
     merge(
-      merge(this.ws.orderEvents$, this.ws.tableEvents$).pipe(
+      merge(this.ws.orderEvents$, this.ws.tableEvents$, this.ws.reconnected$).pipe(
         debounceTime(DEBOUNCE_MS),
         tap(() => this.lastWsUpdate.set(new Date())),
       ),
@@ -105,6 +103,8 @@ export default class DashboardHomeComponent {
 
   refresh(): void {
     this.statsResource.reload();
+    this.lowStock()?.reload();
+    this.voucherAlert()?.reload();
   }
 
   /** Retorna la clase de color para el estado de una mesa */

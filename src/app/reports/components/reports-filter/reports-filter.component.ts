@@ -1,4 +1,5 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, computed, output, signal, viewChild, ElementRef } from '@angular/core';
+import { daysAgo } from '@shared/utils/date-range.utils';
 
 export interface DateRange { from: string; to: string; }
 
@@ -12,8 +13,7 @@ export class ReportsFilterComponent {
 
   callyPopover = viewChild<ElementRef>('callyPopover');
 
-  private today = new Date();
-  rangeValue    = signal(`${this.daysAgo(6)}/${this.formatDate(this.today)}`);
+  rangeValue    = signal(`${daysAgo(6)}/${daysAgo(0)}`);
 
   from = computed(() => this.rangeValue().split('/')[0] ?? '');
   to   = computed(() => this.rangeValue().split('/')[1] ?? '');
@@ -27,8 +27,8 @@ export class ReportsFilterComponent {
   });
 
   setPreset(days: number) {
-    const from = this.daysAgo(days - 1);
-    const to   = this.formatDate(this.today);
+    const from = daysAgo(days - 1);
+    const to   = daysAgo(0);
     this.rangeValue.set(`${from}/${to}`);
     this.apply.emit({ from, to });
   }
@@ -41,16 +41,6 @@ export class ReportsFilterComponent {
       this.apply.emit({ from, to });
       this.callyPopover()?.nativeElement.hidePopover();
     }
-  }
-
-  private daysAgo(n: number): string {
-    const d = new Date(this.today);
-    d.setDate(d.getDate() - n);
-    return this.formatDate(d);
-  }
-
-  private formatDate(d: Date): string {
-    return d.toISOString().split('T')[0];
   }
 
   private toDisplay(iso: string): string {
