@@ -10,6 +10,10 @@
   (statusChange)="onStatusFilter($event)"
   [paymentType]="paymentType()"
   (paymentTypeChange)="onTypeFilter($event)"
+  [withoutVoucher]="withoutVoucher()"
+  (withoutVoucherChange)="onWithoutVoucherFilter($event)"
+  (voucherIssued)="onVoucherIssued()"
 >
+  <app-voucher-alert (resolved)="paymentsResource.reload()" />
   <app-load-error [resource]="paymentsResource" fallback="Error al cargar los pagos" />
 </app-payments-list>

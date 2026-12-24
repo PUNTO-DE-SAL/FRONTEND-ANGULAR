@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject, input, model, signal } from '@angular/core';
+import { Component, computed, inject, input, model, output, signal } from '@angular/core';
 
 import { AuthService } from '@auth/services/auth.service';
 import { KpiCardComponent } from '@shared/components/kpi-card/kpi-card.component';
@@ -39,6 +39,10 @@ export class PaymentsListComponent {
   readonly search = model('');
   readonly status = model<string | null>(null);
   readonly paymentType = model<PaymentType | null>(null);
+
+  /** Solo los pagos que todavía no tienen comprobante */
+  readonly withoutVoucher = model(false);
+  readonly voucherIssued = output<void>();
 
   protected readonly paidCount = computed(
     () => this.payments().filter(({ state }) => state === 'paid').length,

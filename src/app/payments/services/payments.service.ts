@@ -16,6 +16,8 @@ export interface PaymentFilters {
   page: number;
   status: string | null;
   paymentType: PaymentType | null;
+  /** Solo los pagados sin comprobante vigente */
+  withoutVoucher: boolean;
 }
 
 @Service()
@@ -23,7 +25,7 @@ export class PaymentsService {
   private readonly http = inject(HttpClient);
   private readonly paymentsUrl = `${environment.API_URL}/payments`;
 
-  fetchPayments({ page, status, paymentType }: PaymentFilters): Observable<RESTPayment> {
+  fetchPayments({ page, status, paymentType, withoutVoucher }: PaymentFilters): Observable<RESTPayment> {
     return this.http.get<RESTPayment>(this.paymentsUrl, {
       params: {
         page,
@@ -32,6 +34,7 @@ export class PaymentsService {
         direction: 'DESC',
         ...(status && { status }),
         ...(paymentType && { paymentType }),
+        ...(withoutVoucher && { withoutVoucher }),
       },
     });
   }

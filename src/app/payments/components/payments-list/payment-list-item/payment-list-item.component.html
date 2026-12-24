@@ -63,16 +63,39 @@
   </span>
 </td>
 
-<td class="pds-table-td-center pds-cell-full">
-  <div class="flex items-center justify-center">
-    <button
-      class="pds-btn-primary btn-sm"
-      (click)="createVoucher.emit(payment())"
-      [disabled]="payment().state !== 'paid'"
-      title="Generar comprobante"
-    >
-      <i class="fa-solid fa-file-invoice text-sm"></i>
-      Generar
-    </button>
+<td class="pds-table-td-center pds-cell-full md:px-1!">
+  <div class="flex flex-wrap items-center justify-center gap-2">
+    @if (voucherStatus(); as status) {
+      <span class="badge badge-sm h-auto gap-1 {{ status.badge }}">
+        <span class="fa-solid {{ status.icon }} text-xs"></span>
+        {{ status.label }}
+      </span>
+    }
+    @if (voucher(); as voucher) {
+      @if (voucher.pdfUrl) {
+        <a
+          [href]="voucher.pdfUrl"
+          target="_blank"
+          rel="noopener"
+          class="pds-btn-secondary btn-sm px-2! font-mono whitespace-nowrap"
+          title="Ver PDF"
+        >
+          <span class="fa-solid fa-file-pdf text-sm md:max-lg:hidden"></span>
+          {{ voucherNumber(voucher) }}
+        </a>
+      } @else {
+        <span class="font-mono text-sm whitespace-nowrap">{{ voucherNumber(voucher) }}</span>
+      }
+    } @else {
+      <button
+        class="pds-btn-primary btn-sm"
+        (click)="createVoucher.emit(payment())"
+        [disabled]="payment().state !== 'paid'"
+        title="Generar comprobante"
+      >
+        <span class="fa-solid fa-file-invoice text-sm"></span>
+        Generar
+      </button>
+    }
   </div>
 </td>

@@ -1,3 +1,5 @@
+import { VoucherSummary } from '@vouchers/interfaces/voucher.interface';
+
 export interface RESTPayment {
   content: ContentPayment[];
   totalPages: number;
@@ -46,6 +48,8 @@ export interface ContentPayment {
   customerId: number;
   /** Cliente con datos completos (incluido en la respuesta del backend) */
   customer?: PaymentCustomer;
+  /** El último emitido, aunque esté anulado o rechazado */
+  voucher?: VoucherSummary | null;
 }
 
 export interface Order {

@@ -1,21 +1,23 @@
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { EMPTY } from 'rxjs';
 
 import { WebSocketService } from '@shared/services/websocket.service';
+import { BillingSettingsService } from '@vouchers/services/billing-settings.service';
 import { PaymentCheckoutComponent } from './payment-checkout.component';
 
 const QR = 'data:image/png;base64,iVBORw0KGgo=';
 
 describe('PaymentCheckoutComponent: Yape y Plin directos', () => {
-  const setup = async (image: string | null) => {
+  const setup = async (image: string | null, billing: object | null = null) => {
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
+        { provide: BillingSettingsService, useValue: { settings: signal(billing) } },
         { provide: WebSocketService, useValue: { culqiEvents$: EMPTY } },
       ],
     });
@@ -70,6 +72,32 @@ describe('PaymentCheckoutComponent: Yape y Plin directos', () => {
     await vi.waitFor(() => expect(element.textContent).toContain('¡Pago Registrado!'));
     expect(paid).toHaveBeenCalledOnce();
     http.verify();
+  });
+
+  it('ofrece emitir la boleta al terminar el cobro y luego muestra su PDF', async () => {
+    const enabled = { enabled: true, problem: null, invoiceSeries: '' };
+    const { http, element, click } = await setup(QR, enabled);
+    await click('Efectivo');
+    element.querySelector<HTMLButtonElement>('.pds-modal-footer .pds-btn-primary')!.click();
+    http
+      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/payments'))
+      .flush({ id: 9, amount: 300, paymentType: 'CASH', state: 'paid', order: { productOrders: [] } });
+    await vi.waitFor(() => expect(element.textContent).toContain('Generar boleta'));
+
+    [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Generar boleta'))!.click();
+    await vi.waitFor(() => expect(element.querySelector('app-create-voucher-modal')).toBeTruthy());
+    http.expectOne((r) => r.url.endsWith('/vouchers/settings')).flush(enabled);
+    await vi.waitFor(() =>
+      expect(element.querySelector<HTMLButtonElement>('app-create-voucher-modal .pds-btn-primary.btn-sm:not([disabled])')).toBeTruthy(),
+    );
+    element.querySelector<HTMLButtonElement>('app-create-voucher-modal .pds-modal-footer .pds-btn-primary')!.click();
+    http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/vouchers')).flush({
+      id: 1, series: 'B001', number: '7', voucherType: 'RECEIPT', status: 'SENT', pdfUrl: 'http://x/1.pdf',
+    });
+    await vi.waitFor(() => expect(element.textContent).toContain('Boleta B001-000007 emitida'));
+    await click('Cerrar');
+    expect(element.querySelector('a[href="http://x/1.pdf"]')).toBeTruthy();
+    expect(element.textContent).not.toContain('Generar boleta');
   });
 
   it('ofrece Yape, Plin y efectivo, sin Culqi', async () => {

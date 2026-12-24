@@ -15,6 +15,10 @@ import { firstValueFrom, timer } from 'rxjs';
 
 import { ClientSelectorComponent } from '@clients/components/client-selector/client-selector.component';
 import { Client } from '@clients/interfaces/client.interface';
+import { Voucher } from '@vouchers/interfaces/voucher.interface';
+import { BillingSettingsService } from '@vouchers/services/billing-settings.service';
+import { isActive, voucherNumber, voucherTypeLabel } from '@vouchers/utils/voucher-labels';
+import { CreateVoucherModalComponent } from '../create-voucher-modal/create-voucher-modal.component';
 import { ContentOrder } from '@orders/interfaces/order.interface';
 import {
   CreateCulqiOrder,
@@ -42,12 +46,13 @@ const QR_ERRORS: Record<string, string> = {
 /** Cobro de un pedido. Se monta al empezar a cobrar, así siempre arranca limpio. */
 @Component({
   selector: 'app-payment-checkout',
-  imports: [DatePipe, ClientSelectorComponent, LoadErrorComponent],
+  imports: [DatePipe, ClientSelectorComponent, LoadErrorComponent, CreateVoucherModalComponent],
   templateUrl: './payment-checkout.component.html',
 })
 export class PaymentCheckoutComponent {
   private readonly culqiService = inject(CulqiService);
   private readonly paymentsService = inject(PaymentsService);
+  private readonly billingSettings = inject(BillingSettingsService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly order = input.required<ContentOrder>();
@@ -82,6 +87,21 @@ export class PaymentCheckoutComponent {
   protected readonly qr = linkedSignal(() => this.existingOrder());
   protected readonly qrError = computed(() => QR_ERRORS[this.qr()?.state.toLowerCase() ?? ''] ?? '');
   protected readonly manualPayment = signal<ContentPayment | null>(null);
+  /** Con la facturación apagada no se ofrece emitir */
+  protected readonly billing = computed(() => {
+    const settings = this.billingSettings.settings();
+    return settings?.enabled ? settings : null;
+  });
+  protected readonly issuingVoucher = signal(false);
+  protected readonly voucher = signal<Voucher | null>(null);
+  protected readonly voucherName = computed(() => {
+    const voucher = this.voucher();
+    return voucher ? `${voucherTypeLabel(voucher)} ${voucherNumber(voucher)}` : '';
+  });
+  protected readonly canIssue = computed(() => {
+    const voucher = this.voucher();
+    return !!this.billing() && (!voucher || !isActive(voucher));
+  });
   protected readonly manualLabel = computed(
     () => PAYMENT_TYPE_LABELS[this.manualPayment()?.paymentType ?? PaymentType.CASH],
   );

@@ -3,20 +3,43 @@ import { inject, Service } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '@environments/environment';
-import { CreateVoucherRequest, VoucherType } from '../interfaces/nubefact.interface';
-import { RESTVoucher, VoucherResponse } from '../interfaces/voucher.interface';
+import {
+  BillingSettings,
+  IssueVoucherRequest,
+  RESTVoucher,
+  Voucher,
+} from '../interfaces/voucher.interface';
 
 @Service()
 export class VoucherService {
   private readonly http = inject(HttpClient);
+  private readonly url = `${environment.API_URL}/vouchers`;
 
   fetchVouchers(page: number): Observable<RESTVoucher> {
-    return this.http.get<RESTVoucher>(`${environment.API_URL}/vouchers`, {
-      params: { page, limit: 10 },
+    return this.http.get<RESTVoucher>(this.url, {
+      params: { page, limit: 10, sortField: 'issuedAt', direction: 'DESC' },
     });
   }
 
-  createVoucher(voucher: CreateVoucherRequest, type: VoucherType): Observable<VoucherResponse> {
-    return this.http.post<VoucherResponse>(`${environment.API_URL}/nubefact/${type}`, voucher);
+  /** Sin confirmar en Nubefact o rechazados sin reemplazo: requieren que alguien actúe. */
+  fetchUnresolved(): Observable<Voucher[]> {
+    return this.http.get<Voucher[]>(`${this.url}/unresolved`);
+  }
+
+  fetchSettings(): Observable<BillingSettings> {
+    return this.http.get<BillingSettings>(`${this.url}/settings`);
+  }
+
+  issue(request: IssueVoucherRequest): Observable<Voucher> {
+    return this.http.post<Voucher>(this.url, request);
+  }
+
+  /** Consulta a SUNAT; si el comprobante nunca llegó a Nubefact, lo vuelve a enviar. */
+  refresh(id: number): Observable<Voucher> {
+    return this.http.post<Voucher>(`${this.url}/${id}/refresh`, null);
+  }
+
+  void(id: number, reason: string): Observable<Voucher> {
+    return this.http.post<Voucher>(`${this.url}/${id}/void`, { reason });
   }
 }

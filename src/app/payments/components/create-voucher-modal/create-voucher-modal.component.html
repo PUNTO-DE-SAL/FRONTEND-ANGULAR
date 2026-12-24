@@ -16,6 +16,17 @@
 
     <!-- Body -->
     <div class="pds-modal-body space-y-5">
+      @if (settingsResource.error()) {
+        <p role="alert" class="pds-alert-error">No se pudo consultar la configuración de facturación.</p>
+      } @else if (settings(); as billing) {
+        @if (!billing.enabled) {
+          <p class="pds-alert-warning">
+            <span class="fa-solid fa-triangle-exclamation shrink-0"></span>
+            <span>No se pueden emitir comprobantes. {{ billing.problem }}.</span>
+          </p>
+        }
+      }
+
       <!-- ── Tipo de comprobante ─────────────────────────────── -->
       <div>
         <p class="pds-label mb-3">Tipo de Comprobante</p>
@@ -24,61 +35,61 @@
           <button
             class="flex items-center gap-3 px-4 py-4 rounded-xl border-2 transition-all duration-150 text-left
                    {{
-              voucherType() === VoucherType.RECEIPT
+              voucherType() === 'RECEIPT'
                 ? 'border-brand bg-brand/10 text-text-primary'
                 : 'border-border bg-surface text-text-secondary hover:border-brand/40 hover:bg-surface-nav'
             }}"
-            (click)="voucherType.set(VoucherType.RECEIPT)"
+            (click)="voucherType.set('RECEIPT')"
           >
             <span
               class="fa-solid fa-receipt text-2xl shrink-0
                      {{
-                voucherType() === VoucherType.RECEIPT
+                voucherType() === 'RECEIPT'
                   ? 'text-brand'
                   : 'text-text-muted'
               }}"
             ></span>
             <div>
               <p class="font-bold text-sm">Boleta de Venta</p>
-              <p class="text-sm opacity-60">
-                Serie BBB1 · Personas naturales
-              </p>
+              <p class="text-sm opacity-60"> Con o sin cliente </p>
             </div>
-            @if (voucherType() === VoucherType.RECEIPT) {
+            @if (voucherType() === 'RECEIPT') {
               <span
                 class="fa-solid fa-circle-check text-brand text-sm ml-auto shrink-0"
               ></span>
             }
           </button>
 
+          @if (!settings() || settings()?.invoiceSeries) {
           <!-- Factura -->
           <button
             class="flex items-center gap-3 px-4 py-4 rounded-xl border-2 transition-all duration-150 text-left
                    {{
-              voucherType() === VoucherType.INVOICE
+              voucherType() === 'INVOICE'
                 ? 'border-brand bg-brand/10 text-text-primary'
                 : 'border-border bg-surface text-text-secondary hover:border-brand/40 hover:bg-surface-nav'
             }}"
-            (click)="voucherType.set(VoucherType.INVOICE)"
+            (click)="voucherType.set('INVOICE')"
           >
             <span
               class="fa-solid fa-file-invoice text-2xl shrink-0
                      {{
-                voucherType() === VoucherType.INVOICE
+                voucherType() === 'INVOICE'
                   ? 'text-brand'
                   : 'text-text-muted'
               }}"
             ></span>
             <div>
               <p class="font-bold text-sm">Factura</p>
-              <p class="text-sm opacity-60">Serie FFF1 · Requiere RUC</p>
+              <p class="text-sm opacity-60">Requiere RUC y dirección</p>
             </div>
-            @if (voucherType() === VoucherType.INVOICE) {
+            @if (voucherType() === 'INVOICE') {
               <span
                 class="fa-solid fa-circle-check text-brand text-sm ml-auto shrink-0"
               ></span>
             }
           </button>
+          }
         </div>
       </div>
 
@@ -115,49 +126,31 @@
           </div>
         </div>
 
-        <!-- Cliente (si está disponible) -->
-        @if (payment().customer) {
-          <div class="mt-3 pt-3 border-t border-border">
+        <!-- Cliente -->
+        <div class="mt-3 pt-3 border-t border-border flex items-center justify-between gap-3">
+          <div class="text-sm min-w-0">
             <p class="pds-info-label mb-1.5">Cliente</p>
-            <div class="flex items-center gap-2 text-sm text-text-secondary">
-              <span class="fa-solid fa-user text-sm text-text-muted"></span>
-              <span class="text-text-primary font-medium">
-                {{ payment().customer!.name }}
-                {{ payment().customer!.lastname }}
-              </span>
-              <span class="text-text-muted text-sm">·</span>
-              <span class="font-mono text-sm">{{
-                payment().customer!.documentNumber
-              }}</span>
-            </div>
+            @if (client(); as client) {
+              <p class="text-text-primary font-medium">
+                {{ client.name }} {{ client.lastname }}
+                <span class="font-mono text-text-muted">{{ client.documentNumber }}</span>
+              </p>
+            } @else {
+              <p class="text-text-muted">
+                {{ voucherType() === 'INVOICE' ? 'Selecciona un cliente con RUC' : 'Clientes varios (sin identificar)' }}
+              </p>
+            }
           </div>
-        } @else if (!payment().customerId) {
-          <div
-            class="mt-3 pt-3 border-t border-border flex items-center justify-between gap-3"
+          <button
+            type="button"
+            class="pds-btn-secondary btn-sm shrink-0"
+            (click)="clientSelector().open()"
+            [disabled]="isProcessing() || !!issued()"
           >
-            <div class="text-sm">
-              <p class="pds-info-label mb-1.5">Cliente</p>
-              @if (selectedClient(); as client) {
-                <p class="text-text-primary font-medium">
-                  {{ client.name }} {{ client.lastname }}
-                  <span class="font-mono text-text-muted">{{
-                    client.documentNumber
-                  }}</span>
-                </p>
-              } @else {
-                <p class="text-text-muted">El cobro se registró sin cliente</p>
-              }
-            </div>
-            <button
-              class="pds-btn-secondary btn-sm"
-              (click)="clientSelector().open()"
-              [disabled]="isProcessing()"
-            >
-              <span class="fa-solid fa-user-plus text-sm"></span>
-              {{ selectedClient() ? "Cambiar" : "Seleccionar" }}
-            </button>
-          </div>
-        }
+            <span class="fa-solid fa-user-plus text-sm"></span>
+            {{ client() ? "Cambiar" : "Seleccionar" }}
+          </button>
+        </div>
       </div>
 
       <!-- ── Productos ──────────────────────────────────────── -->
@@ -210,13 +203,42 @@
         </div>
       }
 
-      @if (successMessage()) {
-        <div
-          class="flex items-center gap-3 bg-status-ready/10 border border-status-ready/30 text-status-ready px-4 py-3 rounded-lg text-sm"
-        >
-          <span class="fa-solid fa-circle-check shrink-0"></span>
-          <span>{{ successMessage() }}</span>
-        </div>
+      @if (issued(); as voucher) {
+        @switch (voucher.status) {
+          @case ('PENDING') {
+            <p role="status" class="pds-alert-warning">
+              <span class="fa-solid fa-triangle-exclamation shrink-0"></span>
+              <span>
+                Nubefact no respondió y no se sabe si recibió la {{ issuedName() }}. No emitas otra:
+                usa Reintentar en Comprobantes.
+              </span>
+            </p>
+          }
+          @case ('REJECTED') {
+            <p role="alert" class="pds-alert-error">
+              <span class="fa-solid fa-circle-exclamation shrink-0"></span>
+              <span>SUNAT rechazó la {{ issuedName() }}. {{ voucher.sunatMessage }}</span>
+            </p>
+          }
+          @default {
+            <div
+              role="status"
+              class="flex flex-wrap items-center gap-3 bg-status-ready/10 border border-status-ready/30 text-text-primary px-4 py-3 rounded-lg text-sm"
+            >
+              <span class="fa-solid fa-circle-check text-status-ready shrink-0"></span>
+              <span class="flex-1">
+                {{ issuedName() }} emitida.
+                {{ voucher.status === 'ACCEPTED' ? 'SUNAT la aceptó.' : 'Falta la respuesta de SUNAT.' }}
+              </span>
+              @if (voucher.pdfUrl) {
+                <a [href]="voucher.pdfUrl" target="_blank" rel="noopener" class="pds-btn-secondary btn-sm">
+                  <span class="fa-solid fa-file-pdf text-sm"></span>
+                  Ver PDF
+                </a>
+              }
+            </div>
+          }
+        }
       }
     </div>
 
@@ -227,12 +249,12 @@
         (click)="close.emit()"
         [disabled]="isProcessing()"
       >
-        Cancelar
+        {{ issued() ? "Cerrar" : "Cancelar" }}
       </button>
       <button
         class="pds-btn-primary btn-sm"
         (click)="generateVoucher()"
-        [disabled]="isProcessing() || !!successMessage() || payment().state !== 'paid'"
+        [disabled]="isProcessing() || !!issued() || !settings()?.enabled || payment().state !== 'paid'"
       >
         @if (isProcessing()) {
           <span class="loading loading-spinner loading-sm"></span>
@@ -240,7 +262,7 @@
         } @else {
           <span class="fa-solid fa-file-invoice text-sm"></span>
           Generar
-          {{ voucherType() === VoucherType.RECEIPT ? "Boleta" : "Factura" }}
+          {{ voucherType() === 'RECEIPT' ? "Boleta" : "Factura" }}
         }
       </button>
     </div>

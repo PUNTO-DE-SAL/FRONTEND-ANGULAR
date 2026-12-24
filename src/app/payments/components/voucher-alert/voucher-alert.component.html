@@ -1,0 +1,47 @@
+<app-load-error [resource]="resource" fallback="No se pudo revisar si hay comprobantes con problemas." />
+
+@if (vouchers().length || actionError()) {
+  <section class="pds-card mb-5 p-3.5 sm:p-5" aria-labelledby="voucher-alert-title">
+    <h2 id="voucher-alert-title" class="pds-card-title flex items-center gap-2 mb-3">
+      <span class="fa-solid fa-triangle-exclamation text-status-pending"></span>
+      Comprobantes por resolver ({{ vouchers().length }})
+    </h2>
+    @if (actionError()) {
+      <p role="alert" class="pds-alert-error mb-3">
+        <span class="fa-solid fa-circle-exclamation shrink-0"></span>
+        <span>{{ actionError() }}</span>
+      </p>
+    }
+    <ul class="space-y-2 text-sm">
+      @for (voucher of visible(); track voucher.id) {
+        <li class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-background-secondary px-3 py-2 text-text-primary">
+          <span class="font-semibold">{{ nameOf(voucher) }}</span>
+          <span class="badge badge-sm {{ statusOf[voucher.status].badge }}">{{ statusOf[voucher.status].label }}</span>
+          <span class="font-mono">S/ {{ voucher.total.toFixed(2) }}</span>
+          <span class="flex-1 min-w-44 text-text-secondary">
+            Pago #{{ voucher.paymentId }}.
+            {{ voucher.status === "PENDING" ? "Nubefact no confirmó si la recibió." : voucher.sunatMessage }}
+          </span>
+          <button
+            type="button"
+            class="pds-btn-secondary btn-sm"
+            [disabled]="busyId() !== null"
+            (click)="voucher.status === 'PENDING' ? retry(voucher) : reissue(voucher)"
+          >
+            @if (busyId() === voucher.id) {
+              <span class="loading loading-spinner loading-xs"></span>
+            }
+            {{ voucher.status === "PENDING" ? "Reintentar" : "Emitir de nuevo" }}
+          </button>
+        </li>
+      }
+      @if (hidden()) {
+        <li class="px-1 text-text-muted">y {{ hidden() }} más</li>
+      }
+    </ul>
+  </section>
+}
+
+@if (reissuing(); as payment) {
+  <app-create-voucher-modal [payment]="payment" (voucherIssued)="onChanged()" (close)="reissuing.set(null)" />
+}

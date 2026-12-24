@@ -16,18 +16,37 @@
                   [value]="'S/ ' + (totalMonto() | number:'1.2-2')" valueColor="text-brand" />
   </div>
 
+  @if (settings(); as billing) {
+    @if (!billing.enabled) {
+      <p class="pds-alert-warning mb-4">
+        <span class="fa-solid fa-triangle-exclamation shrink-0"></span>
+        <span>No se pueden emitir comprobantes. {{ billing.problem }}.</span>
+      </p>
+    }
+  }
+  @if (actionError()) {
+    <p role="alert" class="pds-alert-error mb-4">
+      <span class="fa-solid fa-circle-exclamation shrink-0"></span>
+      <span>{{ actionError() }}</span>
+    </p>
+  }
+
   @if (vouchersResource.error()) {
     <app-load-error [resource]="vouchersResource" fallback="No se pudieron cargar los comprobantes" />
-  } @else if (vouchersResource.isLoading()) {
+  } @else if (vouchersResource.isLoading() && !vouchersResource.hasValue()) {
     <app-skeleton label="Cargando comprobantes..." />
   } @else if (vouchers().length > 0) {
     <div class="space-y-3">
       @for (v of vouchers(); track v.id) {
         <app-voucher-card
           [voucher]="v"
+          [allowVoid]="canVoid"
+          [busy]="busyId() === v.id"
           (preview)="previewVoucher.set($event)"
           (openPdf)="onOpenPdf($event)"
           (copyLink)="onCopyLink($event)"
+          (refresh)="onRefresh($event)"
+          (voidRequested)="voidingVoucher.set($event)"
         />
       }
     </div>
@@ -44,11 +63,21 @@
 
 </main>
 
-<app-voucher-preview-modal
-  [voucher]="previewVoucher()"
-  (closed)="previewVoucher.set(null)"
-  (copyLink)="onCopyLink($event)"
-/>
+@if (previewVoucher(); as voucher) {
+  <app-voucher-preview-modal
+    [voucher]="voucher"
+    (closed)="previewVoucher.set(null)"
+    (copyLink)="onCopyLink($event)"
+  />
+}
+
+@if (voidingVoucher(); as voucher) {
+  <app-void-voucher-modal
+    [voucher]="voucher"
+    (voided)="onVoided()"
+    (closed)="voidingVoucher.set(null)"
+  />
+}
 
 @if (copied()) {
   <div class="fixed bottom-6 right-6 z-90 animate-fade-in

@@ -108,10 +108,20 @@
         </ul>
       </div>
 
+      <button
+        type="button"
+        class="btn-sm h-10 {{ withoutVoucher() ? 'pds-btn-primary' : 'pds-btn-secondary' }}"
+        [attr.aria-pressed]="withoutVoucher()"
+        (click)="withoutVoucher.set(!withoutVoucher())"
+      >
+        <span class="fa-solid fa-file-circle-xmark text-sm"></span>
+        Sin comprobante
+      </button>
+
     </div>
   </div>
 
-  <!-- Aviso de error de la página -->
+  <!-- Avisos de la página -->
   <ng-content />
 
   <!-- ── Tabla ─────────────────────────────────────────────────────── -->
@@ -148,7 +158,9 @@
                   <span class="fa-solid fa-receipt"></span>
                 </div>
                 <p class="font-semibold text-text-secondary">No se encontraron pagos</p>
-                <p class="text-xs">Los pagos aparecerán aquí cuando se realicen</p>
+                <p class="text-xs">
+                  {{ withoutVoucher() ? "Todos los pagos con estos filtros tienen comprobante" : "Los pagos aparecerán aquí cuando se realicen" }}
+                </p>
               </div>
               }
             </td>
@@ -170,7 +182,7 @@
 }
 
 @if (voucherPayment(); as payment) {
-  <app-create-voucher-modal [payment]="payment" (close)="voucherPayment.set(null)" />
+  <app-create-voucher-modal [payment]="payment" (voucherIssued)="voucherIssued.emit()" (close)="voucherPayment.set(null)" />
 }
 
 @if (editingWalletQr()) {
