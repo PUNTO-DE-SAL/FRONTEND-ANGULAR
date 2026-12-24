@@ -26,6 +26,8 @@ export class CustomerSearchComponent implements FormValueControl<CustomerOption 
 
   protected readonly query = signal('');
   private readonly customerName = computed(() => this.query().trim());
+  /** Un número busca por documento o teléfono, pero no sirve como nombre. */
+  protected readonly canCreate = computed(() => /\p{L}/u.test(this.customerName()));
   private readonly term = debouncedSignal(this.customerName, 300);
 
   protected readonly results = rxResource({
@@ -54,7 +56,7 @@ export class CustomerSearchComponent implements FormValueControl<CustomerOption 
   }
 
   protected async create() {
-    if (this.creating()) return;
+    if (this.creating() || !this.canCreate()) return;
     this.creating.set(true);
     try {
       this.select(await firstValueFrom(this.clientService.quickCreate(this.customerName())));

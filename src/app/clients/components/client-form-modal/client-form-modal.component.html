@@ -33,6 +33,7 @@
       <app-client-form-inline
         [initialData]="initialData()"
         [editClientId]="client()?.id"
+        [consulted]="consulted()"
         (saved)="saved.emit()"
         (cancel)="cancel.emit()"
       />

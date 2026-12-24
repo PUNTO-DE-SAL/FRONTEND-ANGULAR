@@ -153,6 +153,18 @@
         </div>
       </div>
 
+      @if (client(); as client) {
+        @if (needsLookup() && !issued()) {
+          <div class="pds-alert-warning flex-wrap">
+            <span class="fa-solid fa-id-card shrink-0"></span>
+            <span class="flex-1">Falta consultar el documento {{ client.documentNumber }} para usarlo en el comprobante.</span>
+            <button type="button" class="pds-btn-secondary btn-sm" (click)="clientSelector().open(client)">
+              Consultar
+            </button>
+          </div>
+        }
+      }
+
       <!-- ── Productos ──────────────────────────────────────── -->
       <div class="pds-info-panel">
         <p class="pds-section-title">
@@ -254,7 +266,7 @@
       <button
         class="pds-btn-primary btn-sm"
         (click)="generateVoucher()"
-        [disabled]="isProcessing() || !!issued() || !settings()?.enabled || payment().state !== 'paid'"
+        [disabled]="isProcessing() || !!issued() || !settings()?.enabled || needsLookup() || payment().state !== 'paid'"
       >
         @if (isProcessing()) {
           <span class="loading loading-spinner loading-sm"></span>
