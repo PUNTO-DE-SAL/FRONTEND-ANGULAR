@@ -77,21 +77,11 @@
     </div>
   </div>
 
-  <!-- Datos genéricos -->
-  <button
-    type="button"
-    class="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm border border-dashed border-border rounded-lg text-text-muted hover:text-text-secondary hover:border-border-subtle transition-colors"
-    (click)="useGenericContactData()"
-  >
-    <span class="fa-solid fa-circle-info"></span>
-    Cliente no quiere brindar datos — usar genéricos
-  </button>
-
   <!-- Teléfono y Email -->
   <div class="grid grid-cols-2 gap-3">
     <div>
       <label class="block text-sm font-medium text-text-secondary mb-1">
-        Teléfono * <span class="text-text-muted font-normal">(sin +51)</span>
+        Teléfono <span class="text-text-muted font-normal">(opcional, sin +51)</span>
       </label>
       <input
         type="tel"
@@ -99,11 +89,10 @@
         placeholder="987654321"
         [formField]="clientForm.phone"
       />
-      <app-field-error [state]="clientForm.phone()" />
     </div>
     <div>
       <label class="block text-sm font-medium text-text-secondary mb-1"
-        >Email *</label
+        >Email <span class="text-text-muted font-normal">(opcional)</span></label
       >
       <input
         type="email"
@@ -111,7 +100,6 @@
         placeholder="correo@ejemplo.com"
         [formField]="clientForm.email"
       />
-      <app-field-error [state]="clientForm.email()" />
     </div>
   </div>
 

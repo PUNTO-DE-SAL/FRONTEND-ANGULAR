@@ -10,7 +10,7 @@ export class OrderMapper {
   static mapRestOrderToOrder(restOrder: ContentOrder): Order {
     return {
       id: restOrder.id,
-      mesa: restOrder.tableId,
+      mesa: restOrder.tableId ?? 0,
       estado: restOrder.orderStatus,
       productos: [],
       total: restOrder.totalPrice,

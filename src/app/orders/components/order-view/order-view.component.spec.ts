@@ -20,7 +20,7 @@ describe('OrderViewComponent', () => {
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         provideRouter([]),
-        { provide: WebSocketService, useValue: { orderEvents$: EMPTY, culqiEvents$: EMPTY } },
+        { provide: WebSocketService, useValue: { orderEvents$: EMPTY, reconnected$: EMPTY, culqiEvents$: EMPTY } },
         { provide: NotificationService, useValue: { showError: vi.fn() } },
         { provide: AuthService, useValue: { hasRole: (...roles: string[]) => roles.includes(role) } },
       ],

@@ -84,6 +84,7 @@
       </div>
 
       <!-- Mesas ocupadas -->
+      @if (s.tables) {
       <div class="pds-card p-3.5 sm:p-5 flex flex-col gap-2">
         <div class="flex items-center justify-between">
           <span class="pds-section-title mb-0">Mesas ocupadas</span>
@@ -104,7 +105,10 @@
         </div>
       </div>
 
+      }
+
       <!-- Ingresos del día -->
+      @if (s.todaySales; as sales) {
       <div class="pds-card p-3.5 sm:p-5 flex flex-col gap-2">
         <div class="flex items-center justify-between">
           <span class="pds-section-title mb-0">Ingresos hoy</span>
@@ -113,15 +117,14 @@
           ></span>
         </div>
         <p class="text-xl sm:text-3xl max-sm:tracking-tighter whitespace-nowrap font-bold text-brand font-mono">
-          S/ {{ revenue() }}
+          S/ {{ sales.totalRevenue.toFixed(2) }}
         </p>
         <p class="text-xs text-text-muted">
-          {{ s.todayPayments.length }} pago{{
-            s.todayPayments.length !== 1 ? "s" : ""
-          }}
-          registrado{{ s.todayPayments.length !== 1 ? "s" : "" }}
+          {{ sales.totalOrders }} {{ sales.totalOrders === 1 ? "pago registrado" : "pagos registrados" }}
         </p>
       </div>
+
+      }
 
       <!-- Por cobrar -->
       <div class="pds-card p-3.5 sm:p-5 flex flex-col gap-2">
@@ -144,7 +147,7 @@
     <!-- ── Fila central: pedidos recientes + mesas ────────────── -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
       <!-- Pedidos recientes -->
-      <div class="pds-card lg:col-span-2 flex flex-col">
+      <div class="pds-card flex flex-col" [class]="s.tables ? 'lg:col-span-2' : 'lg:col-span-3'">
         <div class="pds-card-header">
           <h2 class="pds-card-title flex items-center gap-2">
             <span class="fa-solid fa-list-check text-brand"></span>
@@ -176,13 +179,17 @@
                   class="shrink-0 w-10 h-10 rounded-lg bg-background-secondary flex items-center justify-center"
                 >
                   <span class="text-xs font-bold text-text-primary font-mono">
-                    {{ order.tableNumber }}
+                    @if (order.tableNumber) {
+                      {{ order.tableNumber }}
+                    } @else {
+                      <i class="fa-solid fa-bookmark"></i>
+                    }
                   </span>
                 </div>
                 <!-- Info -->
                 <div class="flex-1 min-w-0">
                   <p class="text-sm font-medium text-text-primary truncate">
-                    Mesa {{ order.tableNumber }}
+                    {{ order | orderPlace }}
                     <span class="text-text-muted font-normal text-xs ml-1">
                       · {{ order.totalItems }}
                       {{ order.totalItems === 1 ? "ítem" : "ítems" }}
@@ -209,6 +216,7 @@
       </div>
 
       <!-- Estado de mesas -->
+      @if (s.tables; as tables) {
       <div class="pds-card flex flex-col">
         <div class="pds-card-header">
           <h2 class="pds-card-title flex items-center gap-2">
@@ -223,14 +231,14 @@
           </a>
         </div>
 
-        @if (s.tables.content.length === 0) {
+        @if (tables.content.length === 0) {
           <div class="pds-empty">
             <span class="fa-solid fa-chair text-3xl"></span>
             <p class="text-sm">Sin mesas registradas</p>
           </div>
         } @else {
           <div class="p-4 grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-4 gap-2">
-            @for (table of s.tables.content; track table.id) {
+            @for (table of tables.content; track table.id) {
               <div
                 class="aspect-square rounded-lg border flex flex-col items-center justify-center gap-0.5 text-center cursor-default transition-all
                   {{ tableStatusClass(table.status) }}"
@@ -267,6 +275,7 @@
           </div>
         }
       </div>
+      }
     </div>
 
     <!-- ── Breakdown de estados ───────────────────────────────── -->
@@ -275,7 +284,7 @@
         <div class="pds-card-header">
           <h2 class="pds-card-title flex items-center gap-2">
             <span class="fa-solid fa-chart-pie text-brand"></span>
-            Distribución de pedidos
+            Pedidos abiertos y cerrados hoy
           </h2>
         </div>
         <div class="pds-card-body">
@@ -333,7 +342,7 @@
             <tbody>
               @for (order of s.activeOrders; track order.id) {
                 <tr class="pds-table-row">
-                  <td class="pds-table-td-primary">Mesa {{ order.tableNumber }}</td>
+                  <td class="pds-table-td-primary">{{ order | orderPlace }}</td>
                   <td class="pds-table-td pds-cell-full max-md:order-last">
                     <span class="line-clamp-2 md:line-clamp-1 md:max-w-[200px]">
                       {{ productNames(order) | titlecase }}

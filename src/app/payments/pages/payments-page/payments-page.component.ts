@@ -1,8 +1,11 @@
 import { Component, computed, inject, signal, viewChild, WritableSignal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+import { debounceTime } from 'rxjs';
 
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { PaginationService } from '@shared/components/pagination/pagination.service';
+import { OrderSyncService } from '@shared/services/order-sync.service';
 import { ANY_DATE } from '@shared/utils/date-range.utils';
 import { debouncedSignal, valueOr } from '@shared/utils/resource.utils';
 import { PaymentsListComponent } from '../../components/payments-list/payments-list.component';
@@ -48,6 +51,13 @@ export class PaymentsPageComponent {
   protected readonly result = computed(() =>
     valueOr<PaymentPage>(this.paymentsResource, { content: [], totalPages: 1, totalElements: 0 }),
   );
+
+  constructor() {
+    // Cobros de otras cajas
+    inject(OrderSyncService)
+      .orderUpdates$.pipe(debounceTime(500), takeUntilDestroyed())
+      .subscribe(() => this.paymentsResource.reload());
+  }
 
   /** Cambia un filtro y vuelve a la primera página. */
   protected apply<T>(filter: WritableSignal<T>, value: T) {

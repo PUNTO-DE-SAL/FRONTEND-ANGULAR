@@ -5,7 +5,7 @@ import { applyEach, form, FormField, FormRoot, validate } from '@angular/forms/s
 import { FieldErrorComponent } from '@shared/components/field-error/field-error.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { valueOr } from '@shared/utils/resource.utils';
-import { RecipeItem, round2 } from '../../forms/product.form';
+import { RecipeItem, roundRecipe } from '../../forms/product.form';
 import {
   InventoryItem,
   InventoryType,
@@ -16,7 +16,7 @@ import { InventoryService } from '../../services/inventory.service';
 import { matchesSearch } from '@shared/utils/search.utils';
 
 const PAGE_SIZE = 5;
-const SEARCH_LIMIT = 100;
+const SEARCH_LIMIT = 500;
 
 function quantityError(quantity: number | null, unit: UnitOfMeasure | undefined) {
   if (quantity === null || quantity <= 0) {
@@ -127,21 +127,21 @@ export class RecipeModalComponent {
       return;
     }
     this.addRecipe.emit(
-      this.selectedItems().map((item) => ({ ...item, quantity: round2(item.quantity) })),
+      this.selectedItems().map((item) => ({ ...item, quantity: roundRecipe(item.quantity) })),
     );
     this.close.emit();
   }
 
   private addItem() {
     const item = this.currentItem();
-    const quantity = round2(this.itemForm.quantity().value() ?? 0);
+    const quantity = roundRecipe(this.itemForm.quantity().value() ?? 0);
     if (!item || quantity <= 0) return;
 
     this.selectedItems.update((items) =>
       items.some(({ inventoryId }) => inventoryId === item.id)
         ? items.map((current) =>
             current.inventoryId === item.id
-              ? { ...current, quantity: round2(current.quantity + quantity) }
+              ? { ...current, quantity: roundRecipe(current.quantity + quantity) }
               : current,
           )
         : [

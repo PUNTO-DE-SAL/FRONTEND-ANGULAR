@@ -10,7 +10,7 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { errorMessage, serverError } from '@shared/utils/http-error.utils';
 import { valueOr } from '@shared/utils/resource.utils';
 import { InsumoFieldsComponent } from '../../components/insumo-fields/insumo-fields.component';
-import { EMPTY_INSUMO, InsumoForm, insumoSchema, toInventoryRequest } from '../../forms/insumo.form';
+import { EMPTY_INSUMO, InsumoForm, insumoSchema, toInventoryUpdate } from '../../forms/insumo.form';
 import { INVENTORY_TYPE_LABELS, InventoryItem } from '../../interfaces/inventory.interface';
 import { InventoryService } from '../../services/inventory.service';
 import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
@@ -81,7 +81,7 @@ export class EditInsumoPageComponent {
   private async save() {
     try {
       await firstValueFrom(
-        this.inventoryService.update(this.id(), toInventoryRequest(this.insumoForm().value())),
+        this.inventoryService.update(this.id(), toInventoryUpdate(this.insumoForm().value(), this.item()!)),
       );
       this.goBack();
       return null;

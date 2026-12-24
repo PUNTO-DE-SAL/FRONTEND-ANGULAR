@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
 
@@ -12,12 +12,14 @@ import { CloseShiftModalComponent } from '@shifts/components/close-shift-modal/c
 import { valueOr } from '@shared/utils/resource.utils';
 import { RESTShift, Shift } from '@shifts/interfaces/shift.interface';
 import { environment } from '@environments/environment';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 
 @Component({
   selector: 'app-shifts-page',
   imports: [
     LoadErrorComponent,
     PageHeaderComponent,
+    PaginationComponent,
     ShiftActiveCardComponent,
     ShiftHistoryTableComponent,
     OpenShiftModalComponent,
@@ -32,8 +34,18 @@ export default class ShiftsPageComponent {
   currentShiftResource = rxResource({ stream: () => this.shiftService.getCurrentShift() });
   currentShift         = computed(() => valueOr<Shift | null>(this.currentShiftResource, null));
 
-  historyResource = rxResource({ stream: () => this.shiftService.getShifts(1, 20) });
-  shifts          = computed(() => valueOr<RESTShift | null>(this.historyResource, null)?.content ?? []);
+  protected readonly page = signal(1);
+  historyResource = rxResource({
+    params: () => this.page(),
+    stream: ({ params: page }) => this.shiftService.getShifts(page, 10),
+  });
+  private readonly history = computed(() => valueOr<RESTShift | null>(this.historyResource, null));
+  shifts = computed(() => this.history()?.content ?? []);
+  /** Mientras llega otra página se mantiene el total anterior. */
+  protected readonly totalPages = linkedSignal<number | undefined, number>({
+    source: () => this.history()?.totalPages,
+    computation: (total, previous) => total ?? previous?.value ?? 1,
+  });
 
   employeesResource = rxResource({
     stream: () => this.http.get<EmployeeOption[]>(

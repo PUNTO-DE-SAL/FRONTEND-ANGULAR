@@ -71,7 +71,7 @@ export class TablesPageComponent {
         // Llegan del más nuevo al más antiguo: si una mesa tuviera varios, queda el más nuevo
         [...valueOr<ContentOrder[]>(this.activeOrdersResource, [])]
           .reverse()
-          .map((order) => [order.tableId, order]),
+          .flatMap((order) => (order.tableId === null ? [] : [[order.tableId, order] as const])),
       ),
   );
 
@@ -134,8 +134,10 @@ export class TablesPageComponent {
     try {
       await firstValueFrom(this.orderService.updateOrder(id, order));
     } catch (error) {
-      // Se conserva lo editado para reintentar, salvo que el pedido ya se haya cerrado (409)
-      if (!(error instanceof HttpErrorResponse && error.status === 409)) {
+      // Con 409 otra persona cambió o cerró el pedido: lo editado ya no vale, solo lo agregado
+      if (error instanceof HttpErrorResponse && error.status === 409) {
+        this.cart.restoreAdded(order.tableId, items);
+      } else {
         this.cart.restoreCart(order.tableId, items, order.comment);
       }
       this.showError(error, 'Error al actualizar el pedido');

@@ -16,6 +16,7 @@ import {
   ORDER_STATUS_BG_CLASS,
   ORDER_STATUS_LABELS,
 } from '../../utils/order-status.utils';
+import { OrderPlacePipe } from '@orders/utils/order-place.pipe';
 
 /** Intervalo de seguridad (fallback si WebSocket no funciona) */
 const REFRESH_INTERVAL = 60_000; // 60 s — el WS se encarga de las actualizaciones frecuentes
@@ -24,7 +25,7 @@ const DEBOUNCE_MS = 1_200;
 
 @Component({
   selector: 'app-dashboard-home',
-  imports: [RouterLink, DatePipe, LowerCasePipe, TitleCasePipe, StatusBadgeComponent, LowStockAlertComponent, VoucherAlertComponent],
+  imports: [OrderPlacePipe, RouterLink, DatePipe, LowerCasePipe, TitleCasePipe, StatusBadgeComponent, LowStockAlertComponent, VoucherAlertComponent],
   templateUrl: './dashboard-home.component.html',
 })
 export default class DashboardHomeComponent {
@@ -58,13 +59,6 @@ export default class DashboardHomeComponent {
   readonly statusLabels = ORDER_STATUS_LABELS;
   readonly statusBg     = ORDER_STATUS_BG_CLASS;
 
-  /** KPI: ingresos formateados */
-  revenue = computed(() => {
-    const s = this.stats();
-    if (!s) return '0.00';
-    return s.todayRevenue.toFixed(2);
-  });
-
   /** KPI: porcentaje de mesas ocupadas */
   tableOccupancyPct = computed(() => {
     const s = this.stats();
@@ -80,7 +74,7 @@ export default class DashboardHomeComponent {
     })).filter((b) => b.count > 0),
   );
 
-  /** Breakdown de estados para el día */
+  /** Pedidos abiertos y los de hoy ya cerrados, por estado */
   statusBreakdown = computed(() => {
     const s = this.stats();
     if (!s) return [];
@@ -97,7 +91,7 @@ export default class DashboardHomeComponent {
   constructor() {
     // Eventos de pedidos y mesas agrupados por ráfagas, más una recarga periódica de seguridad
     merge(
-      merge(this.ws.orderEvents$, this.ws.tableEvents$).pipe(
+      merge(this.ws.orderEvents$, this.ws.tableEvents$, this.ws.reconnected$).pipe(
         debounceTime(DEBOUNCE_MS),
         tap(() => this.lastWsUpdate.set(new Date())),
       ),

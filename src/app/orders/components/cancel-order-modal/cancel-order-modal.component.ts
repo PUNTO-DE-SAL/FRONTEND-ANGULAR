@@ -7,7 +7,8 @@ import { form, FormField, FormRoot, maxLength, required } from '@angular/forms/s
   templateUrl: './cancel-order-modal.component.html',
 })
 export class CancelOrderModalComponent {
-  readonly tableNumber = input.required<string>();
+  /** Mesa o separación a la que pertenece. */
+  readonly place = input.required<string>();
   /** Lo ya cocinado no vuelve al inventario. */
   readonly cooked = input(false);
 

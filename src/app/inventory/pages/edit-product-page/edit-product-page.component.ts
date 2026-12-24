@@ -179,9 +179,11 @@ export class EditProductPageComponent {
       );
       // El stock existente se actualiza aparte; el de un plato convertido lo crea el backend
       if (this.ownStock() && stock) {
+        // La cantidad solo si se cambió: mientras se editaba pudo haber ventas
+        const previousQuantity = stock.inventoryQuantityAvailable ?? 0;
         await firstValueFrom(
           this.inventoryService.update(stock.inventoryId, {
-            quantity: quantity ?? 0,
+            ...(quantity !== previousQuantity && { quantity: quantity ?? 0, previousQuantity }),
             minStock: minStock ?? 0,
           }),
         );

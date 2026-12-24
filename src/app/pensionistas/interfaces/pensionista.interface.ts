@@ -9,6 +9,8 @@ export interface Pensionista {
   planTotalPaid: number;
   creditsRemaining: number;
   creditsUsed: number;
+  /** Comprometidos en separaciones sin entregar. */
+  creditsReserved: number;
   startDate: string;
   active: boolean;
   notes: string | null;
@@ -18,6 +20,7 @@ export interface PensionistaConsumo {
   id: number;
   date: string;
   priceApplied: number;
+  credits: number;
   separacionId: number | null;
 }
 

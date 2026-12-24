@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom, timer } from 'rxjs';
 
 import { ClientSelectorComponent } from '@clients/components/client-selector/client-selector.component';
@@ -33,6 +34,8 @@ import { valueOr } from '@shared/utils/resource.utils';
 import { ContentPayment, DirectWallet, PaymentType, WalletQr } from '../../interfaces/payments.inteface';
 import { PaymentsService } from '../../services/payments.service';
 import { CULQI_ENABLED, PAYMENT_TYPE_LABELS } from '../../utils/payment-labels';
+import { orderPlace, OrderPlacePipe } from '@orders/utils/order-place.pipe';
+import { ShiftService } from '@shifts/services/shift.service';
 
 /** Límites de Culqi para Yape y Plin, en céntimos */
 const WALLET_MIN = 600;
@@ -46,13 +49,14 @@ const QR_ERRORS: Record<string, string> = {
 /** Cobro de un pedido. Se monta al empezar a cobrar, así siempre arranca limpio. */
 @Component({
   selector: 'app-payment-checkout',
-  imports: [DatePipe, ClientSelectorComponent, LoadErrorComponent, CreateVoucherModalComponent],
+  imports: [OrderPlacePipe, RouterLink, DatePipe, ClientSelectorComponent, LoadErrorComponent, CreateVoucherModalComponent],
   templateUrl: './payment-checkout.component.html',
 })
 export class PaymentCheckoutComponent {
   private readonly culqiService = inject(CulqiService);
   private readonly paymentsService = inject(PaymentsService);
   private readonly billingSettings = inject(BillingSettingsService);
+  private readonly shiftService = inject(ShiftService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly order = input.required<ContentOrder>();
@@ -79,6 +83,17 @@ export class PaymentCheckoutComponent {
     .map((method) => ({ ...method, label: PAYMENT_TYPE_LABELS[method.type] }));
   protected readonly method = signal(PaymentType.YAPE);
   protected readonly methodLabel = computed(() => PAYMENT_TYPE_LABELS[this.method()]);
+  private readonly shiftResource = rxResource({
+    params: () => this.method() === PaymentType.CASH || undefined,
+    stream: () => this.shiftService.getCurrentShift(),
+  });
+  /** El efectivo entra a un turno: sin uno abierto no se puede cobrar así. */
+  protected readonly withoutShift = computed(
+    () =>
+      this.method() === PaymentType.CASH &&
+      this.shiftResource.hasValue() &&
+      !this.shiftResource.value(),
+  );
   protected readonly client = signal<Client | null>(null);
   protected readonly isProcessing = signal(false);
   protected readonly errorMessage = signal('');
@@ -181,7 +196,7 @@ export class PaymentCheckoutComponent {
   }
 
   private async registerPayment(paymentType: PaymentType.CASH | DirectWallet) {
-    const { id, tableNumber } = this.order();
+    const { id } = this.order();
     this.isProcessing.set(true);
     try {
       const payment = await firstValueFrom(
@@ -189,7 +204,7 @@ export class PaymentCheckoutComponent {
           orderId: id,
           customerId: this.client()?.id ?? null,
           paymentType,
-          description: `Order ${id} - Mesa ${tableNumber}`,
+          description: `Order ${id} - ${orderPlace(this.order())}`,
         }),
       );
       this.manualPayment.set(payment);

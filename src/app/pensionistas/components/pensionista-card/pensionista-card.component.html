@@ -34,6 +34,9 @@
         </div>
       </div>
       <p class="text-xs text-text-muted">S/ {{ pensionista().planPricePerMeal | number:'1.2-2' }} / almuerzo</p>
+      @if (pensionista().creditsReserved) {
+        <p class="text-xs text-status-pending">{{ pensionista().creditsReserved }} en separaciones sin entregar</p>
+      }
     </div>
 
     <!-- Acciones -->
@@ -50,6 +53,12 @@
               (click)="edit.emit(pensionista())" title="Editar">
         <i class="fa-solid fa-pen"></i>
       </button>
+      @if (pensionista().active) {
+        <button class="btn btn-xs bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20"
+                (click)="deactivate.emit(pensionista())" title="Desactivar" aria-label="Desactivar">
+          <i class="fa-solid fa-user-slash"></i>
+        </button>
+      }
     </div>
 
   </div>

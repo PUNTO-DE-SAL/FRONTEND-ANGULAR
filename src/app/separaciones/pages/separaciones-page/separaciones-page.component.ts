@@ -1,11 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { firstValueFrom, map } from 'rxjs';
+import { debounceTime, firstValueFrom, map, merge, Observable } from 'rxjs';
 
 import { SeparacionService } from '@separaciones/services/separacion.service';
 import { PensionistaService } from '@pensionistas/services/pensionista.service';
 import { MenuDiarioService } from '@menu/services/menu-diario.service';
 import { ProductService } from '@products/services/product.service';
+import { OrderSyncService } from '@shared/services/order-sync.service';
 import { WebSocketService } from '@shared/services/websocket.service';
 import { errorMessage } from '@shared/utils/http-error.utils';
 import { valueOr } from '@shared/utils/resource.utils';
@@ -31,12 +32,14 @@ export default class SeparacionesPageComponent {
   private menuService        = inject(MenuDiarioService);
   private productService     = inject(ProductService);
   private wsService          = inject(WebSocketService);
+  private orderSync          = inject(OrderSyncService);
 
   separacionesResource = rxResource({ stream: () => this.separacionService.findToday() });
   pensionistasResource = rxResource({ stream: () => this.pensionistaService.findAllActive() });
   menuResource         = rxResource({ stream: () => this.menuService.findToday() });
   availableProductsResource = rxResource({
-    stream: () => this.productService.fetchAllProducts(500).pipe(
+    params: () => this.productService.version(),
+    stream: () => this.productService.fetchAllProducts().pipe(
       map(ps => ps.filter(p => p.available && p.active))
     ),
   });
@@ -70,37 +73,47 @@ export default class SeparacionesPageComponent {
 
   showModal   = signal(false);
   actionError = signal<string | null>(null);
+  /** Separaciones con una petición en curso: un doble toque no la repite. */
+  protected readonly busy = signal<ReadonlySet<number>>(new Set());
 
   constructor() {
-    this.wsService.productEvents$.pipe(takeUntilDestroyed()).subscribe(event => {
-      if (event.type === 'PRODUCT_AVAILABILITY') this.availableProductsResource.reload();
-    });
+    // Separaciones de otros equipos, sus cobros y los pedidos que consumen porciones
+    merge(this.wsService.separacionEvents$, this.orderSync.orderUpdates$)
+      .pipe(debounceTime(300), takeUntilDestroyed())
+      .subscribe(() => this.reload());
   }
 
   onModalConfirmed() {
     this.showModal.set(false);
+    this.reload();
+  }
+
+  protected changeStatus({ id }: Separacion, status: SeparacionStatus) {
+    return this.run(id, this.separacionService.changeStatus(id, status), 'Error al cambiar estado');
+  }
+
+  protected cancel({ id }: Separacion) {
+    return this.run(id, this.separacionService.cancel(id), 'Error al cancelar');
+  }
+
+  private async run(id: number, request: Observable<unknown>, fallback: string) {
+    if (this.busy().has(id)) return;
+    this.actionError.set(null);
+    this.busy.update((ids) => new Set(ids).add(id));
+    try {
+      await firstValueFrom(request);
+    } catch (error) {
+      this.actionError.set(errorMessage(error, fallback));
+    } finally {
+      this.busy.update((ids) => new Set([...ids].filter((current) => current !== id)));
+      // También tras un error: otra persona pudo cambiarla
+      this.reload();
+    }
+  }
+
+  private reload() {
     this.separacionesResource.reload();
     this.menuResource.reload();
-  }
-
-  async changeStatus(separacion: Separacion, status: SeparacionStatus) {
-    this.actionError.set(null);
-    try {
-      await firstValueFrom(this.separacionService.changeStatus(separacion.id, status));
-      this.separacionesResource.reload();
-    } catch (error) {
-      this.actionError.set(errorMessage(error, 'Error al cambiar estado'));
-    }
-  }
-
-  async cancel(separacion: Separacion) {
-    this.actionError.set(null);
-    try {
-      await firstValueFrom(this.separacionService.cancel(separacion.id));
-      this.separacionesResource.reload();
-      this.menuResource.reload();
-    } catch (error) {
-      this.actionError.set(errorMessage(error, 'Error al cancelar'));
-    }
+    this.pensionistasResource.reload();
   }
 }

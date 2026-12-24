@@ -69,13 +69,13 @@ export class InventoryPageComponent {
   // Recursos - traemos todos los datos, filtrado se hace localmente
   inventoryResource = rxResource({
     stream: () => {
-      return this.inventoryService.findAll({ page: 1, limit: 100 });
+      return this.inventoryService.findAll({ page: 1, limit: 500 });
     },
   });
 
   productsResource = rxResource({
     stream: () => {
-      return this.productService.fetchAllProducts(100);
+      return this.productService.fetchAllProducts();
     },
   });
 

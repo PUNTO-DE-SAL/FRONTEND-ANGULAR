@@ -25,6 +25,9 @@
         [loading]="historyResource.isLoading()"
         [hasActiveShift]="!!currentShift()"
         (openShift)="showOpenModal.set(true)" />
+      @if (totalPages() > 1) {
+        <app-pagination [pages]="totalPages()" [currentPage]="page()" [syncUrl]="false" (pageChange)="page.set($event)" />
+      }
     }
   </div>
 </main>

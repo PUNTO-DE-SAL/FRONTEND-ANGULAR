@@ -40,15 +40,23 @@
                 <span class="fa-solid fa-id-card text-sm"></span>
                 <span>{{ client.documentNumber }}</span>
               </div>
-              <div class="flex items-center gap-2 text-text-secondary">
-                <span class="fa-solid fa-envelope text-sm"></span>
-                <span>{{ client.email }}</span>
-              </div>
-              <div class="flex items-center gap-2 text-text-secondary">
-                <span class="fa-solid fa-phone text-sm"></span>
-                <span>{{ client.phone }}</span>
-              </div>
+              @if (client.email) {
+                <div class="flex items-center gap-2 text-text-secondary">
+                  <span class="fa-solid fa-envelope text-sm"></span>
+                  <span>{{ client.email }}</span>
+                </div>
+              }
+              @if (client.phone) {
+                <div class="flex items-center gap-2 text-text-secondary">
+                  <span class="fa-solid fa-phone text-sm"></span>
+                  <span>{{ client.phone }}</span>
+                </div>
+              }
             </div>
+          } @else if (order().separacionId) {
+            <p class="text-sm text-text-secondary">
+              <span class="fa-solid fa-user mr-1"></span>El pago quedará a nombre de {{ order().customerName }}.
+            </p>
           } @else {
             <div class="pds-empty py-4">
               <span class="fa-solid fa-user-slash text-2xl"></span>
@@ -171,6 +179,14 @@
                 class="w-8 h-8 object-contain"
               />
             </div>
+          } @else if (withoutShift()) {
+            <div role="alert" class="pds-alert-error">
+              <span class="fa-solid fa-cash-register shrink-0"></span>
+              <span>
+                No hay un turno de caja abierto.
+                <a routerLink="/shifts" class="underline">Ábrelo en Turnos</a> para cobrar en efectivo.
+              </span>
+            </div>
           } @else if (method() === PaymentType.CASH) {
             <p class="text-sm text-text-muted text-center mb-2">
               Tarjetas aceptadas:
@@ -217,6 +233,7 @@
           (click)="onPay()"
           [disabled]="
             isProcessing() ||
+            withoutShift() ||
             (method() === PaymentType.MOBILE_WALLET && !client())
           "
         >
@@ -594,9 +611,9 @@
               }}</span>
             </div>
             <div class="flex justify-between text-sm">
-              <span class="text-green-400">Mesa</span>
+              <span class="text-green-400">Pedido</span>
               <span class="text-green-400"
-                >Mesa {{ payment.order.tableNumber }}</span
+                >{{ payment.order | orderPlace }}</span
               >
             </div>
           }

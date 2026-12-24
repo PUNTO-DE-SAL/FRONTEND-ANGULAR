@@ -13,6 +13,8 @@ import { SeparacionService } from '@separaciones/services/separacion.service';
 import { FieldErrorComponent } from '@shared/components/field-error/field-error.component';
 import { serverError } from '@shared/utils/http-error.utils';
 import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
+import { orderTotal } from '@orders/utils/order-pricing';
+import { ProductsType } from '@products/interfaces/product.type';
 
 interface ItemCart {
   producto: ProductoParaSeparacion;
@@ -27,6 +29,12 @@ interface SeparacionForm {
   notes: string;
   cart: ItemCart[];
 }
+
+/** Tipos que cuentan como un menú del plan. */
+const MENU_TYPES: string[] = [ProductsType.SEGUNDOS, ProductsType.CARTA];
+
+const freeCredits = ({ creditsRemaining, creditsReserved }: Pensionista) =>
+  Math.max(0, creditsRemaining - (creditsReserved ?? 0));
 
 @Component({
   selector: 'app-nueva-separacion-modal',
@@ -76,13 +84,37 @@ export class NuevaSeparacionModalComponent {
     () => new Map(this.cart().map(({ producto, quantity }) => [producto.productId, quantity])),
   );
 
+  protected readonly pensionista = computed(() => {
+    const { mode, pensionistaId } = this.data();
+    return mode === 'pensionista'
+      ? (this.pensionistas().find(({ id }) => id === Number(pensionistaId)) ?? null)
+      : null;
+  });
+  /** Un crédito por menú: cada segundo o plato a la carta, y al menos uno por separación. */
+  protected readonly credits = computed(() =>
+    Math.max(
+      1,
+      this.cart()
+        .filter(({ producto }) => MENU_TYPES.includes(producto.productType.toUpperCase()))
+        .reduce((sum, { quantity }) => sum + quantity, 0),
+    ),
+  );
+  protected readonly availableCredits = computed(() => {
+    const pensionista = this.pensionista();
+    return pensionista ? freeCredits(pensionista) : 0;
+  });
+  protected readonly freeCredits = freeCredits;
+
   protected readonly totalEstimado = computed(() => {
-    const { mode, pensionistaId, cart } = this.data();
-    if (mode === 'pensionista' && pensionistaId) {
-      const pensionista = this.pensionistas().find(({ id }) => id === Number(pensionistaId));
-      return pensionista?.planPricePerMeal ?? 0;
-    }
-    return cart.reduce((sum, item) => sum + item.producto.productPrice * item.quantity, 0);
+    const pensionista = this.pensionista();
+    if (pensionista) return this.credits() * pensionista.planPricePerMeal;
+    return orderTotal(
+      this.cart().map(({ producto, quantity }) => ({
+        typeName: producto.productType,
+        quantity,
+        unitPrice: producto.productPrice,
+      })),
+    );
   });
 
   protected setMode(mode: SeparacionForm['mode']) {
@@ -95,7 +127,7 @@ export class NuevaSeparacionModalComponent {
 
   protected changeQuantity(producto: ProductoParaSeparacion, delta: number) {
     const current = this.quantityOf(producto.productId);
-    const quantity = Math.max(0, current + delta);
+    const quantity = Math.max(0, Math.min(current + delta, producto.remainingPortions ?? Infinity));
     if (quantity === current) return;
 
     this.data.update((data) => ({

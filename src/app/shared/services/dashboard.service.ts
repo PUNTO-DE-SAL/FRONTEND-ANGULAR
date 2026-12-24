@@ -5,22 +5,25 @@ import { catchError, forkJoin, map, Observable, of, throwError } from 'rxjs';
 import { environment } from '@environments/environment';
 import { ContentOrder, OPEN_STATUSES, OrderStatus, RESTOrder } from '@src/app/orders/interfaces/order.interface';
 import { RESTTable, TableStatus } from '@src/app/tables/interfaces/table.interface';
-import { ContentPayment, RESTPayment } from '@src/app/payments/interfaces/payments.inteface';
+import { SalesSummary } from '@reports/interfaces/report.interface';
+import { ReportService } from '@reports/services/report.service';
+import { daysAgo } from '../utils/date-range.utils';
 
 export interface DashboardStats {
   activeOrders:      ContentOrder[];
   recentOrders:      ContentOrder[];
-  tables:            RESTTable;
-  todayPayments:     ContentPayment[];
+  /** `null` si el rol no puede verlas. */
+  tables:            RESTTable | null;
+  /** Ventas cobradas hoy; `null` si el rol no puede verlas. */
+  todaySales:        SalesSummary | null;
   ordersByStatus:    Record<OrderStatus, number>;
-  todayRevenue:      number;
   occupiedTables:    number;
   totalTables:       number;
   unpaidOrders:      number;
   unpaidTotal:       number;
 }
 
-/** Un rol sin permiso ve esa sección vacía; cualquier otro fallo se muestra en vez de parecer un cero. */
+/** Un rol sin permiso no ve esa sección; cualquier otro fallo se muestra en vez de parecer un cero. */
 function emptyIfForbidden<T>(empty: T) {
   return (error: unknown): Observable<T> =>
     error instanceof HttpErrorResponse && error.status === 403 ? of(empty) : throwError(() => error);
@@ -29,6 +32,7 @@ function emptyIfForbidden<T>(empty: T) {
 @Service()
 export class DashboardService {
   private http = inject(HttpClient);
+  private reports = inject(ReportService);
   private api  = environment.API_URL;
 
   /** Carga todos los datos del dashboard en una sola llamada paralela. */
@@ -37,43 +41,31 @@ export class DashboardService {
       activeOrders:  this.fetchActiveOrders(),
       recentOrders:  this.fetchRecentOrders(),
       tables:        this.fetchTables(),
-      recentPayments: this.fetchRecentPayments(),
+      todaySales:    this.fetchTodaySales(),
+      paidToday:      this.countToday(OrderStatus.PAID),
+      cancelledToday: this.countToday(OrderStatus.CANCELLED),
     }).pipe(
-      map(({ activeOrders, recentOrders, tables, recentPayments }) => {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
+      map(({ activeOrders, recentOrders, tables, todaySales, paidToday, cancelledToday }) => {
         const unpaid = activeOrders.filter(o => o.orderStatus === OrderStatus.DELIVERED);
 
-        const todayPayments = recentPayments.filter(
-          p => p.paidAt && new Date(p.paidAt) >= today
-        );
-        const todayRevenue = todayPayments
-          .reduce((sum, p) => sum + (p.amount / 100), 0); // amount viene en céntimos
-
-        const occupiedTables = tables.content.filter(
+        const occupiedTables = tables?.content.filter(
           t => t.status === TableStatus.OCCUPIED
-        ).length;
+        ).length ?? 0;
 
-        const ordersByStatus = recentOrders.reduce((acc, o) => {
-          acc[o.orderStatus] = (acc[o.orderStatus] ?? 0) + 1;
-          return acc;
-        }, {} as Record<OrderStatus, number>);
-
-        // Asegurar que todos los estados estén presentes
-        for (const s of Object.values(OrderStatus)) {
-          if (!(s in ordersByStatus)) ordersByStatus[s] = 0;
+        // Los abiertos, sean del día que sean, y los que se cerraron de los pedidos de hoy
+        const ordersByStatus = { [OrderStatus.PAID]: paidToday, [OrderStatus.CANCELLED]: cancelledToday } as Record<OrderStatus, number>;
+        for (const status of OPEN_STATUSES) {
+          ordersByStatus[status] = activeOrders.filter(o => o.orderStatus === status).length;
         }
 
         return {
           activeOrders,
           recentOrders,
           tables,
-          todayPayments,
+          todaySales,
           ordersByStatus,
-          todayRevenue,
           occupiedTables,
-          totalTables: tables.totalElements,
+          totalTables: tables?.totalElements ?? 0,
           unpaidOrders: unpaid.length,
           unpaidTotal: unpaid.reduce((sum, o) => sum + o.totalPrice, 0),
         } satisfies DashboardStats;
@@ -87,7 +79,7 @@ export class DashboardService {
       .post<RESTOrder>(
         `${this.api}/orders/filter-array-status`,
         OPEN_STATUSES,
-        { params: { page: 1, limit: 50, direction: 'ASC', sortField: 'createdAt' } }
+        { params: { page: 1, limit: 100, direction: 'ASC', sortField: 'createdAt' } }
       )
       .pipe(
         map(r => r.content ?? []),
@@ -108,21 +100,24 @@ export class DashboardService {
   }
 
   /** Todas las mesas */
-  private fetchTables(): Observable<RESTTable> {
+  private fetchTables(): Observable<RESTTable | null> {
     return this.http
       .get<RESTTable>(`${this.api}/tables`, { params: { page: 1, limit: 50 } })
-      .pipe(catchError(emptyIfForbidden({ content: [], totalPages: 0, totalElements: 0, size: 0, page: 1, empty: true })));
+      .pipe(catchError(emptyIfForbidden(null)));
   }
 
-  /** Pagos cobrados más recientes, para calcular ingresos del día */
-  private fetchRecentPayments(): Observable<ContentPayment[]> {
+  private fetchTodaySales(): Observable<SalesSummary | null> {
+    const today = daysAgo(0);
+    return this.reports.getSummary(today, today).pipe(catchError(emptyIfForbidden(null)));
+  }
+
+  /** Cuántos pedidos de hoy terminaron en este estado. */
+  private countToday(status: OrderStatus): Observable<number> {
     return this.http
-      .get<RESTPayment>(`${this.api}/payments`, {
-        params: { page: 1, limit: 100, status: 'paid', sortField: 'paidAt', direction: 'DESC' },
-      })
+      .get<RESTOrder>(`${this.api}/orders`, { params: { page: 1, limit: 1, status, from: daysAgo(0) } })
       .pipe(
-        map(r => r.content ?? []),
-        catchError(emptyIfForbidden([]))
+        map(r => r.totalElements),
+        catchError(emptyIfForbidden(0))
       );
   }
 }

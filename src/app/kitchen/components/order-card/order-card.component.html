@@ -4,7 +4,7 @@
   <!-- Header: Mesa + estado + hora -->
   <div class="flex flex-row justify-between items-start shrink-0">
     <span class="font-fira-bold text-2xl text-text-primary"
-      >Mesa {{ order().tableNumber }}</span
+      >{{ order() | orderPlace }}</span
     >
 
     <div class="flex flex-col items-end gap-1">

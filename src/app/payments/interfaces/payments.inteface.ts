@@ -42,7 +42,8 @@ export interface ContentPayment {
   expirationDate: Date;
   updatedAt: Date;
   paidAt: Date;
-  rawResponse: string;
+  /** Solo en el detalle, no en el listado. */
+  rawResponse: string | null;
   createdAt: Date;
   modifiedAt: Date;
   customerId: number;
@@ -61,8 +62,9 @@ export interface Order {
   paid: boolean;
   paidAt: Date;
   productOrders: ProductOrder[];
-  tableId: number;
-  tableNumber: string;
+  tableId: number | null;
+  tableNumber: string | null;
+  customerName?: string | null;
   totalItems: number;
   totalPrice: number;
   updatedAt: Date;
@@ -72,7 +74,6 @@ export interface OrderEmployee {
   id: number;
   orderId: string;
   employeeId: number;
-  minutesSpent: number;
   employeeName: string;
   employeeLastname: string;
 }
@@ -85,7 +86,6 @@ export interface ProductOrder {
   productTypeName: string;
   quantity: number;
   servedQuantity: number;
-  status: string;
   subtotal: number;
   unitPrice: number;
 }

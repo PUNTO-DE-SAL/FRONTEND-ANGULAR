@@ -171,6 +171,8 @@ export interface InventoryResponse {
 export interface InventoryUpdate {
   name?: string;
   quantity?: number;
+  /** Cantidad que se veía al editar: el backend aplica la diferencia y no pisa las ventas de mientras. */
+  previousQuantity?: number;
   type?: InventoryType;
   unitOfMeasure?: UnitOfMeasure;
   minStock?: number;
@@ -394,14 +396,14 @@ export function validateUnitChange(
 }
 
 /**
- * Valida que la cantidad sea válida (positiva)
+ * Valida que la cantidad sea válida: 0 es un insumo agotado
  */
 export function validateQuantity(quantity: number): { valid: boolean; message?: string } {
   if (quantity === null || quantity === undefined) {
     return { valid: false, message: 'La cantidad no puede ser nula' };
   }
-  if (quantity <= 0) {
-    return { valid: false, message: 'La cantidad debe ser mayor a 0' };
+  if (quantity < 0) {
+    return { valid: false, message: 'La cantidad no puede ser negativa' };
   }
   return { valid: true };
 }

@@ -106,7 +106,7 @@
               <option value="">Seleccionar pensionista</option>
               @for (p of pensionistas(); track p.id) {
                 <option [value]="p.id">
-                  {{ p.name }} · {{ p.creditsRemaining }} crédito(s) · S/
+                  {{ p.name }} · {{ freeCredits(p) }} crédito(s) · S/
                   {{ p.planPricePerMeal }}
                 </option>
               }
@@ -258,6 +258,13 @@
               S/ {{ totalEstimado() | number: "1.2-2" }}
             </span>
           </div>
+          @if (pensionista()) {
+            <p class="text-sm font-ui" [class]="credits() > availableCredits() ? 'text-red-400' : 'text-text-secondary'">
+              Usa {{ credits() }} {{ credits() === 1 ? "crédito" : "créditos" }} de los {{ availableCredits() }} disponibles.
+            </p>
+          } @else if (mode() === "libre") {
+            <p class="text-sm font-ui text-text-secondary">Se cobra al entregarla, desde Pedidos.</p>
+          }
         </div>
       }
 

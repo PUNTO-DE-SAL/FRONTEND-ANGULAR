@@ -4,6 +4,7 @@ import { Component, computed, input, linkedSignal, output, signal } from '@angul
 import { ContentOrder, OrderStatus, ProductOrder, UUID } from '@orders/interfaces/order.interface';
 import { ORDER_STATUS_BADGE_CLASS, ORDER_STATUS_LABELS } from '@shared/utils/order-status.utils';
 import { ConfirmReadyModalComponent } from './confirm-ready-modal/confirm-ready-modal.component';
+import { OrderPlacePipe } from '@orders/utils/order-place.pipe';
 
 export interface ServedProductOrder {
   orderId: UUID;
@@ -15,7 +16,8 @@ const isDone = ({ quantity, servedQuantity }: ProductOrder) => servedQuantity >=
 
 @Component({
   selector: 'app-order-card',
-  imports: [DatePipe, TitleCasePipe, ConfirmReadyModalComponent],
+  host: { class: 'block' },
+  imports: [OrderPlacePipe, DatePipe, TitleCasePipe, ConfirmReadyModalComponent],
   templateUrl: './order-card.component.html',
 })
 export class OrderCardComponent {

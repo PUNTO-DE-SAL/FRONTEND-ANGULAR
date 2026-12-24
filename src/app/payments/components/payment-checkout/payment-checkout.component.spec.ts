@@ -2,6 +2,7 @@ import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { EMPTY } from 'rxjs';
 
 import { WebSocketService } from '@shared/services/websocket.service';
@@ -17,6 +18,7 @@ describe('PaymentCheckoutComponent: Yape y Plin directos', () => {
         provideZonelessChangeDetection(),
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
+        provideRouter([]),
         { provide: BillingSettingsService, useValue: { settings: signal(billing) } },
         { provide: WebSocketService, useValue: { culqiEvents$: EMPTY } },
       ],
@@ -35,6 +37,13 @@ describe('PaymentCheckoutComponent: Yape y Plin directos', () => {
       await fixture.whenStable();
     };
     fixture.detectChanges();
+    /** Al elegir efectivo se consulta si hay un turno abierto. */
+    const chooseCash = async (shift: object | null = { id: 1, status: 'OPEN' }) => {
+      [...element.querySelectorAll('button')].find((b) => b.textContent?.includes('Efectivo'))!.click();
+      fixture.detectChanges();
+      http.expectOne((r) => r.url.endsWith('/shifts/current')).flush(shift);
+      await fixture.whenStable();
+    };
     const showQr = async (type: string, label: string) => {
       await click(label);
       const button = [...element.querySelectorAll('button')].find((b) =>
@@ -45,7 +54,7 @@ describe('PaymentCheckoutComponent: Yape y Plin directos', () => {
       http.expectOne((r) => r.url.endsWith(`/payments/wallet-qr/${type}`)).flush({ image });
       await fixture.whenStable();
     };
-    return { fixture, http, element, click, showQr };
+    return { fixture, http, element, click, showQr, chooseCash };
   };
 
   it.each([
@@ -76,8 +85,8 @@ describe('PaymentCheckoutComponent: Yape y Plin directos', () => {
 
   it('ofrece emitir la boleta al terminar el cobro y luego muestra su PDF', async () => {
     const enabled = { enabled: true, problem: null, invoiceSeries: '' };
-    const { http, element, click } = await setup(QR, enabled);
-    await click('Efectivo');
+    const { http, element, click, chooseCash } = await setup(QR, enabled);
+    await chooseCash();
     element.querySelector<HTMLButtonElement>('.pds-modal-footer .pds-btn-primary')!.click();
     http
       .expectOne((r) => r.method === 'POST' && r.url.endsWith('/payments'))
@@ -124,5 +133,16 @@ describe('PaymentCheckoutComponent: Yape y Plin directos', () => {
       .flush({ message: 'El pedido ya está pagado' }, { status: 409, statusText: 'Conflict' });
     await vi.waitFor(() => expect(element.textContent).toContain('El pedido ya está pagado'));
     expect(element.textContent).not.toContain('¡Pago Registrado!');
+  });
+
+  it('no deja cobrar en efectivo sin un turno abierto, y sí con uno', async () => {
+    for (const shift of [null, { id: 1, status: 'OPEN' }]) {
+      TestBed.resetTestingModule();
+      const { element, chooseCash } = await setup(QR);
+      await chooseCash(shift);
+      const pay = element.querySelector<HTMLButtonElement>('.pds-modal-footer .pds-btn-primary')!;
+      expect(pay.disabled).toBe(shift === null);
+      expect(element.textContent?.includes('No hay un turno de caja abierto')).toBe(shift === null);
+    }
   });
 });

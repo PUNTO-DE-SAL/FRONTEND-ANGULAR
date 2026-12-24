@@ -90,8 +90,11 @@ export class MenuDiarioModalComponent {
   protected readonly saved = signal(false);
 
   private async save() {
+    // El 0 se envía solo si había un límite: así se quita
     const items = this.portions().flatMap(({ productId, portions }) =>
-      portions ? [{ productId, estimatedPortions: portions }] : [],
+      portions || this.savedItems().has(productId)
+        ? [{ productId, estimatedPortions: portions ?? 0 }]
+        : [],
     );
     if (items.length === 0) {
       this.closeModal.emit();

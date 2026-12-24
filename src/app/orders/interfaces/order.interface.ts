@@ -37,9 +37,14 @@ export interface ContentOrder {
   orderStatus: OrderStatus;
   comment: string;
   paid: boolean;
-  tableId: number;
+  /** Sin mesa cuando el pedido cobra una separación. */
+  tableId: number | null;
   /** Lo que ve el usuario. El id no coincide con el número en las mesas nuevas o renumeradas. */
-  tableNumber: string;
+  tableNumber: string | null;
+  separacionId?: number | null;
+  customerName?: string | null;
+  /** Aumenta con cada edición: se envía al modificar para no pisar los cambios de otra persona. */
+  revision?: number;
   totalItems: number;
   totalPrice: number;
   createdAt: Date;
@@ -56,7 +61,6 @@ export interface OrderEmployee {
   id: number;
   orderId: UUID;
   employeeId: number;
-  minutesSpent: number;
   employeeName: string;
   employeeLastname: string;
 }
@@ -92,6 +96,7 @@ export const OPEN_STATUSES: OrderStatus[] = [
 
 export interface RequestOrder {
   comment: string;
+  revision?: number;
   tableId: number;
   productOrders: RequestProductOrder[];
   orderEmployees: RequestOrderEmployee[];

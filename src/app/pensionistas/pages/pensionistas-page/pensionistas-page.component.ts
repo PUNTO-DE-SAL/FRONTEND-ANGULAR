@@ -13,6 +13,9 @@ import { PensionistaRenewModalComponent } from '@pensionistas/components/pension
 import { PensionistaHistorialModalComponent } from '@pensionistas/components/pensionista-historial-modal/pensionista-historial-modal.component';
 import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { matchesSearch } from '@shared/utils/search.utils';
+import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
+import { errorMessage } from '@shared/utils/http-error.utils';
+import { firstValueFrom } from 'rxjs';
 
 type PensionistaFilter = 'all' | 'active' | 'no-credits';
 
@@ -22,6 +25,7 @@ type PensionistaFilter = 'all' | 'active' | 'no-credits';
     SkeletonComponent,
     LoadErrorComponent,
     PageHeaderComponent,
+    ConfirmDialogComponent,
     KpiCardComponent,
     PensionistaCardComponent,
     PensionistaFormModalComponent,
@@ -61,6 +65,28 @@ export default class PensionistasPageComponent {
   renewTarget  = signal<Pensionista | null>(null);
 
   historialTarget  = signal<Pensionista | null>(null);
+
+  protected readonly deactivateTarget = signal<Pensionista | null>(null);
+  protected readonly deactivating = signal(false);
+  protected readonly deactivateError = signal<string | null>(null);
+
+  protected askDeactivate(pensionista: Pensionista) {
+    this.deactivateError.set(null);
+    this.deactivateTarget.set(pensionista);
+  }
+
+  protected async deactivate({ id }: Pensionista) {
+    this.deactivating.set(true);
+    try {
+      await firstValueFrom(this.service.deactivate(id));
+      this.deactivateTarget.set(null);
+      this.pensionistasResource.reload();
+    } catch (error) {
+      this.deactivateError.set(errorMessage(error, 'No se pudo desactivar al pensionista'));
+    } finally {
+      this.deactivating.set(false);
+    }
+  }
 
   openCreate() { this.editTarget.set(null); this.showForm.set(true); }
   openEdit(p: Pensionista) { this.editTarget.set(p); this.showForm.set(true); }

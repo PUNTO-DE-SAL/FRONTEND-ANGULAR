@@ -12,7 +12,7 @@
         <h2
           class="text-lg sm:text-xl font-bold text-text-primary leading-tight"
         >
-          Mesa {{ activeOrder().tableNumber }} — Detalle
+          {{ activeOrder() | orderPlace }} — Detalle
         </h2>
         <p class="text-sm text-text-muted mt-0.5 font-mono truncate">
           {{ activeOrder().id }}
@@ -169,7 +169,7 @@
           </button>
         }
 
-        @if (!isAtm() && isOpen()) {
+        @if (!isAtm() && isOpen() && !activeOrder().separacionId) {
           <button
             class="sm:flex-1 btn h-11 bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-nav gap-2 transition-all"
             (click)="showConfirmModifyModal.set(true)"
@@ -242,7 +242,7 @@
 
 @if (showCancelModal()) {
   <app-cancel-order-modal
-    [tableNumber]="activeOrder().tableNumber"
+    [place]="activeOrder() | orderPlace"
     [cooked]="activeOrder().orderStatus !== orderStatus.PENDING"
     (confirm)="showCancelModal.set(false); cancelOrder($event)"
     (closed)="showCancelModal.set(false)"

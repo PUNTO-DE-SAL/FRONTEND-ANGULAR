@@ -51,7 +51,7 @@ export class PensionistaFormModalComponent {
       min(path.planCredits, 1, { message: 'Debe tener al menos 1 crédito.' });
       wholeNumber(path.planCredits, 'Los créditos deben ser un número entero.');
       required(path.planPricePerMeal, { message: 'Ingresa el precio.' });
-      min(path.planPricePerMeal, 0, { message: 'El precio no puede ser negativo.' });
+      min(path.planPricePerMeal, 0.01, { message: 'El precio debe ser mayor a 0.' });
     },
     { submission: { action: () => this.save() } },
   );

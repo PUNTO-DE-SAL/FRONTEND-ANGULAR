@@ -14,8 +14,10 @@ export type WsConnectionStatus = 'connecting' | 'connected' | 'disconnected' | '
 export interface WsOrderEvent {
   type: 'ORDER_CREATED' | 'ORDER_UPDATED' | 'ORDER_STATUS_CHANGED' | 'PRODUCT_SERVED';
   orderId: string;
-  tableId: number;
-  tableNumber: string;
+  tableId: number | null;
+  tableNumber: string | null;
+  /** A nombre de quién está, si no tiene mesa. */
+  customerName?: string | null;
   orderStatus: string;
   timestamp: string;
 }
@@ -30,7 +32,8 @@ export interface WsTableEvent {
 }
 
 export interface WsProductEvent {
-  type: 'PRODUCT_AVAILABILITY';
+  /** PRODUCT_CHANGED: se creó, editó o eliminó. */
+  type: 'PRODUCT_AVAILABILITY' | 'PRODUCT_CHANGED';
   productId: number;
   productName: string;
   available: boolean;
@@ -44,6 +47,11 @@ export interface WsStockEvent {
   name: string;
   quantity: number;
   unitOfMeasure: UnitOfMeasure;
+}
+
+export interface WsSeparacionEvent {
+  separacionId: number;
+  status: string;
 }
 
 // ── Service ───────────────────────────────────────────────────────
@@ -63,6 +71,10 @@ export class WebSocketService {
   readonly productEvents$ = new Subject<WsProductEvent>();
   readonly stockEvents$   = new Subject<WsStockEvent>();
   readonly culqiEvents$   = new Subject<RESTChangeStatusCulqiOrder>();
+  readonly separacionEvents$ = new Subject<WsSeparacionEvent>();
+  /** La conexión volvió tras un corte: los avisos de mientras se perdieron y hay que recargar. */
+  readonly reconnected$ = new Subject<void>();
+  private wasConnected = false;
 
   constructor() {
     // El servidor exige sesión: conectar al iniciarla y cortar al cerrarla
@@ -105,6 +117,8 @@ export class WebSocketService {
       onConnect: () => {
         this.connectionStatus.set('connected');
         this._subscribe();
+        if (this.wasConnected) this.reconnected$.next();
+        this.wasConnected = true;
       },
 
       onStompError: (frame) => {
@@ -131,6 +145,7 @@ export class WebSocketService {
 
   private disconnect(): void {
     this.client?.deactivate();
+    this.wasConnected = false;
     this.subscriptions = [];
     this.connectionStatus.set('disconnected');
   }
@@ -150,6 +165,7 @@ export class WebSocketService {
     sub('/topic/tables',      msg => this._emit(msg.body, this.tableEvents$));
     sub('/topic/products',    msg => this._emit(msg.body, this.productEvents$));
     sub('/topic/inventory',   msg => this._emit(msg.body, this.stockEvents$));
+    sub('/topic/separaciones', msg => this._emit(msg.body, this.separacionEvents$));
     sub('/topic/culqi-order', msg => this._emit(msg.body, this.culqiEvents$));
   }
 

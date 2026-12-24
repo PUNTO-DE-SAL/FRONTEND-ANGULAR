@@ -36,6 +36,8 @@ export const EMPTY_PRODUCT: ProductForm = {
 };
 
 export const round2 = (value: number) => Math.round(value * 100) / 100;
+/** Una receta puede usar milésimas de kilo: se guardan 6 decimales. */
+export const roundRecipe = (value: number) => Math.round(value * 1e6) / 1e6;
 
 /** Bebidas y descartables se controlan por stock propio; los platos, por receta. */
 export function hasOwnStock(type: ProductType | undefined): boolean {

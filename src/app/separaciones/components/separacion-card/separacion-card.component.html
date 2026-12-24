@@ -14,6 +14,14 @@
         <span class="badge badge-sm font-ui rounded-lg {{ statusClass(separacion().status) }}">
           {{ statusLabel(separacion().status) }}
         </span>
+        @if (isOld()) {
+          <span class="text-xs font-ui text-status-pending">
+            <i class="fa-solid fa-calendar-day mr-0.5"></i>Del {{ separacion().date | date: "dd/MM/yyyy" }}
+          </span>
+        }
+        @if (charge(); as charge) {
+          <span class="text-xs font-ui font-medium" [class]="charge.class">{{ charge.label }}</span>
+        }
       </div>
 
       <div class="flex flex-wrap gap-1 mb-1.5">
@@ -36,19 +44,23 @@
     <!-- Precio + acciones -->
     <div class="flex items-center justify-between gap-3 shrink-0 sm:ml-auto">
       <span class="font-mono font-semibold text-text-primary tabular-nums">
-        S/&nbsp;{{ separacion().totalPrice | number:'1.2-2' }}
+        @if (separacion().pensionistaId) {
+          {{ separacion().credits }} {{ separacion().credits === 1 ? "crédito" : "créditos" }}
+        } @else {
+          S/&nbsp;{{ separacion().totalPrice | number:'1.2-2' }}
+        }
       </span>
 
       @if (separacion().status === 'PENDIENTE') {
         <div class="flex gap-1.5">
           <button class="btn btn-xs bg-teal-500/15 text-teal-400 border border-teal-500/30
                          hover:bg-teal-500/25 gap-1 font-ui"
-                  (click)="changeStatus.emit('LISTA')" title="Marcar como lista">
+                  [disabled]="busy()" (click)="changeStatus.emit('LISTA')" title="Marcar como lista">
             <i class="fa-solid fa-bell text-xs"></i>
             <span>Lista</span>
           </button>
           <button class="btn btn-xs bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20"
-                  (click)="cancel.emit()" title="Cancelar separación">
+                  [disabled]="busy()" (click)="cancel.emit()" title="Cancelar separación">
             <i class="fa-solid fa-xmark text-xs"></i>
           </button>
         </div>
@@ -58,12 +70,12 @@
         <div class="flex gap-1.5">
           <button class="btn btn-xs bg-gray-500/15 text-gray-300 border border-gray-500/30
                          hover:bg-gray-500/25 gap-1 font-ui"
-                  (click)="changeStatus.emit('ENTREGADA')" title="Marcar como entregada">
+                  [disabled]="busy()" (click)="changeStatus.emit('ENTREGADA')" title="Marcar como entregada">
             <i class="fa-solid fa-check text-xs"></i>
             <span>Entregar</span>
           </button>
           <button class="btn btn-xs bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20"
-                  (click)="cancel.emit()" title="Cancelar">
+                  [disabled]="busy()" (click)="cancel.emit()" title="Cancelar">
             <i class="fa-solid fa-xmark text-xs"></i>
           </button>
         </div>

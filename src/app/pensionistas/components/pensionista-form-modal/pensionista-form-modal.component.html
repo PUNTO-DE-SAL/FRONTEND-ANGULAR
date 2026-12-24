@@ -29,10 +29,11 @@
       </div>
 
       <div class="grid grid-cols-2 items-end gap-3">
+        @if (!editTarget()) {
         <div class="form-control">
           <label class="label whitespace-normal text-sm"
             ><span class="label-text text-text-secondary"
-              >Créditos (días)</span
+              >Créditos (menús)</span
             ></label
           >
           <input
@@ -42,6 +43,7 @@
           />
           <app-field-error [state]="planForm.planCredits()" />
         </div>
+        }
         <div class="form-control">
           <label class="label whitespace-normal text-sm"
             ><span class="label-text text-text-secondary"
@@ -58,6 +60,11 @@
         </div>
       </div>
 
+      @if (editTarget()) {
+        <p class="text-sm font-ui text-text-secondary">
+          El precio nuevo rige desde la siguiente separación. Para agregar créditos usa Renovar.
+        </p>
+      } @else {
       <div
         class="flex items-center justify-between px-3 py-2 rounded-lg bg-brand/10 border border-brand/20"
       >
@@ -68,6 +75,7 @@
           >S/ {{ planTotal() | number: "1.2-2" }}</span
         >
       </div>
+      }
 
       <div class="form-control">
         <label class="label"

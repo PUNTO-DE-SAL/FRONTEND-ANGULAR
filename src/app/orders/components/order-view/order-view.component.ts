@@ -20,13 +20,14 @@ import { IgvBreakdownComponent } from '../igv-breakdown/igv-breakdown.component'
 import { OrderService } from '../../services/order.service';
 import { CancelOrderModalComponent } from '../cancel-order-modal/cancel-order-modal.component';
 import { ConfirmModifyModalComponent } from '../confirm-modify-modal/confirm-modify-modal.component';
+import { orderPlace, OrderPlacePipe } from '@orders/utils/order-place.pipe';
 
 const QR_LIFETIME_MS = 10 * 60 * 1000;
 
 @Component({
   selector: 'app-order-view',
   imports: [
-    IgvBreakdownComponent,
+    OrderPlacePipe, IgvBreakdownComponent,
     TitleCasePipe,
     DatePipe,
     ConfirmModifyModalComponent,
@@ -130,11 +131,11 @@ export class OrderViewComponent {
   }
 
   protected openPayment() {
-    const { id, tableNumber } = this.activeOrder();
+    const { id } = this.activeOrder();
     this.culqiOrder.set(this.pendingQr());
     this.paymentRequest.set({
       amount: this.total(),
-      description: `Orden ${id} - Mesa ${tableNumber}`,
+      description: `Orden ${id} - ${orderPlace(this.activeOrder())}`,
       orderNumber: id,
       confirm: true,
       currencyIsoCode: 'PEN',
@@ -157,7 +158,7 @@ export class OrderViewComponent {
       return null;
     }
     try {
-      return { ...JSON.parse(payment.rawResponse), order_number: this.activeOrder().id };
+      return { ...JSON.parse(payment.rawResponse ?? ''), order_number: this.activeOrder().id };
     } catch {
       return null;
     }

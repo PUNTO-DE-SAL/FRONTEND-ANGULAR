@@ -15,7 +15,7 @@
   </div>
 
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-    <app-kpi-card icon="fa-solid fa-bookmark"    label="Total hoy"  [value]="separaciones().length" />
+    <app-kpi-card icon="fa-solid fa-bookmark"    label="Total"  [value]="separaciones().length" />
     <app-kpi-card icon="fa-solid fa-clock"       label="Pendientes" [value]="pendientes()"
                   iconColor="text-yellow-400" iconBg="bg-yellow-500/10" />
     <app-kpi-card icon="fa-solid fa-bell"        label="Listas"     [value]="listas()"
@@ -31,7 +31,7 @@
     </div>
   }
 
-  @if (separacionesResource.isLoading()) {
+  @if (separacionesResource.status() === 'loading') {
     <app-skeleton label="Cargando separaciones..." />
   } @else if (separacionesResource.error()) {
     <app-load-error [resource]="separacionesResource" fallback="No se pudieron cargar las separaciones." />
@@ -50,10 +50,11 @@
       </button>
     </div>
   } @else {
-    <div class="space-y-2">
+    <div class="space-y-3">
       @for (sep of separaciones(); track sep.id) {
         <app-separacion-card
           [separacion]="sep"
+          [busy]="busy().has(sep.id)"
           (changeStatus)="changeStatus(sep, $event)"
           (cancel)="cancel(sep)"
         />

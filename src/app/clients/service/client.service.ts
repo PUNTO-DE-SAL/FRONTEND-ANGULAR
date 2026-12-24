@@ -27,17 +27,7 @@ export class ClientService {
   private baseUrl = `${environment.API_URL}`;
 
   createClient(client: CreateClientRequest): Observable<Client> {
-    return this.http.post<Client>(`${this.baseUrl}/customers`, client).pipe(
-      catchError((error) => {
-        console.error('Error creating client:', error);
-        return throwError(
-          () =>
-            new Error(
-              'Error al crear el cliente. Por favor, intente nuevamente.'
-            )
-        );
-      })
-    );
+    return this.http.post<Client>(`${this.baseUrl}/customers`, client);
   }
 
   /** Datos de un DNI (8 dígitos) o RUC (11 dígitos) listos para registrar al cliente. */
@@ -114,12 +104,7 @@ export class ClientService {
   }
 
   updateClient(id: number, client: CreateClientRequest): Observable<Client> {
-    return this.http.put<Client>(`${this.baseUrl}/customers/${id}`, client).pipe(
-      catchError((error) => {
-        console.error('Error updating client:', error);
-        return throwError(() => new Error('Error al actualizar el cliente.'));
-      })
-    );
+    return this.http.put<Client>(`${this.baseUrl}/customers/${id}`, client);
   }
 
   deleteClient(id: number): Observable<string> {
@@ -137,11 +122,6 @@ export class ClientService {
   }
 
   quickCreate(name: string, lastname?: string, phone?: string): Observable<Client> {
-    return this.http.post<Client>(`${this.baseUrl}/customers`, { name, lastname, phone }).pipe(
-      catchError((error) => {
-        console.error('Error creating client:', error);
-        return throwError(() => new Error('Error al crear el cliente.'));
-      })
-    );
+    return this.http.post<Client>(`${this.baseUrl}/customers`, { name, lastname, phone });
   }
 }

@@ -68,6 +68,7 @@
           (edit)="openEdit($event)"
           (renew)="renewTarget.set($event)"
           (historial)="historialTarget.set($event)"
+          (deactivate)="askDeactivate($event)"
         />
       } @empty {
         <p class="py-10 text-center text-text-secondary">Ningún pensionista coincide con la búsqueda.</p>
@@ -82,6 +83,18 @@
     [editTarget]="editTarget()"
     (confirmed)="onFormDone()"
     (cancelled)="showForm.set(false)"
+  />
+}
+
+@if (deactivateTarget(); as pensionista) {
+  <app-confirm-dialog
+    title="Desactivar pensionista"
+    [message]="pensionista.name + ' ya no aparecerá al crear separaciones. Conserva sus ' + pensionista.creditsRemaining + ' créditos y vuelve a estar activo al renovar.'"
+    confirmLabel="Desactivar"
+    [busy]="deactivating()"
+    [error]="deactivateError()"
+    (confirmed)="deactivate(pensionista)"
+    (cancelled)="deactivateTarget.set(null)"
   />
 }
 

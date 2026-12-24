@@ -141,10 +141,8 @@
                   >
                 </div>
                 <div class="pds-info-row">
-                  <span class="pds-info-label">Mesa</span>
-                  <span class="pds-info-value">{{
-                    payment().order.tableNumber
-                  }}</span>
+                  <span class="pds-info-label">Pedido</span>
+                  <span class="pds-info-value">{{ payment().order | orderPlace }}</span>
                 </div>
                 <div class="pds-info-row">
                   <span class="pds-info-label">Items</span>
