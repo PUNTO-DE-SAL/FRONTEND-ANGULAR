@@ -3,21 +3,40 @@ import { inject, Service } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '@environments/environment';
+import { DateRange, dateParams } from '@shared/utils/date-range.utils';
 import {
   BillingSettings,
   IssueVoucherRequest,
   RESTVoucher,
   Voucher,
+  VoucherStatus,
 } from '../interfaces/voucher.interface';
+
+export interface VoucherFilters {
+  page: number;
+  /** Número del comprobante, o nombre o documento del cliente */
+  search: string;
+  status: VoucherStatus | null;
+  dates: DateRange;
+}
 
 @Service()
 export class VoucherService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.API_URL}/vouchers`;
 
-  fetchVouchers(page: number): Observable<RESTVoucher> {
+  /** Comprobantes que cumplen todos los filtros, los más nuevos primero. */
+  fetchVouchers({ page, search, status, dates }: VoucherFilters): Observable<RESTVoucher> {
     return this.http.get<RESTVoucher>(this.url, {
-      params: { page, limit: 10, sortField: 'issuedAt', direction: 'DESC' },
+      params: {
+        page,
+        limit: 10,
+        sortField: 'issuedAt',
+        direction: 'DESC',
+        ...(search && { q: search }),
+        ...(status && { status }),
+        ...dateParams(dates),
+      },
     });
   }
 

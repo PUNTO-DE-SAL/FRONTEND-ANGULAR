@@ -12,8 +12,38 @@
                   label="Boletas" [value]="totalBoletas()" />
     <app-kpi-card icon="fa-solid fa-building" iconColor="text-purple-400" iconBg="bg-purple-500/10"
                   label="Facturas" [value]="totalFacturas()" />
-    <app-kpi-card icon="fa-solid fa-sack-dollar" label="Monto total"
+    <app-kpi-card icon="fa-solid fa-sack-dollar" [label]="totalPages() > 1 ? 'Monto en esta página' : 'Monto total'"
                   [value]="'S/ ' + (totalMonto() | number:'1.2-2')" valueColor="text-brand" />
+  </div>
+
+  <div class="pds-filters sm:flex-wrap">
+    <div class="pds-search sm:min-w-56">
+      <span class="pds-search-icon fa-solid fa-magnifying-glass"></span>
+      <input
+        #searchInput
+        type="text"
+        aria-label="Buscar por número, cliente o documento"
+        placeholder="Número, cliente o DNI..."
+        class="pds-search-input"
+        [value]="search()"
+        (input)="apply(search, searchInput.value)"
+      />
+    </div>
+    <div class="relative">
+      <select
+        #statusSelect
+        aria-label="Filtrar por estado"
+        class="pds-filter-select w-full"
+        (change)="apply(status, $any(statusSelect.value || null))"
+      >
+        <option value="">Todos los estados</option>
+        @for (option of statusOptions; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+      <span class="fa-solid fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-text-muted text-xs pointer-events-none"></span>
+    </div>
+    <app-date-filter [range]="dates()" (rangeChange)="apply(dates, $event)" />
   </div>
 
   @if (settings(); as billing) {
@@ -56,8 +86,13 @@
   } @else {
     <div class="pds-empty py-16">
       <div class="pds-empty-icon"><span class="fa-solid fa-file-invoice"></span></div>
-      <p class="font-semibold text-text-secondary">No hay comprobantes generados</p>
-      <p class="text-xs">Los comprobantes aparecerán aquí cuando se generen desde el módulo de pagos.</p>
+      @if (isFiltered()) {
+        <p class="font-semibold text-text-secondary">Ningún comprobante coincide</p>
+        <p class="text-xs">Prueba con otra búsqueda o cambia los filtros.</p>
+      } @else {
+        <p class="font-semibold text-text-secondary">No hay comprobantes generados</p>
+        <p class="text-xs">Los comprobantes aparecerán aquí cuando se generen desde el módulo de pagos.</p>
+      }
     </div>
   }
 

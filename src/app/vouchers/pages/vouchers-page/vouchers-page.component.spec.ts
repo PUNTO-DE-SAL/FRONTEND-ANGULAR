@@ -80,4 +80,26 @@ describe('VouchersPageComponent', () => {
     list();
     await settle();
   });
+
+  it('combina búsqueda, estado y fecha', async () => {
+    const { http, element, settle } = await setup(false);
+    const status = element.querySelector<HTMLSelectElement>('[aria-label="Filtrar por estado"]')!;
+    status.value = 'VOIDED';
+    status.dispatchEvent(new Event('change'));
+    const dates = element.querySelector<HTMLSelectElement>('[aria-label="Filtrar por fecha"]')!;
+    dates.value = 'today';
+    dates.dispatchEvent(new Event('change'));
+    const search = element.querySelector<HTMLInputElement>('input[type=text]')!;
+    search.value = ' ana ';
+    search.dispatchEvent(new Event('input'));
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const [request] = http
+      .match((r) => r.url.endsWith('/vouchers') && r.params.get('q') === 'ana')
+      .filter(({ cancelled }) => !cancelled);
+    expect(request.request.params.get('status')).toBe('VOIDED');
+    expect(request.request.params.get('from')).toBe(request.request.params.get('to'));
+    request.flush({ content: [], totalPages: 0, totalElements: 0 });
+    await settle();
+    expect(element.textContent).toContain('Ningún comprobante coincide');
+  });
 });

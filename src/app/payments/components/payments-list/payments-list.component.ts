@@ -12,10 +12,15 @@ import { PaymentViewComponent } from '../payment-view/payment-view.component';
 import { WalletQrModalComponent } from '../wallet-qr-modal/wallet-qr-modal.component';
 import { PaymentListItemComponent } from './payment-list-item/payment-list-item.component';
 import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
+import { DateFilterComponent } from '@shared/components/date-filter/date-filter.component';
+import { ANY_DATE } from '@shared/utils/date-range.utils';
+import { SearchInputComponent } from '@tables/components/search-input/search-input.component';
 
 @Component({
   selector: 'app-payments-list',
   imports: [
+    DateFilterComponent,
+    SearchInputComponent,
     SkeletonComponent,
     PaginationComponent,
     PageHeaderComponent,
@@ -36,7 +41,10 @@ export class PaymentsListComponent {
   readonly totalPages = input(1);
   readonly totalElements = input(0);
 
+  /** ID del pago, o nombre o documento del cliente */
   readonly search = model('');
+  readonly tableNumber = model<number | null>(null);
+  readonly dates = model(ANY_DATE);
   readonly status = model<string | null>(null);
   readonly paymentType = model<PaymentType | null>(null);
 
@@ -56,13 +64,19 @@ export class PaymentsListComponent {
       .reduce((total, { amount }) => total + amount / 100, 0),
   );
 
+  protected readonly isFiltered = computed(
+    () =>
+      !!(this.search().trim() || this.tableNumber() || this.dates().from || this.dates().to) ||
+      !!(this.status() || this.paymentType()),
+  );
+
   protected readonly statusOptions = [
-    { value: null, label: 'Todos' },
+    { value: null, label: 'Todos los estados' },
     { value: 'paid', label: paymentState('paid').label },
     { value: 'pending', label: paymentState('pending').label },
   ];
   protected readonly typeOptions = [
-    { value: null, label: 'Todos' },
+    { value: null, label: 'Todos los métodos' },
     { value: PaymentType.YAPE, label: PAYMENT_TYPE_LABELS[PaymentType.YAPE] },
     { value: PaymentType.PLIN, label: PAYMENT_TYPE_LABELS[PaymentType.PLIN] },
     { value: PaymentType.MOBILE_WALLET, label: PAYMENT_TYPE_LABELS[PaymentType.MOBILE_WALLET] },

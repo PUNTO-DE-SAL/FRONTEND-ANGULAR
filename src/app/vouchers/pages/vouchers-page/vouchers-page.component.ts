@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, WritableSignal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom, timer } from 'rxjs';
 
@@ -14,13 +14,17 @@ import { VoucherCardComponent } from '@vouchers/components/voucher-card/voucher-
 import { VoucherPreviewModalComponent } from '@vouchers/components/voucher-preview-modal/voucher-preview-modal.component';
 import { DecimalPipe } from '@angular/common';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
-import { valueOr } from '@shared/utils/resource.utils';
-import { BillingSettings, RESTVoucher, Voucher } from '@vouchers/interfaces/voucher.interface';
+import { debouncedSignal, valueOr } from '@shared/utils/resource.utils';
+import { BillingSettings, RESTVoucher, Voucher, VoucherStatus } from '@vouchers/interfaces/voucher.interface';
 import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
+import { VOUCHER_STATUS } from '@vouchers/utils/voucher-labels';
+import { DateFilterComponent } from '@shared/components/date-filter/date-filter.component';
+import { ANY_DATE } from '@shared/utils/date-range.utils';
 
 @Component({
   selector: 'app-vouchers-page',
   imports: [
+    DateFilterComponent,
     SkeletonComponent,
     DecimalPipe,
     PaginationComponent,
@@ -49,9 +53,26 @@ export default class VouchersPageComponent {
   private readonly settingsResource = rxResource({ stream: () => this.voucherService.fetchSettings() });
   readonly settings = computed(() => valueOr<BillingSettings | null>(this.settingsResource, null));
 
+  protected readonly search = signal('');
+  private readonly searched = debouncedSignal(this.search, 400);
+  protected readonly status = signal<VoucherStatus | null>(null);
+  protected readonly dates = signal(ANY_DATE);
+  protected readonly statusOptions = Object.entries(VOUCHER_STATUS).map(([value, { label }]) => ({
+    value: value as VoucherStatus,
+    label,
+  }));
+  protected readonly isFiltered = computed(
+    () => !!(this.search().trim() || this.status() || this.dates().from || this.dates().to),
+  );
+
   readonly vouchersResource = rxResource({
-    params: () => this.paginationService.currentPage(),
-    stream: ({ params: page }) => this.voucherService.fetchVouchers(page),
+    params: () => ({
+      page: this.paginationService.currentPage(),
+      search: this.searched().trim(),
+      status: this.status(),
+      dates: this.dates(),
+    }),
+    stream: ({ params }) => this.voucherService.fetchVouchers(params),
   });
 
   private readonly result = computed(() => valueOr<RESTVoucher | null>(this.vouchersResource, null));
@@ -63,6 +84,12 @@ export default class VouchersPageComponent {
   totalMonto    = computed(() => this.vouchers()
     .filter(v => v.status !== 'VOIDED' && v.status !== 'REJECTED')
     .reduce((s, v) => s + (v.total ?? 0), 0));
+
+  /** Cambia un filtro y vuelve a la primera página. */
+  protected apply<T>(filter: WritableSignal<T>, value: T) {
+    filter.set(value);
+    this.paginationService.resetPage();
+  }
 
   onOpenPdf(v: Voucher) { window.open(v.pdfUrl, '_blank'); }
 

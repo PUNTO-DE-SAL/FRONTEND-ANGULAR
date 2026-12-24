@@ -3,6 +3,7 @@ import { inject, Service } from '@angular/core';
 import { catchError, Observable, of } from 'rxjs';
 
 import { environment } from '@environments/environment';
+import { DateRange, dateParams } from '@shared/utils/date-range.utils';
 import {
   ContentPayment,
   CreateManualPaymentRequest,
@@ -18,6 +19,10 @@ export interface PaymentFilters {
   paymentType: PaymentType | null;
   /** Solo los pagados sin comprobante vigente */
   withoutVoucher: boolean;
+  /** ID del pago, o nombre o documento del cliente */
+  search: string;
+  tableNumber: number | null;
+  dates: DateRange;
 }
 
 @Service()
@@ -25,7 +30,9 @@ export class PaymentsService {
   private readonly http = inject(HttpClient);
   private readonly paymentsUrl = `${environment.API_URL}/payments`;
 
-  fetchPayments({ page, status, paymentType, withoutVoucher }: PaymentFilters): Observable<RESTPayment> {
+  /** Pagos que cumplen todos los filtros, los más nuevos primero. */
+  fetchPayments(filters: PaymentFilters): Observable<RESTPayment> {
+    const { page, status, paymentType, withoutVoucher, search, tableNumber, dates } = filters;
     return this.http.get<RESTPayment>(this.paymentsUrl, {
       params: {
         page,
@@ -35,6 +42,9 @@ export class PaymentsService {
         ...(status && { status }),
         ...(paymentType && { paymentType }),
         ...(withoutVoucher && { withoutVoucher }),
+        ...(search && { q: search }),
+        ...(tableNumber && { tableNumber }),
+        ...dateParams(dates),
       },
     });
   }

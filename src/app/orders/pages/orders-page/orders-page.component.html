@@ -8,6 +8,8 @@
     (tableNumberChange)="onTableSearch($event)"
   />
 
+  <app-date-filter class="mb-5" [range]="dates()" (rangeChange)="onDates($event)" />
+
   <!-- KPI cards -->
   <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 mb-5">
     <app-kpi-card
