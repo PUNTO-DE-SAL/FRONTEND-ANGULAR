@@ -1,7 +1,5 @@
 import { ProductsType } from '@src/app/products/interfaces/product.type';
 
-const IGV_RATE = 0.18;
-
 export interface PricedLine {
   typeName: string;
   quantity: number;
@@ -51,8 +49,8 @@ export function orderTotal(lines: PricedLine[]): number {
   );
 }
 
-/** Los precios de la carta ya incluyen IGV: se desglosa, no se suma. */
-export function splitIgv(total: number): { subtotal: number; igv: number } {
-  const subtotal = roundMoney(total / (1 + IGV_RATE));
+/** Los precios de la carta ya incluyen IGV: se desglosa, no se suma. `rate` va en porcentaje. */
+export function splitIgv(total: number, rate: number): { subtotal: number; igv: number } {
+  const subtotal = roundMoney(total / (1 + rate / 100));
   return { subtotal, igv: roundMoney(total - subtotal) };
 }

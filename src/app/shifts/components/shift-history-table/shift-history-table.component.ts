@@ -1,10 +1,11 @@
 import { Component, input, output } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Shift } from '@shifts/interfaces/shift.interface';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 @Component({
   selector: 'app-shift-history-table',
-  imports: [DatePipe, DecimalPipe],
+  imports: [SkeletonComponent, DatePipe, DecimalPipe],
   templateUrl: './shift-history-table.component.html',
 })
 export class ShiftHistoryTableComponent {

@@ -1,9 +1,9 @@
-<div class="pds-card px-4 py-3 flex items-center gap-3">
-  <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 {{ iconBg() }}">
+<div class="pds-card h-full px-3 sm:px-4 py-3 flex items-center gap-2.5 sm:gap-3">
+  <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl text-sm sm:text-base flex items-center justify-center shrink-0 {{ iconBg() }}">
     <span class="{{ icon() }} {{ iconColor() }}"></span>
   </div>
   <div class="min-w-0">
-    <p class="text-xs text-text-muted uppercase tracking-wide truncate">{{ label() }}</p>
-    <p class="text-xl font-bold font-mono {{ valueColor() }}">{{ value() }}</p>
+    <p class="text-[11px] sm:text-xs leading-tight text-text-muted uppercase sm:tracking-wide">{{ label() }}</p>
+    <p class="text-lg sm:text-xl max-sm:tracking-tighter font-bold font-mono {{ valueColor() }}">{{ value() }}</p>
   </div>
 </div>

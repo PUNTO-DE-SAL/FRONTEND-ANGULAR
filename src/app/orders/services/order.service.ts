@@ -3,6 +3,7 @@ import { inject, Service } from '@angular/core';
 import { map, Observable } from 'rxjs';
 
 import { environment } from '@environments/environment';
+import { DateRange, dateParams } from '@shared/utils/date-range.utils';
 import {
   ContentOrder,
   OPEN_STATUSES,
@@ -22,23 +23,33 @@ interface PageOptions {
   limit: number;
 }
 
+export interface OrderFilters {
+  /** `null`: todos menos los cancelados */
+  status: OrderStatus | null;
+  tableNumber: number | null;
+  dates: DateRange;
+}
+
 @Service()
 export class OrderService {
   private readonly http = inject(HttpClient);
   private readonly ordersUrl = `${environment.API_URL}/orders`;
 
-  /** Pedidos de todas las mesas, los más nuevos primero. */
-  fetchOrders(status: OrderStatus | null, options: PageOptions): Observable<RESTOrder> {
-    const params = { ...options, ...NEWEST_FIRST };
-    return status
-      ? this.http.get<RESTOrder>(this.ordersUrl, { params: { ...params, status } })
-      : this.http.post<RESTOrder>(`${this.ordersUrl}/filter-array-status`, CASHIER_STATUSES, {
-          params,
-        });
+  /** Pedidos que cumplen todos los filtros, los más nuevos primero. */
+  fetchOrders({ status, tableNumber, dates }: OrderFilters, options: PageOptions): Observable<RESTOrder> {
+    return this.http.get<RESTOrder>(this.ordersUrl, {
+      params: {
+        ...options,
+        ...NEWEST_FIRST,
+        status: status ?? CASHIER_STATUSES.join(),
+        ...(tableNumber && { tableNumber }),
+        ...dateParams(dates),
+      },
+    });
   }
 
-  fetchByTable(tableId: number, options: PageOptions): Observable<RESTOrder> {
-    return this.http.get<RESTOrder>(`${this.ordersUrl}/by-tableId/${tableId}`, {
+  fetchByTableNumber(number: number, options: PageOptions): Observable<RESTOrder> {
+    return this.http.get<RESTOrder>(`${this.ordersUrl}/by-table-number/${number}`, {
       params: { ...options, ...NEWEST_FIRST },
     });
   }

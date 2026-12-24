@@ -20,7 +20,7 @@
                 <span class="pds-search-icon fa-solid fa-search"></span>
                 <input
                   type="text"
-                  placeholder="Buscar por DNI o RUC..."
+                  placeholder="Buscar por nombre, DNI o RUC..."
                   class="pds-search-input"
                   [value]="query()"
                   (input)="onSearch($event)"
@@ -90,9 +90,7 @@
 
         <!-- Estado de carga de lista -->
         @if (!createInitialData() && clientsResource.isLoading()) {
-          <div class="flex justify-center items-center py-8">
-            <span class="loading loading-spinner loading-lg text-brand"></span>
-          </div>
+          <app-skeleton [count]="3" label="Cargando clientes..." />
         }
 
         <!-- Error al cargar lista -->

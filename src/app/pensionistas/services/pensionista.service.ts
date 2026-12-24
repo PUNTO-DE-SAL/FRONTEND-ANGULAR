@@ -11,7 +11,7 @@ export class PensionistaService {
 
   findAll(): Observable<RESTPensionista> {
     return this.http.get<RESTPensionista>(this.base, {
-      params: { page: 1, limit: 100 },
+      params: { page: 1, limit: 500 },
     });
   }
 

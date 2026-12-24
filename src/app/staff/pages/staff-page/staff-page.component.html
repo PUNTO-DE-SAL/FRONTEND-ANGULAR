@@ -1,0 +1,81 @@
+<main class="pds-page">
+  <app-page-header
+    icon="fa-solid fa-user-gear"
+    title="Personal"
+    subtitle="Cuentas del equipo y lo que puede hacer cada una"
+  >
+    <button type="button" class="pds-btn-primary btn-sm" (click)="editing.set(null)">
+      <span class="fa-solid fa-plus text-sm"></span>
+      Nueva cuenta
+    </button>
+  </app-page-header>
+
+  <app-list-state
+    [loading]="staffResource.isLoading() && !staff().length"
+    [error]="loadError()"
+    [empty]="!staff().length"
+    emptyIcon="user-gear"
+    emptyTitle="Sin cuentas"
+    loadingMessage="Cargando personal..."
+    (retry)="staffResource.reload()"
+  >
+    <div class="pds-card overflow-hidden">
+      <table class="pds-table pds-table-stack">
+        <thead class="pds-table-head">
+          <tr>
+            <th class="pds-table-th">Nombre</th>
+            <th class="pds-table-th">Puesto</th>
+            <th class="pds-table-th md:max-xl:hidden">Teléfono</th>
+            <th class="pds-table-th">Último ingreso</th>
+            <th class="pds-table-th">Estado</th>
+            <th class="pds-table-th"><span class="sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (member of staff(); track member.id) {
+            <tr class="pds-table-row">
+              <td class="pds-table-td-primary pds-cell-full md:min-w-44">
+                <span class="block break-words">{{ member.name }} {{ member.lastname }}</span>
+                <span class="block text-sm font-normal text-text-muted break-all">{{ member.username }}</span>
+              </td>
+              <td class="pds-table-td" data-label="Puesto">{{ roleLabels[member.role] }}</td>
+              <td class="pds-table-td font-mono md:max-xl:hidden" data-label="Teléfono">{{ member.phone || "—" }}</td>
+              <td class="pds-table-td" data-label="Último ingreso">
+                {{ member.lastLogin ? (member.lastLogin | date: "dd/MM/yyyy HH:mm") : "Nunca" }}
+              </td>
+              <td class="pds-table-td" data-label="Estado">
+                <span
+                  class="inline-flex items-center gap-1.5 {{ member.active ? 'text-text-primary' : 'text-text-muted' }}"
+                >
+                  <span
+                    class="w-2 h-2 rounded-full {{ member.active ? 'bg-status-ready' : 'bg-text-muted' }}"
+                  ></span>
+                  {{ member.active ? "Activo" : "Desactivado" }}
+                </span>
+              </td>
+              <td class="pds-table-td pds-cell-full md:text-right">
+                <button
+                  type="button"
+                  class="pds-btn-secondary btn-sm max-md:w-full"
+                  [attr.aria-label]="'Editar a ' + member.name + ' ' + member.lastname"
+                  (click)="editing.set(member)"
+                >
+                  <span class="fa-solid fa-pen text-sm"></span>
+                  Editar
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </app-list-state>
+</main>
+
+@if (editing() !== undefined) {
+  <app-staff-form-modal
+    [member]="editing()!"
+    (saved)="onSaved()"
+    (cancelled)="editing.set(undefined)"
+  />
+}

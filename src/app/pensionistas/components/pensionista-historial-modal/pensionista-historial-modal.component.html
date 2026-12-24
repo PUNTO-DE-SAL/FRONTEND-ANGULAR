@@ -3,7 +3,7 @@
   (click)="closed.emit()"
 >
   <div
-    class="bg-surface rounded-2xl border border-border w-full max-w-md max-h-[80vh] flex flex-col"
+    class="bg-surface rounded-2xl border border-border w-full max-w-md max-h-[80dvh] flex flex-col"
     (click)="$event.stopPropagation()"
   >
     <div
@@ -22,9 +22,7 @@
 
     <div class="flex-1 overflow-y-auto custom-dropdown-scrollbar px-5 py-4">
       @if (consumosResource.isLoading()) {
-        <div class="flex justify-center py-8">
-          <span class="loading loading-spinner loading-sm text-brand"></span>
-        </div>
+        <app-skeleton [count]="4" label="Cargando historial..." />
       } @else if (consumosResource.error()) {
         <app-load-error [resource]="consumosResource" fallback="No se pudo cargar el historial." />
       } @else if (consumos().length === 0) {
@@ -42,6 +40,7 @@
                 <span class="text-sm font-ui text-text-primary">{{
                   c.date | date: "dd/MM/yyyy"
                 }}</span>
+                <span class="text-xs text-text-muted">{{ c.credits }} {{ c.credits === 1 ? "menú" : "menús" }}</span>
               </div>
               <span class="font-mono text-sm text-text-secondary"
                 >S/ {{ c.priceApplied | number: "1.2-2" }}</span

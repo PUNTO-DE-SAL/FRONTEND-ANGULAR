@@ -1,7 +1,8 @@
 <div class="pds-page">
 
   <!-- Header de estado de mesas -->
-  <app-table-header-status [selectedStatus]="status()" (selectedStatusChange)="onStatusFilter($event)" />
+  <app-table-header-status [selectedStatus]="status()" (selectedStatusChange)="onStatusFilter($event)"
+    [canCreate]="canManage()" (create)="editing.set('new')" />
 
   <!-- Grid de mesas -->
   <app-table-list
@@ -12,8 +13,19 @@
     (orderCreated)="onOrderCreated($event)"
     (orderUpdated)="onOrderUpdated($event)"
     (refresh)="refresh()"
+    [canEdit]="canManage()"
+    (edit)="editing.set($event)"
   />
 
   <app-pagination [pages]="totalPages()" [currentPage]="currentPage()" />
 
 </div>
+
+@if (editing(); as target) {
+  <app-table-form-modal
+    [table]="target === 'new' ? null : target"
+    (saved)="onTableSaved()"
+    (deleted)="onTableDeleted($event)"
+    (cancelled)="editing.set(null)"
+  />
+}

@@ -14,6 +14,7 @@ import {
 @Component({
   selector: 'app-table-list-item',
   imports: [TitleCasePipe],
+  host: { class: 'block h-full' },
   templateUrl: './table-list-item.component.html',
 })
 export class TableListItemComponent {

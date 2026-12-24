@@ -40,22 +40,30 @@
                 <span class="fa-solid fa-id-card text-sm"></span>
                 <span>{{ client.documentNumber }}</span>
               </div>
-              <div class="flex items-center gap-2 text-text-secondary">
-                <span class="fa-solid fa-envelope text-sm"></span>
-                <span>{{ client.email }}</span>
-              </div>
-              <div class="flex items-center gap-2 text-text-secondary">
-                <span class="fa-solid fa-phone text-sm"></span>
-                <span>{{ client.phone }}</span>
-              </div>
+              @if (client.email) {
+                <div class="flex items-center gap-2 text-text-secondary">
+                  <span class="fa-solid fa-envelope text-sm"></span>
+                  <span>{{ client.email }}</span>
+                </div>
+              }
+              @if (client.phone) {
+                <div class="flex items-center gap-2 text-text-secondary">
+                  <span class="fa-solid fa-phone text-sm"></span>
+                  <span>{{ client.phone }}</span>
+                </div>
+              }
             </div>
+          } @else if (order().separacionId) {
+            <p class="text-sm text-text-secondary">
+              <span class="fa-solid fa-user mr-1"></span>El pago quedará a nombre de {{ order().customerName }}.
+            </p>
           } @else {
             <div class="pds-empty py-4">
               <span class="fa-solid fa-user-slash text-2xl"></span>
               <p class="text-sm">No hay cliente seleccionado</p>
               @if (method() !== PaymentType.MOBILE_WALLET) {
                 <p class="text-sm text-text-muted">
-                  Opcional; necesario para emitir comprobante
+                  Opcional; la boleta también puede emitirse sin cliente
                 </p>
               }
             </div>
@@ -171,6 +179,14 @@
                 class="w-8 h-8 object-contain"
               />
             </div>
+          } @else if (withoutShift()) {
+            <div role="alert" class="pds-alert-error">
+              <span class="fa-solid fa-cash-register shrink-0"></span>
+              <span>
+                No hay un turno de caja abierto.
+                <a routerLink="/shifts" class="underline">Ábrelo en Turnos</a> para cobrar en efectivo.
+              </span>
+            </div>
           } @else if (method() === PaymentType.CASH) {
             <p class="text-sm text-text-muted text-center mb-2">
               Tarjetas aceptadas:
@@ -217,6 +233,7 @@
           (click)="onPay()"
           [disabled]="
             isProcessing() ||
+            withoutShift() ||
             (method() === PaymentType.MOBILE_WALLET && !client())
           "
         >
@@ -272,8 +289,8 @@
             </div>
           </div>
         } @else if (walletQrResource.isLoading()) {
-          <div class="flex justify-center py-8">
-            <span class="loading loading-spinner loading-lg text-brand"></span>
+          <div class="flex justify-center py-4">
+            <div class="skeleton h-56 w-56" role="status" aria-label="Cargando QR"></div>
           </div>
         } @else if (walletQrResource.hasValue()) {
           <div class="pds-alert-warning">
@@ -594,9 +611,9 @@
               }}</span>
             </div>
             <div class="flex justify-between text-sm">
-              <span class="text-green-400">Mesa</span>
+              <span class="text-green-400">Pedido</span>
               <span class="text-green-400"
-                >Mesa {{ payment.order.tableId }}</span
+                >{{ payment.order | orderPlace }}</span
               >
             </div>
           }
@@ -616,24 +633,69 @@
           }
         </div>
 
-        <!-- Nota informativa -->
-        <div class="pds-alert-info text-sm">
-          <span class="fa-solid fa-info-circle shrink-0"></span>
-          Asegúrate de entregar el comprobante correspondiente al cliente.
-        </div>
+        <!-- Comprobante -->
+        @if (voucher(); as voucher) {
+          @if (voucher.status === "PENDING") {
+            <p role="status" class="pds-alert-warning text-sm">
+              <span class="fa-solid fa-triangle-exclamation shrink-0"></span>
+              <span>{{ voucherName() }} quedó sin confirmar. No emitas otra: reinténtala desde Pagos.</span>
+            </p>
+          } @else if (voucher.status === "REJECTED") {
+            <p role="alert" class="pds-alert-error text-sm">
+              <span class="fa-solid fa-circle-exclamation shrink-0"></span>
+              <span>{{ voucherName() }} fue rechazada. {{ voucher.sunatMessage }}</span>
+            </p>
+          } @else {
+            <div
+              role="status"
+              class="flex flex-wrap items-center gap-3 bg-status-ready/10 border border-status-ready/30 text-text-primary px-4 py-3 rounded-lg text-sm"
+            >
+              <span class="fa-solid fa-circle-check text-status-ready shrink-0"></span>
+              <span class="flex-1">{{ voucherName() }} emitida.</span>
+              @if (voucher.pdfUrl) {
+                <a [href]="voucher.pdfUrl" target="_blank" rel="noopener" class="pds-btn-secondary btn-sm">
+                  <span class="fa-solid fa-file-pdf text-sm"></span>
+                  Ver PDF
+                </a>
+              }
+            </div>
+          }
+        } @else if (!billing()) {
+          <div class="pds-alert-info text-sm">
+            <span class="fa-solid fa-info-circle shrink-0"></span>
+            Asegúrate de entregar el comprobante correspondiente al cliente.
+          </div>
+        }
       </div>
 
       <div class="pds-modal-footer">
         <button
-          class="pds-btn-primary btn-sm w-full justify-center"
+          class="btn-sm flex-1 justify-center {{ canIssue() ? 'pds-btn-secondary' : 'pds-btn-primary' }}"
           (click)="closed.emit()"
         >
           <span class="fa-solid fa-check text-sm"></span>
           Continuar
         </button>
+        @if (canIssue()) {
+          <button class="pds-btn-primary btn-sm flex-1 justify-center" (click)="issuingVoucher.set(true)">
+            <span class="fa-solid fa-file-invoice text-sm"></span>
+            {{ billing()?.invoiceSeries ? "Generar comprobante" : "Generar boleta" }}
+          </button>
+        }
       </div>
     </div>
   </div>
+
+  <!-- Va después para quedar encima del resumen -->
+  @if (issuingVoucher()) {
+    <div class="relative z-70">
+      <app-create-voucher-modal
+        [payment]="payment"
+        (voucherIssued)="voucher.set($event)"
+        (close)="issuingVoucher.set(false)"
+      />
+    </div>
+  }
 }
 
 <!-- Selector de cliente -->

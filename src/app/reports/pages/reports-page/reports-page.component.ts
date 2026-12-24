@@ -10,6 +10,7 @@ import { ReportsFilterComponent, DateRange } from '@reports/components/reports-f
 import { ReportsKpiCardsComponent } from '@reports/components/reports-kpi-cards/reports-kpi-cards.component';
 import { ReportsDailySalesComponent } from '@reports/components/reports-daily-sales/reports-daily-sales.component';
 import { ReportsTopProductsComponent } from '@reports/components/reports-top-products/reports-top-products.component';
+import { daysAgo } from '@shared/utils/date-range.utils';
 
 @Component({
   selector: 'app-reports-page',
@@ -26,9 +27,8 @@ import { ReportsTopProductsComponent } from '@reports/components/reports-top-pro
 export default class ReportsPageComponent {
   private reportService = inject(ReportService);
 
-  private today      = new Date();
-  appliedFrom        = signal(this.daysAgo(6));
-  appliedTo          = signal(this.formatDate(this.today));
+  appliedFrom        = signal(daysAgo(6));
+  appliedTo          = signal(daysAgo(0));
 
   summaryResource = rxResource({
     params: () => ({ from: this.appliedFrom(), to: this.appliedTo() }),
@@ -52,15 +52,5 @@ export default class ReportsPageComponent {
   onFilterApply({ from, to }: DateRange) {
     this.appliedFrom.set(from);
     this.appliedTo.set(to);
-  }
-
-  private daysAgo(n: number): string {
-    const d = new Date(this.today);
-    d.setDate(d.getDate() - n);
-    return this.formatDate(d);
-  }
-
-  private formatDate(d: Date): string {
-    return d.toISOString().split('T')[0];
   }
 }

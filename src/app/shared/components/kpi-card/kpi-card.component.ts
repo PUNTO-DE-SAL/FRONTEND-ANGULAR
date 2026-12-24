@@ -2,6 +2,8 @@ import { Component, input } from '@angular/core';
 
 @Component({
   selector: 'app-kpi-card',
+  // En dos columnas, una última tarjeta suelta ocupa toda la fila
+  host: { class: 'block max-md:last:odd:col-span-2' },
   templateUrl: './kpi-card.component.html',
 })
 export class KpiCardComponent {

@@ -36,9 +36,9 @@
           </div>
         </div>
       } @else if (current.isLoading()) {
-        <div class="flex justify-center py-8">
-          <span class="loading loading-spinner loading-lg text-brand"></span>
-        </div>
+        <div class="flex justify-center py-4">
+            <div class="skeleton h-56 w-56" role="status" aria-label="Cargando QR"></div>
+          </div>
       } @else if (current.hasValue()) {
         <div class="pds-empty py-4">
           <span class="fa-solid fa-qrcode text-2xl"></span>

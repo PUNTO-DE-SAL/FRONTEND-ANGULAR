@@ -1,0 +1,77 @@
+<div class="pds-modal-overlay" (click)="cancelled.emit()">
+  <form
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="table-form-title"
+    class="pds-modal max-w-md"
+    [formRoot]="tableForm"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="pds-modal-header justify-between">
+      <h2 id="table-form-title" class="pds-modal-title">
+        {{ table() ? "Editar mesa " + table()!.number : "Nueva mesa" }}
+      </h2>
+      <button type="button" class="pds-modal-close" aria-label="Cerrar" (click)="cancelled.emit()">
+        <span class="fa-solid fa-xmark"></span>
+      </button>
+    </div>
+
+    <div class="pds-modal-body space-y-4">
+      <div>
+        <label class="pds-label" for="table-number">Número de mesa</label>
+        <input
+          id="table-number"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="Ej: 11"
+          class="pds-input"
+          [formField]="tableForm.number"
+        />
+        <app-field-error [state]="tableForm.number()" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="pds-label" for="table-capacity">Capacidad (personas)</label>
+          <input id="table-capacity" type="number" class="pds-input" [formField]="tableForm.capacity" />
+          <app-field-error [state]="tableForm.capacity()" />
+        </div>
+        <div>
+          <label class="pds-label" for="table-floor">Piso</label>
+          <input id="table-floor" type="number" class="pds-input" [formField]="tableForm.floor" />
+          <app-field-error [state]="tableForm.floor()" />
+        </div>
+      </div>
+
+      <app-field-error [state]="tableForm()" />
+    </div>
+
+    <div class="pds-modal-footer">
+      @if (table()) {
+        <button type="button" class="pds-btn-danger btn-sm sm:mr-auto" (click)="askDelete()">
+          <span class="fa-solid fa-trash"></span>
+          Eliminar
+        </button>
+      }
+      <button type="button" class="pds-btn-secondary btn-sm" (click)="cancelled.emit()">Cancelar</button>
+      <button type="submit" class="pds-btn-primary btn-sm" [disabled]="tableForm().submitting()">
+        @if (tableForm().submitting()) {
+          <span class="loading loading-spinner loading-sm"></span>
+        }
+        Guardar
+      </button>
+    </div>
+  </form>
+</div>
+
+@if (confirmingDelete() && table(); as target) {
+  <app-confirm-dialog
+    [title]="'Eliminar mesa ' + target.number"
+    message="Dejará de aparecer para tomar pedidos. Las ventas que ya se hicieron en ella se conservan."
+    [busy]="deleting()"
+    [error]="deleteError()"
+    (confirmed)="delete(target)"
+    (cancelled)="confirmingDelete.set(false)"
+  />
+}

@@ -1,3 +1,5 @@
+import { OrderStatus } from '@orders/interfaces/order.interface';
+
 export type SeparacionStatus = 'PENDIENTE' | 'LISTA' | 'ENTREGADA' | 'CANCELADA';
 
 export interface SeparacionItem {
@@ -18,6 +20,11 @@ export interface Separacion {
   clientName: string;
   status: SeparacionStatus;
   totalPrice: number;
+  /** Créditos del pensionista que usa; 0 si paga el cliente. */
+  credits: number;
+  /** Pedido con el que se cobra, desde que se entrega. */
+  orderId: string | null;
+  orderStatus: OrderStatus | null;
   notes: string | null;
   createdAt: string;
   items: SeparacionItem[];

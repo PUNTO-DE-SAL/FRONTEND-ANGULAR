@@ -38,7 +38,7 @@
     />
     <app-kpi-card
       icon="fa-solid fa-sack-dollar"
-      label="Monto cobrado"
+      [label]="totalPages() > 1 ? 'Cobrado en esta página' : 'Monto cobrado'"
       [value]="'S/ ' + (totalAmount() | number:'1.2-2')"
       valueColor="text-brand"
     />
@@ -46,15 +46,14 @@
 
   <!-- ── Filtros ───────────────────────────────────────────────────── -->
   <div class="pds-card pds-card-body mb-5">
-    <div class="pds-filters mb-0">
+    <div class="pds-filters mb-0 sm:flex-wrap">
 
-      <div class="pds-search">
+      <div class="pds-search sm:min-w-56">
         <span class="pds-search-icon fa-solid fa-magnifying-glass"></span>
         <input
           type="text"
-          inputmode="numeric"
-          aria-label="Buscar por ID de pago"
-          placeholder="Buscar por ID de pago..."
+          aria-label="Buscar por cliente, documento o ID de pago"
+          placeholder="Cliente, DNI o ID de pago..."
           class="pds-search-input"
           #searchInput
           [value]="search()"
@@ -62,13 +61,20 @@
         />
       </div>
 
+      <div class="pds-search sm:flex-none sm:w-36">
+        <span class="pds-search-icon fa-solid fa-utensils"></span>
+        <app-search-table-input class="contents" [(value)]="tableNumber" />
+      </div>
+
+      <app-date-filter [(range)]="dates" />
+
       <div class="dropdown dropdown-bottom">
         <div tabindex="0" role="button"
              class="h-10 px-4 sm:min-w-40 rounded-lg bg-background border border-border text-text-primary text-sm flex items-center gap-2 cursor-pointer focus:outline-none focus:border-brand transition-colors">
           <span class="flex-1 text-left">{{ statusLabel() }}</span>
           <span class="fa-solid fa-chevron-down text-text-muted text-xs shrink-0"></span>
         </div>
-        <ul tabindex="-1" class="dropdown-content menu bg-surface border border-border rounded-xl z-50 w-44 p-1.5 shadow-xl mt-1">
+        <ul tabindex="-1" class="dropdown-content menu bg-surface border border-border rounded-xl z-50 w-52 p-1.5 shadow-xl mt-1">
           @for (option of statusOptions; track option.value) {
             <li>
               <a class="text-sm rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-nav"
@@ -108,15 +114,25 @@
         </ul>
       </div>
 
+      <button
+        type="button"
+        class="btn-sm h-10 {{ withoutVoucher() ? 'pds-btn-primary' : 'pds-btn-secondary' }}"
+        [attr.aria-pressed]="withoutVoucher()"
+        (click)="withoutVoucher.set(!withoutVoucher())"
+      >
+        <span class="fa-solid fa-file-circle-xmark text-sm"></span>
+        Sin comprobante
+      </button>
+
     </div>
   </div>
 
-  <!-- Aviso de error de la página -->
+  <!-- Avisos de la página -->
   <ng-content />
 
   <!-- ── Tabla ─────────────────────────────────────────────────────── -->
   <div class="pds-table-container overflow-x-auto">
-    <table class="pds-table">
+    <table class="pds-table pds-table-stack">
       <thead class="pds-table-head">
         <tr>
           <th class="pds-table-th-center">ID Pago</th>
@@ -141,14 +157,16 @@
           <tr>
             <td colspan="7" class="pds-table-empty">
               @if (isLoading()) {
-                <span class="loading loading-bars loading-md text-brand"></span>
+                <app-skeleton label="Cargando pagos..." />
               } @else if (isLoaded()) {
               <div class="pds-empty">
                 <div class="pds-empty-icon">
                   <span class="fa-solid fa-receipt"></span>
                 </div>
                 <p class="font-semibold text-text-secondary">No se encontraron pagos</p>
-                <p class="text-xs">Los pagos aparecerán aquí cuando se realicen</p>
+                <p class="text-xs">
+                  {{ withoutVoucher() ? "Todos los pagos con estos filtros tienen comprobante" : isFiltered() ? "Prueba con otros filtros" : "Los pagos aparecerán aquí cuando se realicen" }}
+                </p>
               </div>
               }
             </td>
@@ -170,7 +188,7 @@
 }
 
 @if (voucherPayment(); as payment) {
-  <app-create-voucher-modal [payment]="payment" (close)="voucherPayment.set(null)" />
+  <app-create-voucher-modal [payment]="payment" (voucherIssued)="voucherIssued.emit()" (close)="voucherPayment.set(null)" />
 }
 
 @if (editingWalletQr()) {

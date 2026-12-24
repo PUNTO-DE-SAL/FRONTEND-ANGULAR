@@ -3,7 +3,7 @@
   (click)="cancelled.emit()"
 >
   <form
-    class="bg-surface rounded-2xl border border-border w-full max-w-lg max-h-[92vh] flex flex-col shadow-2xl"
+    class="bg-surface rounded-2xl border border-border w-full max-w-lg max-h-[92dvh] flex flex-col shadow-2xl"
     (click)="$event.stopPropagation()" [formRoot]="separacionForm">
     <!-- Header -->
     <div
@@ -106,7 +106,7 @@
               <option value="">Seleccionar pensionista</option>
               @for (p of pensionistas(); track p.id) {
                 <option [value]="p.id">
-                  {{ p.name }} · {{ p.creditsRemaining }} crédito(s) · S/
+                  {{ p.name }} · {{ freeCredits(p) }} crédito(s) · S/
                   {{ p.planPricePerMeal }}
                 </option>
               }
@@ -124,14 +124,7 @@
           Platos disponibles hoy
         </label>
         @if (menuLoading() || productsLoading()) {
-          <div
-            class="flex items-center justify-center gap-2 py-8 text-text-muted"
-          >
-            <span
-              class="loading loading-spinner loading-sm text-brand"
-            ></span>
-            <span class="text-sm">Cargando...</span>
-          </div>
+          <app-skeleton [count]="3" label="Cargando platos..." />
         } @else if (productosParaModal().length === 0) {
           <div
             class="flex flex-col items-center gap-2 py-8 text-center bg-background-secondary rounded-xl border border-border"
@@ -185,7 +178,7 @@
                   <div class="flex items-center gap-0.5 shrink-0">
                     <button
                       type="button"
-                      class="w-7 h-7 rounded-lg flex items-center justify-center text-text-muted hover:bg-background hover:text-text-primary transition-colors"
+                      class="w-7 h-7 pointer-coarse:w-10 pointer-coarse:h-10 rounded-lg flex items-center justify-center text-text-muted hover:bg-background hover:text-text-primary transition-colors"
                       (click)="changeQuantity(item, -1)"
                     >
                       <i class="fa-solid fa-minus text-[10px]"></i>
@@ -202,7 +195,7 @@
                     </span>
                     <button
                       type="button"
-                      class="w-7 h-7 rounded-lg flex items-center justify-center text-text-muted hover:bg-background hover:text-text-primary transition-colors"
+                      class="w-7 h-7 pointer-coarse:w-10 pointer-coarse:h-10 rounded-lg flex items-center justify-center text-text-muted hover:bg-background hover:text-text-primary transition-colors"
                       (click)="changeQuantity(item, 1)"
                     >
                       <i class="fa-solid fa-plus text-[10px]"></i>
@@ -265,6 +258,13 @@
               S/ {{ totalEstimado() | number: "1.2-2" }}
             </span>
           </div>
+          @if (pensionista()) {
+            <p class="text-sm font-ui" [class]="credits() > availableCredits() ? 'text-red-400' : 'text-text-secondary'">
+              Usa {{ credits() }} {{ credits() === 1 ? "crédito" : "créditos" }} de los {{ availableCredits() }} disponibles.
+            </p>
+          } @else if (mode() === "libre") {
+            <p class="text-sm font-ui text-text-secondary">Se cobra al entregarla, desde Pedidos.</p>
+          }
         </div>
       }
 

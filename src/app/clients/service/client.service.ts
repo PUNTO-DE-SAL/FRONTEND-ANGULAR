@@ -27,17 +27,7 @@ export class ClientService {
   private baseUrl = `${environment.API_URL}`;
 
   createClient(client: CreateClientRequest): Observable<Client> {
-    return this.http.post<Client>(`${this.baseUrl}/customers`, client).pipe(
-      catchError((error) => {
-        console.error('Error creating client:', error);
-        return throwError(
-          () =>
-            new Error(
-              'Error al crear el cliente. Por favor, intente nuevamente.'
-            )
-        );
-      })
-    );
+    return this.http.post<Client>(`${this.baseUrl}/customers`, client);
   }
 
   /** Datos de un DNI (8 dígitos) o RUC (11 dígitos) listos para registrar al cliente. */
@@ -74,10 +64,9 @@ export class ClientService {
       );
   }
 
-  /** Busca por documento si el texto es numérico y por nombre en otro caso. */
+  /** Clientes cuyo nombre, apellido o documento contiene el texto (hasta 50), como una sola página. */
   search(term: string): Observable<RESTClient> {
-    const results$ = /^\d+$/.test(term) ? this.searchByDocument(term) : this.searchByName(term);
-    return results$.pipe(
+    return this.findMatching(term).pipe(
       map((content) => ({
         content,
         totalPages: 1,
@@ -86,12 +75,6 @@ export class ClientService {
         page: 1,
         empty: content.length === 0,
       }))
-    );
-  }
-
-  searchByDocument(document: string): Observable<Client[]> {
-    return this.http.get<Client[]>(
-      `${this.baseUrl}/customers/document/${document}`
     );
   }
 
@@ -114,19 +97,14 @@ export class ClientService {
     return this.http.get<RESTClient>(`${this.baseUrl}/customers`, { params });
   }
 
-  searchByName(name: string): Observable<Client[]> {
+  findMatching(term: string): Observable<Client[]> {
     return this.http.get<Client[]>(`${this.baseUrl}/customers/search`, {
-      params: new HttpParams().set('q', name),
+      params: new HttpParams().set('q', term),
     });
   }
 
   updateClient(id: number, client: CreateClientRequest): Observable<Client> {
-    return this.http.put<Client>(`${this.baseUrl}/customers/${id}`, client).pipe(
-      catchError((error) => {
-        console.error('Error updating client:', error);
-        return throwError(() => new Error('Error al actualizar el cliente.'));
-      })
-    );
+    return this.http.put<Client>(`${this.baseUrl}/customers/${id}`, client);
   }
 
   deleteClient(id: number): Observable<string> {
@@ -144,11 +122,6 @@ export class ClientService {
   }
 
   quickCreate(name: string, lastname?: string, phone?: string): Observable<Client> {
-    return this.http.post<Client>(`${this.baseUrl}/customers`, { name, lastname, phone }).pipe(
-      catchError((error) => {
-        console.error('Error creating client:', error);
-        return throwError(() => new Error('Error al crear el cliente.'));
-      })
-    );
+    return this.http.post<Client>(`${this.baseUrl}/customers`, { name, lastname, phone });
   }
 }

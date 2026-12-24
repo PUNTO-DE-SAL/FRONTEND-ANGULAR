@@ -116,14 +116,15 @@ export class AuthService {
 
   // ─── Auth operations ─────────────────────────────────────────────
 
+  /** Si falla, el error llega a quien llama: puede ser la clave, la red o demasiados intentos. */
   login(username: string, password: string): Observable<boolean> {
     return this.http
       .post<AuthResponse>(`${BASE}/auth/login`, { username, password })
       .pipe(
         map(resp => this._handleSuccess(resp)),
-        catchError(() => {
+        catchError((error: HttpErrorResponse) => {
           this._clearAuthState();
-          return of(false);
+          return throwError(() => error);
         })
       );
   }

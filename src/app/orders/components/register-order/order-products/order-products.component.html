@@ -1,4 +1,4 @@
-<div class="flex flex-col sm:flex-row justify-between items-center mb-6 gap-2">
+<div class="flex justify-between items-center mb-4 sm:mb-6 gap-2">
   <h1 class="pds-page-title flex items-center gap-2">
     <span class="fa-solid fa-table text-brand text-lg"></span>
     Mesa {{ selectedTable().number }}
@@ -25,9 +25,7 @@
   <app-load-error [resource]="catalog.productsResource" fallback="Error al cargar productos" />
 
   @if (catalog.isLoading()) {
-    <div class="flex items-center justify-center py-12">
-      <span class="loading loading-bars loading-lg text-brand"></span>
-    </div>
+    <app-skeleton variant="products" [count]="9" label="Cargando productos..." />
   } @else if (catalog.productsResource.hasValue()) {
     <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
       @for (product of catalog.products(); track product.id) {

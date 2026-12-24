@@ -15,6 +15,7 @@ const MIN_LENGTH = 2;
 /** Campo de formulario para buscar un cliente por nombre o crearlo en el momento. */
 @Component({
   selector: 'app-customer-search',
+  host: { class: 'block' },
   templateUrl: './customer-search.component.html',
 })
 export class CustomerSearchComponent implements FormValueControl<CustomerOption | null> {
@@ -29,7 +30,7 @@ export class CustomerSearchComponent implements FormValueControl<CustomerOption 
 
   protected readonly results = rxResource({
     params: () => (this.term().length >= MIN_LENGTH ? this.term() : undefined),
-    stream: ({ params }) => this.clientService.searchByName(params),
+    stream: ({ params }) => this.clientService.findMatching(params),
   });
   protected readonly customers = computed(() => valueOr<Client[]>(this.results, []));
 

@@ -11,14 +11,14 @@
     </div>
 
     @if (loading()) {
-      <div class="flex justify-center py-10">
-        <span class="loading loading-spinner loading-sm text-brand"></span>
+      <div class="p-4">
+        <app-skeleton [count]="4" label="Cargando turnos..." />
       </div>
     } @else if (shifts().length === 0) {
       <div class="py-12 text-center text-sm text-text-muted">Sin turnos registrados</div>
     } @else {
       <div class="overflow-x-auto">
-        <table class="table table-sm">
+        <table class="table table-sm pds-table-stack">
           <thead>
             <tr class="bg-background-secondary text-[11px] text-text-muted uppercase tracking-wide">
               <th>Cajero</th>
@@ -34,20 +34,20 @@
           <tbody>
             @for (s of shifts(); track s.id) {
               <tr class="hover">
-                <td class="font-medium text-text-primary">{{ s.employeeName }}</td>
-                <td class="font-mono text-xs text-text-secondary">{{ s.openedAt | date:'dd/MM/yy HH:mm' }}</td>
-                <td class="font-mono text-xs text-text-secondary">{{ s.closedAt ? (s.closedAt | date:'dd/MM/yy HH:mm') : '—' }}</td>
-                <td class="font-mono text-right">S/ {{ s.initialAmount | number:'1.2-2' }}</td>
-                <td class="font-mono text-right text-text-secondary">
+                <td data-label="Cajero" class="font-medium text-text-primary">{{ s.employeeName }}</td>
+                <td data-label="Apertura" class="font-mono text-xs text-text-secondary">{{ s.openedAt | date:'dd/MM/yy HH:mm' }}</td>
+                <td data-label="Cierre" class="font-mono text-xs text-text-secondary">{{ s.closedAt ? (s.closedAt | date:'dd/MM/yy HH:mm') : '—' }}</td>
+                <td data-label="Inicial" class="font-mono text-right whitespace-nowrap">S/ {{ s.initialAmount | number:'1.2-2' }}</td>
+                <td data-label="Esperado" class="font-mono text-right text-text-secondary whitespace-nowrap">
                   {{ s.expectedAmount !== null ? ('S/ ' + (s.expectedAmount | number:'1.2-2')) : '—' }}
                 </td>
-                <td class="font-mono text-right">
+                <td data-label="Real" class="font-mono text-right whitespace-nowrap">
                   {{ s.finalAmount !== null ? ('S/ ' + (s.finalAmount | number:'1.2-2')) : '—' }}
                 </td>
-                <td class="font-mono text-right text-xs font-semibold" [class]="differenceClass(s.difference)">
+                <td data-label="Diferencia" class="font-mono text-right text-xs font-semibold whitespace-nowrap" [class]="differenceClass(s.difference)">
                   {{ s.difference !== null ? (diffSign(s.difference) + 'S/ ' + (s.difference | number:'1.2-2')) : '—' }}
                 </td>
-                <td>
+                <td data-label="Estado">
                   @if (s.status === 'OPEN') {
                     <span class="badge badge-success badge-sm">Abierto</span>
                   } @else {

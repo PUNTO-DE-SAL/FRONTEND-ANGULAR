@@ -1,4 +1,4 @@
-<div class="min-h-screen bg-background p-4 sm:p-8">
+<div class="min-h-dvh bg-background p-4 sm:p-8">
   <div class="max-w-2xl mx-auto space-y-6">
 
     <div class="flex items-center gap-3">
@@ -9,8 +9,8 @@
     </div>
 
     @if (profile.isLoading()) {
-      <div class="flex justify-center py-16">
-        <span class="loading loading-spinner loading-lg text-brand"></span>
+      <div class="pds-card p-6">
+        <app-skeleton variant="form" [count]="6" label="Cargando perfil..." />
       </div>
     } @else if (loadError()) {
       <div class="bg-surface border border-border rounded-2xl p-8 text-center space-y-3">
@@ -22,10 +22,10 @@
       </div>
     } @else if (profile.hasValue()) {
       @let p = profile.value();
-      <app-profile-avatar-card [profile]="p" />
-      <app-profile-personal-form [profile]="p" (saved)="onSaved($event)" />
-      <app-profile-account-form  [profile]="p" (saved)="onSaved($event)" />
-      <app-profile-password-form />
+      <app-profile-avatar-card class="block" [profile]="p" />
+      <app-profile-personal-form class="block" [profile]="p" (saved)="onSaved($event)" />
+      <app-profile-account-form class="block"  [profile]="p" (saved)="onSaved($event)" />
+      <app-profile-password-form class="block" />
     }
 
   </div>

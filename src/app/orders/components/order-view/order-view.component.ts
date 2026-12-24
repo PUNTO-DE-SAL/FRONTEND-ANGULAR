@@ -16,16 +16,18 @@ import { OrderSyncService } from '@shared/services/order-sync.service';
 import { errorMessage } from '@shared/utils/http-error.utils';
 import { valueOr } from '@shared/utils/resource.utils';
 import { ContentOrder, OPEN_STATUSES, OrderStatus } from '../../interfaces/order.interface';
-import { splitIgv } from '../../utils/order-pricing';
+import { IgvBreakdownComponent } from '../igv-breakdown/igv-breakdown.component';
 import { OrderService } from '../../services/order.service';
 import { CancelOrderModalComponent } from '../cancel-order-modal/cancel-order-modal.component';
 import { ConfirmModifyModalComponent } from '../confirm-modify-modal/confirm-modify-modal.component';
+import { orderPlace, OrderPlacePipe } from '@orders/utils/order-place.pipe';
 
 const QR_LIFETIME_MS = 10 * 60 * 1000;
 
 @Component({
   selector: 'app-order-view',
   imports: [
+    OrderPlacePipe, IgvBreakdownComponent,
     TitleCasePipe,
     DatePipe,
     ConfirmModifyModalComponent,
@@ -90,9 +92,7 @@ export class OrderViewComponent {
     () => this.activeOrder().paid || this.payment()?.state === 'paid',
   );
 
-  /** Los precios incluyen IGV: el total del pedido no cambia, solo se desglosa. */
   protected readonly total = computed(() => this.activeOrder().totalPrice ?? 0);
-  protected readonly breakdown = computed(() => splitIgv(this.total()));
 
   protected confirmModify() {
     this.showConfirmModifyModal.set(false);
@@ -131,11 +131,11 @@ export class OrderViewComponent {
   }
 
   protected openPayment() {
-    const { id, tableId } = this.activeOrder();
+    const { id } = this.activeOrder();
     this.culqiOrder.set(this.pendingQr());
     this.paymentRequest.set({
       amount: this.total(),
-      description: `Orden ${id} - Mesa ${tableId}`,
+      description: `Orden ${id} - ${orderPlace(this.activeOrder())}`,
       orderNumber: id,
       confirm: true,
       currencyIsoCode: 'PEN',
@@ -158,7 +158,7 @@ export class OrderViewComponent {
       return null;
     }
     try {
-      return { ...JSON.parse(payment.rawResponse), order_number: this.activeOrder().id };
+      return { ...JSON.parse(payment.rawResponse ?? ''), order_number: this.activeOrder().id };
     } catch {
       return null;
     }

@@ -10,6 +10,9 @@
     light;
 }
 
+/* Celular en horizontal: poca altura */
+@custom-variant short (@media (height < 30rem));
+
 /* -----------------------------------------------------------------
    RAW PALETTE — Variables que cambian según el tema activo.
    La ThemeService setea data-theme en <html> y estas variables
@@ -406,7 +409,7 @@
 
   /* Cabecera de página: título + acciones */
   .pds-page-header {
-    @apply flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6;
+    @apply flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5 sm:mb-6;
   }
 
   /* Título principal h1 */
@@ -450,7 +453,7 @@
 
   /* Overlay de fondo */
   .pds-modal-overlay {
-    @apply fixed inset-0 bg-overlay z-50 flex items-center justify-center p-4;
+    @apply fixed inset-0 bg-overlay z-50 flex items-center justify-center p-2 sm:p-4;
   }
 
   /* Contenedor del modal (usar max-w-sm / max-w-md / max-w-2xl / max-w-3xl según tamaño) */
@@ -470,12 +473,12 @@
 
   /* Botón X de cerrar */
   .pds-modal-close {
-    @apply btn btn-ghost btn-xs btn-circle text-text-muted hover:text-text-primary shrink-0;
+    @apply btn btn-ghost btn-xs btn-circle text-text-muted hover:text-text-primary shrink-0 ml-auto;
   }
 
   /* Cuerpo del modal */
   .pds-modal-body {
-    @apply px-5 py-4 flex-1 overflow-y-auto;
+    @apply px-4 sm:px-5 py-4 flex-1 overflow-y-auto;
     scrollbar-width: auto;
     scrollbar-color: var(--raw-scroll-thumb) var(--raw-bg-secondary);
   }
@@ -509,7 +512,7 @@
 
   /* th centrado */
   .pds-table-th-center {
-    @apply px-4 py-3 text-center text-xs font-medium text-text-muted uppercase tracking-wider whitespace-nowrap;
+    @apply px-2 xl:px-4 py-3 text-center text-xs font-medium text-text-muted uppercase tracking-wider whitespace-nowrap;
   }
 
   /* tr de cuerpo */
@@ -529,7 +532,7 @@
 
   /* td centrado */
   .pds-table-td-center {
-    @apply px-4 py-3 text-text-secondary text-center;
+    @apply px-2 xl:px-4 py-3 text-text-secondary text-center;
   }
 
   /* Estado vacío dentro de tabla */
@@ -721,5 +724,99 @@
   .pds-alert-info {
     @apply flex items-center gap-3 bg-brand/10 border border-brand/30
            text-brand px-4 py-3 rounded-lg text-sm;
+  }
+}
+
+/* -----------------------------------------------------------------
+   SKELETONS — usa los colores del tema del proyecto
+   ----------------------------------------------------------------- */
+.skeleton {
+  --color-base-100: var(--raw-border);
+  background-color: var(--raw-border-subtle);
+}
+
+/* -----------------------------------------------------------------
+   TABLAS EN CELULAR
+   Con .pds-table-stack cada fila se muestra como tarjeta y cada celda
+   toma su título de data-label. Las celdas .pds-cell-full ocupan
+   todo el ancho.
+   ----------------------------------------------------------------- */
+@media (width < 48rem) {
+  .pds-table-stack,
+  .pds-table-stack tbody {
+    display: block;
+  }
+
+  .pds-table-stack thead {
+    display: none;
+  }
+
+  .pds-table-stack tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    padding: 1rem;
+  }
+
+  .pds-table-stack tbody tr + tr {
+    border-top: 1px solid var(--raw-border);
+  }
+
+  .pds-table-stack tbody td {
+    display: block;
+    padding: 0;
+    text-align: left;
+  }
+
+  .pds-table-stack tbody td > div {
+    justify-content: flex-start;
+  }
+
+  .pds-table-stack td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--raw-text-muted);
+  }
+
+  .pds-table-stack td[colspan],
+  .pds-table-stack .pds-cell-full {
+    grid-column: 1 / -1;
+  }
+
+  .pds-table-stack .pds-cell-full .btn {
+    width: 100%;
+  }
+}
+
+/* -----------------------------------------------------------------
+   PANTALLAS TÁCTILES — controles que se puedan tocar con el dedo
+   ----------------------------------------------------------------- */
+@media (pointer: coarse) {
+  .btn-xs,
+  .btn-sm {
+    --size: 2.5rem;
+  }
+
+  .btn-xs {
+    min-width: 2.5rem;
+  }
+
+  .pds-modal-close {
+    --size: 2.5rem;
+  }
+
+  .checkbox-sm {
+    --size: 1.75rem;
+  }
+
+  /* Con menos de 16px, iOS amplía la página al enfocar un campo */
+  input:not([type="checkbox"], [type="radio"], [type="file"]),
+  select,
+  textarea {
+    font-size: 1rem;
   }
 }

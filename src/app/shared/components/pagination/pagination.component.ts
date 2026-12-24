@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 @Component({
   selector: 'app-pagination',
+  host: { class: 'block' },
   imports: [],
   templateUrl: './pagination.component.html',
 })

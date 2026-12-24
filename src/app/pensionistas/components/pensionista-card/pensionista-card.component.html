@@ -1,5 +1,5 @@
 <div class="pds-card px-4 py-4" [class.opacity-60]="!pensionista().active">
-  <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+  <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
 
     <!-- Avatar + info -->
     <div class="flex items-center gap-3 flex-1 min-w-0">
@@ -20,24 +20,27 @@
     </div>
 
     <!-- Créditos -->
-    <div class="flex flex-col items-end gap-1 shrink-0">
+    <div class="flex flex-col sm:items-end gap-1 shrink-0">
       <div class="flex items-center gap-1">
         <span class="font-mono font-bold text-lg" [class]="creditsColor(pensionista())">
           {{ pensionista().creditsRemaining }}
         </span>
         <span class="text-xs text-text-muted">/ {{ pensionista().planCredits }} créditos</span>
       </div>
-      <div class="w-32 h-1.5 rounded-full bg-background-secondary overflow-hidden">
+      <div class="w-full sm:w-32 h-1.5 rounded-full bg-background-secondary overflow-hidden">
         <div class="h-full rounded-full transition-all duration-300"
              [style.width.%]="creditsPercent(pensionista())"
              [class]="creditsPercent(pensionista()) <= 10 ? 'bg-red-400' : creditsPercent(pensionista()) <= 30 ? 'bg-orange-400' : 'bg-status-ready'">
         </div>
       </div>
       <p class="text-xs text-text-muted">S/ {{ pensionista().planPricePerMeal | number:'1.2-2' }} / almuerzo</p>
+      @if (pensionista().creditsReserved) {
+        <p class="text-xs text-status-pending">{{ pensionista().creditsReserved }} en separaciones sin entregar</p>
+      }
     </div>
 
     <!-- Acciones -->
-    <div class="flex gap-1 shrink-0">
+    <div class="flex gap-2 shrink-0 max-sm:*:flex-1">
       <button class="btn btn-xs bg-background-secondary text-text-secondary border-border hover:text-text-primary"
               (click)="historial.emit(pensionista())" title="Ver historial">
         <i class="fa-solid fa-clock-rotate-left"></i>
@@ -50,6 +53,12 @@
               (click)="edit.emit(pensionista())" title="Editar">
         <i class="fa-solid fa-pen"></i>
       </button>
+      @if (pensionista().active) {
+        <button class="btn btn-xs bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20"
+                (click)="deactivate.emit(pensionista())" title="Desactivar" aria-label="Desactivar">
+          <i class="fa-solid fa-user-slash"></i>
+        </button>
+      }
     </div>
 
   </div>

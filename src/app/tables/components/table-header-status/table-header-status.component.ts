@@ -1,4 +1,4 @@
-import { Component, model } from '@angular/core';
+import { Component, input, model, output } from '@angular/core';
 
 import { TableStatus } from '../../interfaces/table.interface';
 
@@ -8,5 +8,7 @@ import { TableStatus } from '../../interfaces/table.interface';
 })
 export class TableHeaderStatusComponent {
   readonly selectedStatus = model<TableStatus | null>(null);
+  readonly canCreate = input(false);
+  readonly create = output<void>();
   protected readonly tableStatus = TableStatus;
 }

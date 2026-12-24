@@ -1,8 +1,8 @@
-<div class="flex items-center gap-2 py-2.5 border-b border-border hover:bg-surface-nav/30 transition-colors rounded px-1">
+<div class="flex flex-wrap sm:flex-nowrap items-center gap-2 py-2.5 border-b border-border hover:bg-surface-nav/30 transition-colors rounded px-1">
 
   <!-- Info del producto -->
   <div class="flex-1 min-w-0">
-    <h3 class="font-medium text-sm text-text-primary truncate">
+    <h3 class="font-medium text-sm text-text-primary sm:truncate">
       {{ cartItem().product.name | titlecase }}
     </h3>
     <p class="text-text-muted text-xs font-mono mt-0.5">
@@ -17,10 +17,10 @@
   </div>
 
   <!-- Controles -->
-  <div class="flex items-center gap-1.5 shrink-0">
+  <div class="flex items-center gap-1.5 shrink-0 max-sm:order-last max-sm:basis-full">
 
     <button
-      class="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold transition-colors"
+      class="w-7 h-7 pointer-coarse:w-10 pointer-coarse:h-10 rounded-full flex items-center justify-center text-sm font-bold transition-colors"
       [class.bg-surface-nav]="pending() > 0"
       [class.text-text-primary]="pending() > 0"
       [class.hover:bg-border]="pending() > 0"
@@ -42,7 +42,7 @@
     </div>
 
     <button
-      class="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold bg-brand hover:bg-brand-dark text-white transition-colors"
+      class="w-7 h-7 pointer-coarse:w-10 pointer-coarse:h-10 rounded-full flex items-center justify-center text-sm font-bold bg-brand hover:bg-brand-dark text-white transition-colors"
       (click)="updateQuantity.emit(cartItem().quantity + 1)"
       aria-label="Aumentar"
     >
@@ -50,7 +50,7 @@
     </button>
 
     <button
-      class="w-7 h-7 flex items-center justify-center transition-colors rounded-full"
+      class="w-7 h-7 pointer-coarse:w-10 pointer-coarse:h-10 flex items-center justify-center transition-colors rounded-full max-sm:ml-auto"
       [class.text-red-400]="served() === 0"
       [class.hover:bg-red-500/10]="served() === 0"
       [class.text-text-muted]="served() > 0"
@@ -66,7 +66,7 @@
   </div>
 
   <!-- Subtotal -->
-  <div class="w-16 text-right shrink-0">
+  <div class="min-w-16 text-right shrink-0 whitespace-nowrap">
     <span class="font-semibold text-sm font-mono text-text-primary">
       S/. {{ cartItem().subtotal.toFixed(2) }}
     </span>

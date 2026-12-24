@@ -8,7 +8,7 @@
 <div class="absolute inset-0 bg-background/75"></div>
 
 <!-- Login card -->
-<div class="relative z-10 w-full max-w-md p-5 sm:p-8 mx-4 bg-surface/85 backdrop-blur-sm rounded-2xl shadow-2xl border border-border-subtle/50 transition-all duration-500">
+<div class="relative z-10 w-full max-w-md p-5 sm:p-8 bg-surface/85 backdrop-blur-sm rounded-2xl shadow-2xl border border-border-subtle/50 transition-all duration-500">
 
   <!-- Logo & título -->
   <div class="text-center mb-5 sm:mb-8">
@@ -24,10 +24,10 @@
   <form class="space-y-5 transition-all duration-300" [formRoot]="loginForm">
 
     <!-- Error -->
-    @if (hasError()) {
+    @if (error(); as message) {
       <div role="alert" class="pds-alert-error animate-fade-in">
         <span class="fa-solid fa-circle-xmark shrink-0"></span>
-        <span>Por favor verifique la información ingresada.</span>
+        <span>{{ message }}</span>
       </div>
     }
 
@@ -92,6 +92,7 @@
       [disabled]="loginForm().submitting()"
       class="pds-btn-primary w-full h-12 justify-center font-semibold tracking-wide shadow-lg shadow-brand/20 hover:shadow-brand/30"
     >
+      @if (loginForm().submitting()) { <span class="loading loading-spinner loading-sm"></span> }
       Iniciar Sesión
     </button>
 

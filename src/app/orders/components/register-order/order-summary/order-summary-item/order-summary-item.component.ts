@@ -5,6 +5,7 @@ import { CartItem } from '@orders/services/order-cart.service';
 
 @Component({
   selector: 'app-order-summary-item',
+  host: { class: 'block' },
   imports: [TitleCasePipe],
   templateUrl: './order-summary-item.component.html',
 })

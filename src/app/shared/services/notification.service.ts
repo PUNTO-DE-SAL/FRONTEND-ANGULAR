@@ -1,6 +1,9 @@
 import { inject, Service, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AuthService } from '@auth/services/auth.service';
+import { UNIT_OF_MEASURE_SYMBOLS } from '@src/app/inventory/interfaces/inventory.interface';
 import { WebSocketService } from './websocket.service';
+import { orderPlace } from '@orders/utils/order-place.pipe';
 
 export type NotificationType = 'success' | 'info' | 'warning' | 'error';
 
@@ -19,11 +22,13 @@ const DURATION = {
   short:  4_000,
   normal: 6_000,
   long:   8_000,
+  stock:  20_000,
 };
 
 @Service()
 export class NotificationService {
   private ws = inject(WebSocketService);
+  private auth = inject(AuthService);
 
   readonly notifications = signal<AppNotification[]>([]);
 
@@ -31,6 +36,7 @@ export class NotificationService {
     this._listenOrders();
     this._listenTables();
     this._listenProducts();
+    this._listenStock();
   }
 
   // ── API pública ──────────────────────────────────────────────────
@@ -69,7 +75,7 @@ export class NotificationService {
             type:     'info',
             icon:     'fa-solid fa-receipt',
             title:    'Nueva orden',
-            message:  `Mesa ${ev.tableId}`,
+            message:  orderPlace(ev),
             duration: DURATION.normal,
           });
           break;
@@ -79,13 +85,13 @@ export class NotificationService {
             type:     'info',
             icon:     'fa-solid fa-pen-to-square',
             title:    'Pedido modificado',
-            message:  `Mesa ${ev.tableId}`,
+            message:  orderPlace(ev),
             duration: DURATION.normal,
           });
           break;
 
         case 'ORDER_STATUS_CHANGED':
-          this._orderStatusNotif(ev.tableId, ev.orderStatus);
+          this._orderStatusNotif(orderPlace(ev), ev.orderStatus);
           break;
 
         case 'PRODUCT_SERVED':
@@ -93,7 +99,7 @@ export class NotificationService {
             type:     'info',
             icon:     'fa-solid fa-bowl-food',
             title:    'Plato preparado',
-            message:  `Mesa ${ev.tableId}`,
+            message:  orderPlace(ev),
             duration: DURATION.short,
           });
           break;
@@ -101,26 +107,24 @@ export class NotificationService {
     });
   }
 
-  private _orderStatusNotif(tableId: number, status: string): void {
-    const table = `Mesa ${tableId}`;
-
+  private _orderStatusNotif(place: string, status: string): void {
     switch (status?.toUpperCase()) {
       case 'PREPARING':
-        this.add({ type: 'info',    icon: 'fa-solid fa-fire',         title: 'En preparación',   message: table, duration: DURATION.short  }); break;
+        this.add({ type: 'info',    icon: 'fa-solid fa-fire',         title: 'En preparación',   message: place, duration: DURATION.short  }); break;
       case 'READY':
-        this.add({ type: 'success', icon: 'fa-solid fa-circle-check', title: '¡Pedido listo!',   message: `${table} — listo para servir`, duration: DURATION.long  }); break;
+        this.add({ type: 'success', icon: 'fa-solid fa-circle-check', title: '¡Pedido listo!',   message: `${place} — listo para servir`, duration: DURATION.long  }); break;
       case 'PAID':
-        this.add({ type: 'success', icon: 'fa-solid fa-credit-card',  title: 'Pago recibido',    message: table, duration: DURATION.normal }); break;
+        this.add({ type: 'success', icon: 'fa-solid fa-credit-card',  title: 'Pago recibido',    message: place, duration: DURATION.normal }); break;
       case 'DELIVERED':
-        this.add({ type: 'success', icon: 'fa-solid fa-bell-concierge', title: 'Pedido entregado', message: `${table} — por cobrar`, duration: DURATION.short  }); break;
+        this.add({ type: 'success', icon: 'fa-solid fa-bell-concierge', title: 'Pedido entregado', message: `${place} — por cobrar`, duration: DURATION.short  }); break;
       case 'CANCELLED':
-        this.add({ type: 'error',   icon: 'fa-solid fa-ban',          title: 'Orden cancelada',  message: table, duration: DURATION.normal }); break;
+        this.add({ type: 'error',   icon: 'fa-solid fa-ban',          title: 'Orden cancelada',  message: place, duration: DURATION.normal }); break;
     }
   }
 
   private _listenTables(): void {
     this.ws.tableEvents$.pipe(takeUntilDestroyed()).subscribe(ev => {
-      const table = `Mesa ${ev.tableId}`;
+      const table = `Mesa ${ev.tableNumber}`;
 
       switch (ev.tableStatus?.toUpperCase()) {
         case 'OCCUPIED':
@@ -133,8 +137,23 @@ export class NotificationService {
     });
   }
 
+  /** Solo para quien maneja el inventario. Se queda más tiempo: hay que actuar. */
+  private _listenStock(): void {
+    this.ws.stockEvents$.pipe(takeUntilDestroyed()).subscribe(({ name, quantity, unitOfMeasure }) => {
+      if (!this.auth.hasRole('GERENTE', 'COCINERO')) return;
+      this.add({
+        type:     quantity > 0 ? 'warning' : 'error',
+        icon:     'fa-solid fa-triangle-exclamation',
+        title:    quantity > 0 ? 'Queda poco stock' : 'Se agotó',
+        message:  quantity > 0 ? `${name}: ${quantity} ${UNIT_OF_MEASURE_SYMBOLS[unitOfMeasure]}` : name,
+        duration: DURATION.stock,
+      });
+    });
+  }
+
   private _listenProducts(): void {
     this.ws.productEvents$.pipe(takeUntilDestroyed()).subscribe(ev => {
+      if (ev.type !== 'PRODUCT_AVAILABILITY') return;
       if (ev.available) {
         this.add({ type: 'success', icon: 'fa-solid fa-circle-check', title: 'Disponible',      message: ev.productName, duration: DURATION.short  });
       } else {

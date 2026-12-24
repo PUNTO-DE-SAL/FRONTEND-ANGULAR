@@ -5,6 +5,7 @@ import { errorMessage } from '@shared/utils/http-error.utils';
 /** Aviso con "Reintentar" que aparece solo si la carga de `resource` falló. */
 @Component({
   selector: 'app-load-error',
+  host: { class: 'block empty:hidden' },
   template: `
     @if (message(); as text) {
       <div role="alert" class="pds-alert-error">

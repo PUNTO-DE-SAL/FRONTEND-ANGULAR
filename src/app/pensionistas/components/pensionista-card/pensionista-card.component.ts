@@ -4,6 +4,7 @@ import { Pensionista } from '@pensionistas/interfaces/pensionista.interface';
 
 @Component({
   selector: 'app-pensionista-card',
+  host: { class: 'block' },
   imports: [DecimalPipe],
   templateUrl: './pensionista-card.component.html',
 })
@@ -13,6 +14,7 @@ export class PensionistaCardComponent {
   edit      = output<Pensionista>();
   renew     = output<Pensionista>();
   historial = output<Pensionista>();
+  deactivate = output<Pensionista>();
 
   creditsPercent(p: Pensionista): number {
     return p.planCredits > 0 ? Math.round((p.creditsRemaining / p.planCredits) * 100) : 0;

@@ -6,7 +6,7 @@
   />
 
   <div class="space-y-6">
-    <app-reports-filter (apply)="onFilterApply($event)" />
+    <app-reports-filter class="block" (apply)="onFilterApply($event)" />
 
     <app-load-error [resource]="summaryResource" fallback="No se pudo cargar el resumen de ventas." />
     <app-load-error [resource]="dailyResource" fallback="No se pudieron cargar las ventas diarias." />
@@ -14,6 +14,7 @@
 
     @if (!summaryResource.error()) {
       <app-reports-kpi-cards
+        class="block"
         [summary]="summary()"
         [loading]="summaryResource.isLoading()"
       />
@@ -22,6 +23,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       @if (!dailyResource.error()) {
         <app-reports-daily-sales
+          class="block min-w-0"
           [sales]="dailySales()"
           [loading]="dailyResource.isLoading()"
         />
@@ -29,6 +31,7 @@
 
       @if (!topProductsResource.error()) {
         <app-reports-top-products
+          class="block min-w-0"
           [products]="topProducts()"
           [loading]="topProductsResource.isLoading()"
         />

@@ -5,6 +5,12 @@ export interface Table {
   status: TableStatus;
 }
 
+export interface TableRequest {
+  number: string;
+  capacity: number;
+  floor: number;
+}
+
 export interface RESTTable {
   content: ContentTable[];
   totalPages: number;

@@ -26,8 +26,9 @@ describe('order-pricing', () => {
   });
 
   it('desglosa el IGV sin aumentar el total', () => {
-    const { subtotal, igv } = splitIgv(11.8);
+    const { subtotal, igv } = splitIgv(11.8, 18);
     expect(subtotal).toBe(10);
     expect(igv).toBe(1.8);
+    expect(splitIgv(11.05, 10.5)).toEqual({ subtotal: 10, igv: 1.05 });
   });
 });

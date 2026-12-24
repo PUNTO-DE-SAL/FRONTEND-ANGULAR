@@ -15,7 +15,8 @@
       ></span>
       <input
         type="text"
-        placeholder="Buscar por nombre o documento..."
+        placeholder="Buscar por nombre, apellido o documento..."
+        aria-label="Buscar clientes"
         class="w-full pl-9 pr-4 py-2 bg-surface border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand transition-colors"
         [value]="query()"
         (input)="onSearch($event)"
@@ -41,7 +42,7 @@
       [empty]="isEmpty()"
       emptyIcon="users"
       emptyTitle="Sin clientes"
-      emptyMessage="No hay clientes registrados. Crea el primero."
+      [emptyMessage]="query().trim() ? 'Ningún cliente coincide con la búsqueda.' : 'No hay clientes registrados. Crea el primero.'"
     />
 
     @if (!isLoading() && !loadError() && clients().length > 0) {
@@ -52,7 +53,7 @@
               <th class="text-left px-4 py-3 text-text-secondary font-medium">
                 Cliente
               </th>
-              <th class="text-left px-4 py-3 text-text-secondary font-medium">
+              <th class="text-left px-4 py-3 text-text-secondary font-medium hidden sm:table-cell">
                 Documento
               </th>
               <th
@@ -80,12 +81,13 @@
                     >
                       <span class="fa-solid fa-user text-brand text-sm"></span>
                     </div>
-                    <span class="font-medium text-text-primary">{{
-                      getFullName(client)
-                    }}</span>
+                    <div class="min-w-0">
+                      <p class="font-medium text-text-primary">{{ getFullName(client) }}</p>
+                      <p class="sm:hidden text-xs font-mono text-text-muted">{{ getDocumentLabel(client) }}</p>
+                    </div>
                   </div>
                 </td>
-                <td class="px-4 py-3">
+                <td class="px-4 py-3 hidden sm:table-cell">
                   <span
                     class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-background-secondary text-text-secondary text-sm font-mono"
                   >
@@ -101,14 +103,14 @@
                 <td class="px-4 py-3">
                   <div class="flex items-center justify-end gap-2">
                     <button
-                      class="p-1.5 rounded-lg text-text-muted hover:text-brand hover:bg-brand/10 transition-colors"
+                      class="w-8 h-8 pointer-coarse:w-10 pointer-coarse:h-10 rounded-lg text-text-muted hover:text-brand hover:bg-brand/10 transition-colors"
                       title="Editar"
                       (click)="openEdit(client)"
                     >
                       <span class="fa-solid fa-pen-to-square text-sm"></span>
                     </button>
                     <button
-                      class="p-1.5 rounded-lg text-text-muted hover:text-red-400 hover:bg-red-400/10 transition-colors"
+                      class="w-8 h-8 pointer-coarse:w-10 pointer-coarse:h-10 rounded-lg text-text-muted hover:text-red-400 hover:bg-red-400/10 transition-colors"
                       title="Eliminar"
                       (click)="openDeleteConfirm(client)"
                     >

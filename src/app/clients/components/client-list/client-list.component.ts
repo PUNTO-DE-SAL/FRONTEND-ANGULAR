@@ -3,6 +3,7 @@ import { Client } from '../../interfaces/client.interface';
 
 @Component({
   selector: 'app-client-list',
+  host: { class: 'block' },
   templateUrl: 'client-list.component.html',
 })
 export class ClientListComponent {

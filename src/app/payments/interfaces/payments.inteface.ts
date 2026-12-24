@@ -1,3 +1,5 @@
+import { VoucherSummary } from '@vouchers/interfaces/voucher.interface';
+
 export interface RESTPayment {
   content: ContentPayment[];
   totalPages: number;
@@ -40,12 +42,15 @@ export interface ContentPayment {
   expirationDate: Date;
   updatedAt: Date;
   paidAt: Date;
-  rawResponse: string;
+  /** Solo en el detalle, no en el listado. */
+  rawResponse: string | null;
   createdAt: Date;
   modifiedAt: Date;
   customerId: number;
   /** Cliente con datos completos (incluido en la respuesta del backend) */
   customer?: PaymentCustomer;
+  /** El último emitido, aunque esté anulado o rechazado */
+  voucher?: VoucherSummary | null;
 }
 
 export interface Order {
@@ -57,7 +62,9 @@ export interface Order {
   paid: boolean;
   paidAt: Date;
   productOrders: ProductOrder[];
-  tableId: number;
+  tableId: number | null;
+  tableNumber: string | null;
+  customerName?: string | null;
   totalItems: number;
   totalPrice: number;
   updatedAt: Date;
@@ -67,7 +74,6 @@ export interface OrderEmployee {
   id: number;
   orderId: string;
   employeeId: number;
-  minutesSpent: number;
   employeeName: string;
   employeeLastname: string;
 }
@@ -80,7 +86,6 @@ export interface ProductOrder {
   productTypeName: string;
   quantity: number;
   servedQuantity: number;
-  status: string;
   subtotal: number;
   unitPrice: number;
 }

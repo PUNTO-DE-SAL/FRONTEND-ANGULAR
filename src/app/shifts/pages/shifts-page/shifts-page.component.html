@@ -11,6 +11,7 @@
 
     @if (!currentShiftResource.error()) {
       <app-shift-active-card
+        class="block"
         [shift]="currentShift()"
         [loading]="currentShiftResource.isLoading()"
         (openShift)="showOpenModal.set(true)"
@@ -19,10 +20,14 @@
 
     @if (!historyResource.error()) {
       <app-shift-history-table
+        class="block"
         [shifts]="shifts()"
         [loading]="historyResource.isLoading()"
         [hasActiveShift]="!!currentShift()"
         (openShift)="showOpenModal.set(true)" />
+      @if (totalPages() > 1) {
+        <app-pagination [pages]="totalPages()" [currentPage]="page()" [syncUrl]="false" (pageChange)="page.set($event)" />
+      }
     }
   </div>
 </main>

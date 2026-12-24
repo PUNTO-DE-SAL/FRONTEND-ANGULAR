@@ -7,6 +7,8 @@ export class KitchenOrderMapper {
     return {
       id: restOrder.id,
       tableId: restOrder.tableId,
+      tableNumber: restOrder.tableNumber,
+      customerName: restOrder.customerName,
       createdAt: restOrder.createdAt,
       updatedAt: restOrder.updatedAt,
       productOrders: restOrder.productOrders,

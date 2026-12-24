@@ -1,6 +1,8 @@
-import { Component, input, output } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { Component, computed, input, output } from '@angular/core';
+
 import { Voucher } from '@vouchers/interfaces/voucher.interface';
+import { VOUCHER_STATUS, voucherNumber, voucherTypeLabel } from '@vouchers/utils/voucher-labels';
 
 @Component({
   selector: 'app-voucher-preview-modal',
@@ -8,24 +10,11 @@ import { Voucher } from '@vouchers/interfaces/voucher.interface';
   templateUrl: './voucher-preview-modal.component.html',
 })
 export class VoucherPreviewModalComponent {
-  voucher   = input<Voucher | null>(null);
-  closed    = output<void>();
-  copyLink  = output<Voucher>();
+  readonly voucher = input.required<Voucher>();
+  readonly closed = output<void>();
+  readonly copyLink = output<Voucher>();
 
-  label(): string {
-    return this.voucher()?.voucherType === 'RECEIPT' ? 'Boleta' : 'Factura';
-  }
-
-  serieNumero(): string {
-    const v = this.voucher();
-    if (!v) return '';
-    return `${v.series ?? '—'}-${String(v.number ?? '').padStart(6, '0')}`;
-  }
-
-  qrUrl(): string {
-    const v = this.voucher();
-    if (!v) return '';
-    const data = encodeURIComponent(v.qrCodeString || v.pdfUrl);
-    return `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${data}`;
-  }
+  protected readonly label = computed(() => voucherTypeLabel(this.voucher()));
+  protected readonly number = computed(() => voucherNumber(this.voucher()));
+  protected readonly status = computed(() => VOUCHER_STATUS[this.voucher().status]);
 }

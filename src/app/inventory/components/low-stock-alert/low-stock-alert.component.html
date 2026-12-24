@@ -1,0 +1,32 @@
+<app-load-error [resource]="resource" fallback="No se pudo revisar el stock." />
+
+@if (items().length) {
+  <section class="pds-card mb-5 p-3.5 sm:p-5" aria-labelledby="low-stock-title">
+    <div class="flex items-center justify-between gap-3 mb-3">
+      <h2 id="low-stock-title" class="pds-card-title flex items-center gap-2">
+        <span class="fa-solid fa-triangle-exclamation text-status-pending"></span>
+        Por reponer ({{ items().length }})
+      </h2>
+      <a
+        routerLink="/inventory/list"
+        [queryParams]="{ view: 'low' }"
+        class="shrink-0 -my-2.5 py-2.5 text-xs text-brand hover:text-brand-light transition-colors"
+      >
+        Ver en inventario →
+      </a>
+    </div>
+    <ul class="flex flex-wrap gap-2 text-sm">
+      @for (item of visible(); track item.id) {
+        <li class="flex gap-2 rounded-lg bg-background-secondary px-3 py-1.5 text-text-primary">
+          {{ item.name }}
+          <span class="shrink-0 {{ item.quantity <= 0 ? 'text-red-400' : 'text-text-secondary' }}">
+            {{ item.quantity <= 0 ? "Agotado" : "Quedan " + item.quantity + " " + symbols[item.unitOfMeasure] }}
+          </span>
+        </li>
+      }
+      @if (hidden()) {
+        <li class="px-1 py-1.5 text-text-muted">y {{ hidden() }} más</li>
+      }
+    </ul>
+  </section>
+}
