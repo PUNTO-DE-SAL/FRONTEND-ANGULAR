@@ -42,4 +42,14 @@
       </div>
     </div>
   </div>
+
+  <!-- Stock mínimo -->
+  <div class="pds-field">
+    <label class="pds-label">Avisar cuando queden</label>
+    <input class="pds-input" type="number" [step]="quantityStep()" [formField]="fields().minStock" />
+    <app-field-error [state]="fields().minStock()" />
+    <p class="text-sm text-text-muted mt-1.5">
+      En {{ unitLabels[fields().unit().value()].toLowerCase() }}. Con 0 avisa solo al agotarse.
+    </p>
+  </div>
 </div>

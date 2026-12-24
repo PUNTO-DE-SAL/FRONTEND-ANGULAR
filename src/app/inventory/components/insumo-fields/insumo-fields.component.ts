@@ -27,6 +27,8 @@ export class InsumoFieldsComponent {
   /** Las unidades solo admiten enteros: se ajusta lo que ya estaba escrito. */
   protected onUnitChange() {
     if (!this.isWhole()) return;
-    this.fields().quantity().value.update((quantity) => (quantity === null ? null : Math.round(quantity)));
+    for (const field of [this.fields().quantity, this.fields().minStock]) {
+      field().value.update((value) => (value === null ? null : Math.round(value)));
+    }
   }
 }

@@ -147,6 +147,7 @@ export interface InventoryRequest {
   quantity: number;
   type: InventoryType;
   unitOfMeasure: UnitOfMeasure;
+  minStock?: number;
 }
 
 /**
@@ -159,6 +160,8 @@ export interface InventoryResponse {
   quantity: number;
   type: InventoryType;
   unitOfMeasure: UnitOfMeasure;
+  /** Con esta cantidad o menos se avisa; 0 avisa solo al agotarse. */
+  minStock: number;
 }
 
 /**
@@ -170,6 +173,7 @@ export interface InventoryUpdate {
   quantity?: number;
   type?: InventoryType;
   unitOfMeasure?: UnitOfMeasure;
+  minStock?: number;
 }
 
 /**
@@ -284,6 +288,8 @@ export interface UnifiedInventoryItem {
   quantity?: number;
   unitOfMeasure?: UnitOfMeasure;
   inventoryType?: InventoryType;
+  /** Solo lo que tiene stock propio: insumos, bebidas y descartables. */
+  minStock?: number;
   // Campos de producto
   price?: number;
   description?: string;

@@ -1,7 +1,7 @@
 import { schema, validate } from '@angular/forms/signals';
 
 import { ProductType, RecipeItemRequest } from '@products/interfaces/product.type';
-import { notBlank } from '@shared/utils/form-rules.utils';
+import { minimumStockError, notBlank } from '@shared/utils/form-rules.utils';
 import { UnitOfMeasure } from '../interfaces/inventory.interface';
 
 export interface RecipeItem {
@@ -19,6 +19,8 @@ export interface ProductForm {
   typeId: string;
   /** Solo bebidas y descartables. */
   quantity: number | null;
+  /** Solo bebidas y descartables. */
+  minStock: number | null;
   /** Solo platos. */
   recipe: RecipeItem[];
 }
@@ -29,6 +31,7 @@ export const EMPTY_PRODUCT: ProductForm = {
   description: '',
   typeId: '',
   quantity: null,
+  minStock: 0,
   recipe: [],
 };
 
@@ -55,6 +58,9 @@ export function productSchema(ownStock: () => boolean) {
         ? null
         : { kind: 'quantity', message: 'Ingresa una cantidad entera que no sea negativa' };
     });
+    validate(path.minStock, ({ value }) =>
+      ownStock() ? minimumStockError(value(), true) : null,
+    );
     validate(path.recipe, ({ value }) =>
       ownStock() || value().length
         ? null

@@ -10,6 +10,7 @@ import { FieldErrorComponent } from '@shared/components/field-error/field-error.
 })
 export class StockSectionComponent {
   readonly quantity = input.required<FieldTree<number | null>>();
+  readonly minStock = input.required<FieldTree<number | null>>();
   /** Si true, el label dice "Cantidad inicial"; si false, "Cantidad actual". */
   readonly isNew = input(false);
   /** Nombre del tipo (Bebidas, Descartables…) para el hint. */

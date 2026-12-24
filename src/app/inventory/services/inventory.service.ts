@@ -40,6 +40,11 @@ export class InventoryService {
     });
   }
 
+  /** Lo que llegó a su stock mínimo o se agotó. */
+  findLowStock(): Observable<InventoryResponse[]> {
+    return this.http.get<InventoryResponse[]>(`${this.inventoryUrl}/low-stock`);
+  }
+
   update(id: number, request: InventoryUpdate): Observable<InventoryResponse> {
     return this.http.put<InventoryResponse>(`${this.inventoryUrl}/${id}`, request);
   }

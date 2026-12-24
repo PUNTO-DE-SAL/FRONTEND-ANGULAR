@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { DatePipe, LowerCasePipe, TitleCasePipe } from '@angular/common';
@@ -9,6 +9,7 @@ import { WebSocketService } from '../../services/websocket.service';
 import { ContentOrder, OPEN_STATUSES, OrderStatus } from '@src/app/orders/interfaces/order.interface';
 import { TableStatus } from '@src/app/tables/interfaces/table.interface';
 import { valueOr } from '../../utils/resource.utils';
+import { LowStockAlertComponent } from '@src/app/inventory/components/low-stock-alert/low-stock-alert.component';
 import { StatusBadgeComponent } from '../../components/status-badge/status-badge.component';
 import {
   ORDER_STATUS_BG_CLASS,
@@ -22,12 +23,13 @@ const DEBOUNCE_MS = 1_200;
 
 @Component({
   selector: 'app-dashboard-home',
-  imports: [RouterLink, DatePipe, LowerCasePipe, TitleCasePipe, StatusBadgeComponent],
+  imports: [RouterLink, DatePipe, LowerCasePipe, TitleCasePipe, StatusBadgeComponent, LowStockAlertComponent],
   templateUrl: './dashboard-home.component.html',
 })
 export default class DashboardHomeComponent {
   private dashboardService = inject(DashboardService);
   private ws               = inject(WebSocketService);
+  private readonly lowStock = viewChild(LowStockAlertComponent);
 
   // Al recargar conserva los datos anteriores hasta recibir los nuevos
   private readonly statsResource = rxResource({ stream: () => this.dashboardService.loadAll() });
@@ -105,6 +107,7 @@ export default class DashboardHomeComponent {
 
   refresh(): void {
     this.statsResource.reload();
+    this.lowStock()?.reload();
   }
 
   /** Retorna la clase de color para el estado de una mesa */

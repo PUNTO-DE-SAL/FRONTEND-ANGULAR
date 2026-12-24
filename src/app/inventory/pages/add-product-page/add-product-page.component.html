@@ -18,8 +18,8 @@
     </div>
 
     @if (typesResource.isLoading()) {
-      <div class="pds-modal-body flex justify-center py-10">
-        <span class="loading loading-bars loading-lg text-brand"></span>
+      <div class="pds-modal-body">
+        <app-skeleton variant="form" [count]="4" label="Cargando formulario..." />
       </div>
     } @else if (typesResource.error()) {
       <div class="pds-modal-body space-y-4">
@@ -43,6 +43,7 @@
             [isNew]="true"
             [typeName]="selectedType()?.name ?? ''"
             [quantity]="productForm.quantity"
+            [minStock]="productForm.minStock"
           />
         }
 

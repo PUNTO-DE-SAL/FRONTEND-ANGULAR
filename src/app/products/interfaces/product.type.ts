@@ -42,6 +42,7 @@ export interface Product {
   imageUrl?: string;
   /** Stock actual para bebidas/descartables (null para platos). */
   stock?: number | null;
+  minStock?: number | null;
 }
 
 export interface RESTProduct {
@@ -64,6 +65,7 @@ export interface RestProductContent {
   available: boolean;
   imageUrl?: string;
   stock?: number | null;
+  minStock?: number | null;
 }
 
 export interface RecipeItemRequest {
@@ -81,6 +83,7 @@ export interface ProductRequest {
   recipe?: RecipeItemRequest[];
   /** Solo bebidas y descartables. */
   initialQuantity?: number;
+  minStock?: number;
 }
 
 /** El backend da por activos y disponibles los productos que no envían estos campos. */

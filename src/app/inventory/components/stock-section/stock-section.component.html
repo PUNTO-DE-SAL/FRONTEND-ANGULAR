@@ -23,6 +23,14 @@
         </p>
       }
     </div>
+    <div class="pds-field mt-4">
+      <label class="pds-label">
+        Avisar cuando queden <span class="text-text-muted font-normal ml-1">(unidades)</span>
+      </label>
+      <input class="pds-input" type="number" step="1" [formField]="minStock()" />
+      <app-field-error [state]="minStock()()" />
+      <p class="text-sm text-text-muted mt-1.5">Con 0 avisa solo al agotarse.</p>
+    </div>
   } @else {
     <div class="pds-alert-warning">
       <span class="fa-solid fa-triangle-exclamation shrink-0"></span>

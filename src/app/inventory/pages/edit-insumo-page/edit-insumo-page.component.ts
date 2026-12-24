@@ -13,10 +13,12 @@ import { InsumoFieldsComponent } from '../../components/insumo-fields/insumo-fie
 import { EMPTY_INSUMO, InsumoForm, insumoSchema, toInventoryRequest } from '../../forms/insumo.form';
 import { INVENTORY_TYPE_LABELS, InventoryItem } from '../../interfaces/inventory.interface';
 import { InventoryService } from '../../services/inventory.service';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 @Component({
   selector: 'app-edit-insumo-page',
   imports: [
+    SkeletonComponent,
     InsumoFieldsComponent,
     FormRoot,
     FieldErrorComponent,
@@ -44,7 +46,7 @@ export class EditInsumoPageComponent {
     linkedSignal<InsumoForm>(() => {
       const item = this.item();
       return item
-        ? { name: item.name, quantity: item.quantity, unit: item.unitOfMeasure }
+        ? { name: item.name, quantity: item.quantity, unit: item.unitOfMeasure, minStock: item.minStock }
         : EMPTY_INSUMO;
     }),
     insumoSchema,

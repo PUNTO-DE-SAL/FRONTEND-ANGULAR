@@ -42,7 +42,7 @@
 
   <!-- ── Filtros ───────────────────────────────────────────────────── -->
   <div class="pds-filters mb-5">
-    <div class="pds-search flex-1 max-w-72">
+    <div class="pds-search flex-1 sm:max-w-72">
       <span class="pds-search-icon fa-solid fa-search"></span>
       <input
         class="pds-search-input"
@@ -53,7 +53,7 @@
     </div>
 
     <div
-      class="flex h-10 bg-background rounded-lg border border-border p-1 gap-1"
+      class="flex h-11 bg-background rounded-lg border border-border p-1 gap-1"
     >
       @for (tab of viewTabs; track tab.value) {
         <button
@@ -72,7 +72,7 @@
   @if (viewFilter() === "products") {
     <div class="flex flex-wrap gap-2 mb-4">
       <button
-        class="px-3 py-1 rounded-full text-sm font-medium transition-all {{
+        class="px-3 py-1.5 pointer-coarse:py-2 rounded-full text-sm font-medium transition-all {{
           categoryBtnClass(null)
         }}"
         (click)="setCategoryFilter(null)"
@@ -81,7 +81,7 @@
       </button>
       @for (type of productTypes(); track type.id) {
         <button
-          class="px-3 py-1 rounded-full text-sm font-medium transition-all {{
+          class="px-3 py-1.5 pointer-coarse:py-2 rounded-full text-sm font-medium transition-all {{
             categoryBtnClass(type.id)
           }}"
           (click)="setCategoryFilter(type.id)"
@@ -101,6 +101,7 @@
     emptyIcon="box-open"
     emptyTitle="Sin elementos"
     emptyMessage="No se encontraron resultados para los filtros aplicados"
+    skeleton="cards"
     loadingMessage="Cargando inventario..."
   >
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
