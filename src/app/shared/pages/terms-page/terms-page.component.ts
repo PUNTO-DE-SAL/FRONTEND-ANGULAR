@@ -1,10 +1,10 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-terms-page',
-  imports: [CommonModule, RouterModule],
+  imports: [RouterLink],
   templateUrl: './terms-page.component.html',
 })
 export class TermsPageComponent {

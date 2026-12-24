@@ -1,30 +1,23 @@
-import { Component, effect, output, signal } from '@angular/core';
+import { Component, model } from '@angular/core';
+import { form, FormField } from '@angular/forms/signals';
 
 @Component({
   selector: 'app-search-product-input',
-  imports: [],
-  templateUrl: './search-product-input.component.html',
+  imports: [FormField],
+  template: `
+    <div class="pds-search">
+      <span class="pds-search-icon fa-solid fa-magnifying-glass"></span>
+      <input
+        type="text"
+        placeholder="Buscar por productos"
+        aria-label="Buscar por productos"
+        class="pds-search-input"
+        [formField]="field"
+      />
+    </div>
+  `,
 })
 export class SearchProductInputComponent {
-  value = output<string>();
-
-  inputValue = signal<string | null>(null);
-  debouncedSearch = signal<string | null>(null);
-
-  debounceEffect = effect((onCleanUp) => {
-    const value = this.inputValue();
-
-    const timeout = setTimeout(() => {
-      if (value !== null) {
-        this.debouncedSearch.set(value);
-        this.value.emit(value);
-      }
-
-      return;
-    }, 500);
-
-    onCleanUp(() => {
-      clearTimeout(timeout);
-    });
-  });
+  readonly value = model('');
+  protected readonly field = form(this.value);
 }

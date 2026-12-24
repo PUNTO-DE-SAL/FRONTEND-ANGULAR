@@ -1,20 +1,16 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '@environments/environment';
 import { CreateSeparacionRequest, Separacion, SeparacionStatus } from '../interfaces/separacion.interface';
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class SeparacionService {
   private http = inject(HttpClient);
   private base = `${environment.API_URL}/separaciones`;
 
   findToday(): Observable<Separacion[]> {
     return this.http.get<Separacion[]>(`${this.base}/hoy`);
-  }
-
-  findByDate(fecha: string): Observable<Separacion[]> {
-    return this.http.get<Separacion[]>(`${this.base}/por-fecha`, { params: { fecha } });
   }
 
   create(dto: CreateSeparacionRequest): Observable<Separacion> {
@@ -26,6 +22,6 @@ export class SeparacionService {
   }
 
   cancel(id: number): Observable<string> {
-    return this.http.patch<string>(`${this.base}/${id}/cancelar`, {});
+    return this.http.patch(`${this.base}/${id}/cancelar`, {}, { responseType: 'text' });
   }
 }

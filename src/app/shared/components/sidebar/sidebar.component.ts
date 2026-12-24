@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { LowerCasePipe } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '@auth/services/auth.service';
@@ -17,7 +17,6 @@ interface NavLink {
 
 @Component({
   selector: 'app-sidebar',
-  standalone: true,
   imports: [RouterLink, RouterLinkActive, LowerCasePipe],
   templateUrl: './sidebar.component.html',
   host: { style: 'display: contents' },
@@ -32,7 +31,7 @@ export class SidebarComponent {
   private router = inject(Router);
   envs = environment;
 
-  private userRole = signal('');
+  readonly currentUser = this.authService.user;
 
   readonly navLinks: NavLink[] = [
     { icon: 'fa-solid fa-gauge-high',   label: 'Dashboard',    route: '/dashboard',    exact: true,  color: 'text-brand' },
@@ -45,33 +44,18 @@ export class SidebarComponent {
     { icon: 'fa-solid fa-bookmark',     label: 'Separaciones', route: '/separaciones', exact: false, color: 'text-yellow-400',            allowedRoles: ['MESERO', 'COCINERO', 'GERENTE'] },
     { icon: 'fa-solid fa-id-card',      label: 'Pensionistas', route: '/pensionistas', exact: false, color: 'text-purple-400',            allowedRoles: ['GERENTE'] },
     { icon: 'fa-solid fa-users',        label: 'Clientes',     route: '/clients',      exact: false, color: 'text-blue-400',               allowedRoles: ['CAJERO', 'GERENTE'] },
+    { icon: 'fa-solid fa-cash-register', label: 'Turno de Caja', route: '/shifts',      exact: false, color: 'text-status-pending',         allowedRoles: ['CAJERO', 'GERENTE'] },
+    { icon: 'fa-solid fa-chart-bar',    label: 'Reportes',     route: '/reports',      exact: false, color: 'text-status-paid',            allowedRoles: ['GERENTE'] },
   ];
 
   visibleLinks = computed(() => {
-    const role = this.userRole().toUpperCase();
+    const role = (this.currentUser()?.role ?? '').toUpperCase();
     if (!role) return this.navLinks;
     if (role === 'ADMINISTRADOR') return this.navLinks;
     return this.navLinks.filter(l =>
       !l.allowedRoles?.length || l.allowedRoles.includes(role)
     );
   });
-
-  get currentUser() {
-    try {
-      const raw = localStorage.getItem('user-data');
-      return raw ? JSON.parse(raw) : null;
-    } catch { return null; }
-  }
-
-  constructor() {
-    try {
-      const raw = localStorage.getItem('user-data');
-      if (raw) {
-        const d = JSON.parse(raw);
-        this.userRole.set(d.role || d.jobTitle || '');
-      }
-    } catch {}
-  }
 
   close() { this.closed.emit(); }
 

@@ -1,480 +1,126 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
-import { environment } from '@environments/environment';
-import { catchError, map, Observable, of, tap, throwError } from 'rxjs';
+import { inject, Service, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { map, Observable, of, tap } from 'rxjs';
 
+import { environment } from '@environments/environment';
+import { WebSocketService } from '@shared/services/websocket.service';
 import {
   PartialProductUpdate,
   Product,
+  ProductRequest,
   ProductType,
+  ProductUpdateRequest,
   RESTProduct,
-  RESTProductType,
   RestProductContent,
+  RESTProductType,
 } from '../interfaces/product.type';
 import { ProductMapper, ProductTypeMapper } from '../mapper/product-mapper';
-import { WebSocketService } from '@shared/services/websocket.service';
 
-@Injectable({
-  providedIn: 'root',
-})
+const CACHE_TTL = 5 * 60 * 1000;
+const PAGE = { page: 1, limit: 10 };
+
+@Service()
 export class ProductService {
-  private http = inject(HttpClient);
-  private wsService = inject(WebSocketService);
+  private readonly http = inject(HttpClient);
+  private readonly productsUrl = `${environment.API_URL}/products`;
 
-  private productsCache = new Map<string, Product[]>();
-  private productByIdCache = new Map<number, Product>();
-  private productTypesCache = new Map<string, ProductType[]>();
-  private productsByTypeCache = new Map<number, Product[]>();
+  /** Evita repetir la petición al cambiar de categoría; se vacía con cada cambio de productos. */
+  private readonly cache = new Map<string, { value: unknown; expiresAt: number }>();
 
-  private readonly CACHE_TTL = 5 * 60 * 1000;
-  private cacheTimestamps = new Map<string, number>();
-
-  envs = environment;
-  token = localStorage.getItem('access-token');
-  userId = signal('');
-  page = signal(1);
-  totalPage = signal(1);
-  private limit = signal(10);
-
-  private refreshTrigger = signal(false);
-
-  refreshTrigger$ = this.refreshTrigger.asReadonly();
+  private readonly changes = signal(0);
+  /** Aumenta con cada cambio de productos: inclúyelo en `params` para volver a cargar. */
+  readonly version = this.changes.asReadonly();
 
   constructor() {
-    this.initializeUserId();
-    // Escuchar cambios de disponibilidad de productos desde otros usuarios
-    this.wsService.productEvents$.subscribe(event => {
-      if (event.type === 'PRODUCT_AVAILABILITY') {
-        const cached = this.productByIdCache.get(event.productId);
-        if (cached) {
-          cached.available = event.available;
-          this.productByIdCache.set(event.productId, cached);
-        }
-        this.clearProductsCache();
-        this.triggerRefresh();
-      }
-    });
+    // Cambios de disponibilidad hechos por otros usuarios
+    inject(WebSocketService)
+      .productEvents$.pipe(takeUntilDestroyed())
+      .subscribe((event) => {
+        if (event.type === 'PRODUCT_AVAILABILITY') this.notifyChange();
+      });
   }
 
-  private isCacheValid(key: string): boolean {
-    const timestamp = this.cacheTimestamps.get(key);
-    if (!timestamp) return false;
-
-    const now = Date.now();
-    return now - timestamp < this.CACHE_TTL;
-  }
-
-  private setCache<T>(key: string, data: T): void {
-    this.cacheTimestamps.set(key, Date.now());
-  }
-
-  clearCache(): void {
-    this.productsCache.clear();
-    this.productByIdCache.clear();
-    this.productTypesCache.clear();
-    this.productsByTypeCache.clear();
-    this.cacheTimestamps.clear();
-  }
-
-  clearProductsCache(): void {
-    this.productsCache.clear();
-    this.productByIdCache.clear();
-    this.productsByTypeCache.clear();
-  }
-
-  private initializeUserId() {
-    try {
-      const userData = localStorage.getItem('user-data');
-      if (userData) {
-        const parsedUserData = JSON.parse(userData);
-
-        const firstKey = Object.keys(parsedUserData)[0];
-        const userId = parsedUserData[firstKey];
-
-        this.userId.set(userId?.toString() || '');
-
-        console.log('Full user data:', parsedUserData);
-      } else {
-        console.warn('No user-data found in localStorage');
-        this.userId.set('anonymous');
-      }
-    } catch (error) {
-      console.error('Error parsing user-data from localStorage:', error);
-      this.userId.set('error');
-    }
-  }
-
-  sendProductUpdate(productId: number, available: boolean) {
-    return this.wsService.sendProductAvailability(productId, available, this.userId());
-  }
-
-  triggerRefresh() {
-    this.refreshTrigger.set(true);
-  }
-
-  /**
-   * Actualización parcial (disponibilidad)
-   * Backend espera ProductResponseDto pero solo procesa campos no-null
-   * El partialUpdate verifica cada campo con != null
-   */
-  updateProduct(partialProduct: PartialProductUpdate) {
-    const { id, available } = partialProduct;
-
-    // Solo enviamos el campo que queremos actualizar
-    // El backend verifica: if (product.getAvailable() != null) { updateAvailableById(...) }
-    const partialDto = {
-      available: available,
-    };
-
+  /** Cambia solo la disponibilidad del producto. */
+  updateProduct({ id, available }: PartialProductUpdate): Observable<unknown> {
     return this.http
-      .patch(`${this.envs.API_URL}/products/partial/${id}`, partialDto)
-      .pipe(
-        tap(() => {
-          this.clearProductsCache();
-          this.sendProductUpdate(id, available);
-          this.triggerRefresh();
-        }),
-        catchError((error) => {
-          console.log({ error });
-          return throwError(() => 'No se pudo actualizar el producto');
-        })
-      );
+      .patch(`${this.productsUrl}/partial/${id}`, { available })
+      .pipe(tap(() => this.notifyChange()));
   }
 
-  /**
-   * Crear un nuevo producto
-   */
-  createProduct(request: {
-    name: string;
-    price: number;
-    description: string;
-    productTypeId: number;
-    recipe?: {
-      inventoryId: number;
-      quantity: number;
-      unitOfMeasure: string;
-    }[];
-    initialQuantity?: number; // Para bebidas y descartables
-  }): Observable<Product> {
-    return this.http
-      .post<RestProductContent>(`${this.envs.API_URL}/products`, request)
-      .pipe(
-        map((response) => ProductMapper.mapRestProductToProduct(response)),
-        tap(() => this.clearProductsCache()),
-        catchError((error) => {
-          console.error('Error creating product:', error);
-          return throwError(() => error);
-        })
-      );
-  }
-
-  /**
-   * Obtener producto por ID
-   */
-  fetchProductById(id: number, forceRefresh = false): Observable<Product> {
-    if (!forceRefresh) {
-      const cached = this.productByIdCache.get(id);
-      if (cached) {
-        return of(cached);
-      }
-    }
-
-    return this.http
-      .get<RestProductContent>(`${this.envs.API_URL}/products/${id}`)
-      .pipe(
-        map((response) => ProductMapper.mapRestProductToProduct(response)),
-        tap((product) => this.productByIdCache.set(id, product)),
-        catchError((error) => {
-          console.error('Error fetching product:', error);
-          return throwError(() => error);
-        })
-      );
-  }
-
-  /**
-   * Actualizar producto completo
-   * Backend espera ProductRequestDto con: name, description, price, productTypeId (requeridos)
-   * y active, available (opcionales)
-   */
-  updateProductFull(
-    id: number,
-    request: {
-      name: string;
-      price: number;
-      description: string;
-      productTypeId: number;
-      active?: boolean;
-      available?: boolean;
-      recipe?: {
-        inventoryId: number;
-        quantity: number;
-        unitOfMeasure: string;
-      }[];
-    }
-  ): Observable<Product> {
-    // Asegurar que enviamos el DTO correcto para el backend
-    const dto = {
-      name: request.name,
-      description: request.description,
-      price: request.price,
-      productTypeId: request.productTypeId,
-      active: request.active ?? true,
-      available: request.available ?? true,
-      recipe: request.recipe,
-    };
-
-    return this.http
-      .put<RestProductContent>(`${this.envs.API_URL}/products/${id}`, dto)
-      .pipe(
-        map((response) => ProductMapper.mapRestProductToProduct(response)),
-        tap((product) => {
-          this.productByIdCache.set(id, product);
-          this.clearProductsCache();
-          this.triggerRefresh();
-        }),
-        catchError((error) => {
-          console.error('Error updating product:', error);
-          return throwError(() => error);
-        })
-      );
-  }
-
-  /**
-   * Eliminar producto
-   * Backend retorna String, no void
-   */
-  deleteProduct(id: number): Observable<string> {
-    return this.http.delete(`${this.envs.API_URL}/products/${id}`, { responseType: 'text' }).pipe(
-      tap(() => {
-        this.productByIdCache.delete(id);
-        this.clearProductsCache();
-        this.triggerRefresh();
-      }),
-      catchError((error) => {
-        console.error('Error deleting product:', error);
-        return throwError(() => error);
-      })
+  createProduct(request: ProductRequest): Observable<Product> {
+    return this.http.post<RestProductContent>(this.productsUrl, request).pipe(
+      map(ProductMapper.mapRestProductToProduct),
+      tap(() => this.notifyChange()),
     );
   }
 
-  fetchProducts(forceRefresh = false): Observable<Product[]> {
-    const cacheKey = `products_${this.page()}_${this.limit()}`;
+  updateProductFull(id: number, request: ProductUpdateRequest): Observable<Product> {
+    return this.http.put<RestProductContent>(`${this.productsUrl}/${id}`, request).pipe(
+      map(ProductMapper.mapRestProductToProduct),
+      tap(() => this.notifyChange()),
+    );
+  }
 
-    if (!forceRefresh && this.isCacheValid(cacheKey)) {
-      const cached = this.productsCache.get(cacheKey);
-      if (cached) {
-        return of(cached);
-      }
-    }
-
+  /** El backend responde con texto, no con JSON. */
+  deleteProduct(id: number): Observable<string> {
     return this.http
-      .get<RESTProduct>(`${this.envs.API_URL}/products`, {
-        params: {
-          page: this.page(),
-          limit: this.limit(),
-        },
-      })
-      .pipe(
-        map(({ content }) =>
-          ProductMapper.mapRestProductsToProductArray(content)
-        ),
-        tap((products) => {
-          this.productsCache.set(cacheKey, products);
-          this.setCache(cacheKey, products);
-
-          products.forEach((product) => {
-            this.productByIdCache.set(product.id, product);
-          });
-        }),
-        catchError((error) => {
-          console.log({ error });
-
-          return throwError(() => Error('No se pudo obtener los productos'));
-        })
-      );
+      .delete(`${this.productsUrl}/${id}`, { responseType: 'text' })
+      .pipe(tap(() => this.notifyChange()));
   }
 
-  /**
-   * Obtener todos los productos con límite personalizado
-   * Útil para páginas que necesitan listar todos los productos
-   */
-  fetchAllProducts(limit: number = 500): Observable<Product[]> {
+  fetchProductById(id: number): Observable<Product> {
     return this.http
-      .get<RESTProduct>(`${this.envs.API_URL}/products`, {
-        params: {
-          page: 1,
-          limit: limit,
-        },
-      })
-      .pipe(
-        map(({ content }) =>
-          ProductMapper.mapRestProductsToProductArray(content)
-        ),
-        tap((products) => {
-          // Actualizar el totalPage para referencia
-          this.totalPage.set(Math.ceil(products.length / this.limit()));
-        }),
-        catchError((error) => {
-          console.log({ error });
-          return throwError(() => Error('No se pudo obtener los productos'));
-        })
-      );
+      .get<RestProductContent>(`${this.productsUrl}/${id}`)
+      .pipe(map(ProductMapper.mapRestProductToProduct));
   }
 
-  fetchProductsByIds(
-    ids: number[],
-    forceRefresh = false
-  ): Observable<Product[]> {
-    // const cacheKey = `products_ids_${ids.sort().join('_')}`;
-
-    if (!forceRefresh) {
-      const cachedProducts: Product[] = [];
-      const missingIds: number[] = [];
-
-      ids.forEach((id) => {
-        const cached = this.productByIdCache.get(id);
-        if (cached) {
-          cachedProducts.push(cached);
-        } else {
-          missingIds.push(id);
-        }
-      });
-
-      if (missingIds.length === 0) {
-        return of(cachedProducts);
-      }
-
-      if (cachedProducts.length > 0 && missingIds.length < ids.length) {
-        return this.http
-          .post<Product[]>(
-            `${this.envs.API_URL}/products/find-by-ids`,
-            missingIds
-          )
-          .pipe(
-            tap((newProducts) => {
-              newProducts.forEach((product) => {
-                this.productByIdCache.set(product.id, product);
-              });
-            }),
-            map((newProducts) => [...cachedProducts, ...newProducts])
-          );
-      }
-    }
-
+  fetchAllProducts(limit = 500): Observable<Product[]> {
     return this.http
-      .post<Product[]>(`${this.envs.API_URL}/products/find-by-ids`, ids)
-      .pipe(
-        tap((products) => {
-          products.forEach((product) => {
-            this.productByIdCache.set(product.id, product);
-          });
-          console.log(`💾 Cached ${products.length} products`);
-        }),
-        catchError((error) => {
-          console.log({ error });
-
-          return throwError(() => Error('No se pudo obtener los productos'));
-        })
-      );
+      .get<RESTProduct>(this.productsUrl, { params: { page: 1, limit } })
+      .pipe(map(({ content }) => ProductMapper.mapRestProductsToProductArray(content)));
   }
 
-  fetchProductsByNameContainig(name: string): Observable<Product[]> {
-    return this.http
-      .get<Product[]>(`${this.envs.API_URL}/products/name-contains/${name}`, {
-        params: {
-          page: this.page(),
-          limit: this.limit(),
-        },
-      })
-      .pipe(
-        tap((resp) => console.log({ resp })),
-        catchError((error) => {
-          console.log({ error });
-
-          return throwError(() => 'No se encontró producto');
-        })
-      );
+  fetchProductsByIds(ids: number[]): Observable<Product[]> {
+    return this.http.post<Product[]>(`${this.productsUrl}/find-by-ids`, ids);
   }
 
-  fetchProductsType(forceRefresh = false): Observable<ProductType[]> {
-    const cacheKey = `product_types_${this.page()}_${this.limit()}`;
-
-    if (!forceRefresh && this.isCacheValid(cacheKey)) {
-      const cached = this.productTypesCache.get(cacheKey);
-      if (cached) {
-        return of(cached);
-      }
-    }
-
-    return this.http
-      .get<RESTProductType>(`${this.envs.API_URL}/products-types`, {
-        params: {
-          page: this.page(),
-          limit: this.limit(),
-        },
-      })
-      .pipe(
-        map(({ content }) =>
-          ProductTypeMapper.mapRestProductsTypeToProductTypeArray(content)
-        ),
-        tap((types) => {
-          this.productTypesCache.set(cacheKey, types);
-          this.setCache(cacheKey, types);
-        })
-      );
+  searchByName(name: string): Observable<Product[]> {
+    return this.http.get<Product[]>(
+      `${this.productsUrl}/name-contains/${encodeURIComponent(name)}`,
+      { params: PAGE },
+    );
   }
 
-  fetchProductsByTypeId(
-    productTypeId: number,
-    forceRefresh = false
-  ): Observable<Product[]> {
-    if (!forceRefresh) {
-      const cached = this.productsByTypeCache.get(productTypeId);
-      if (cached && this.isCacheValid(`type_${productTypeId}`)) {
-        return of(cached);
-      }
-    }
-
-    return this.http
-      .get<RESTProduct>(
-        `${this.envs.API_URL}/products/by-product-type/${productTypeId}`,
-        {
-          params: {
-            page: this.page(),
-            limit: this.limit(),
-          },
-        }
-      )
-      .pipe(
-        map(({ content }) =>
-          ProductMapper.mapRestProductsToProductArray(content)
-        ),
-        tap((products) => {
-          this.productsByTypeCache.set(productTypeId, products);
-          this.setCache(`type_${productTypeId}`, products);
-
-          products.forEach((product) => {
-            this.productByIdCache.set(product.id, product);
-          });
-        })
-      );
+  fetchProductsType(): Observable<ProductType[]> {
+    return this.cached(
+      'types',
+      this.http
+        .get<RESTProductType>(`${environment.API_URL}/products-types`, { params: PAGE })
+        .pipe(map(({ content }) => ProductTypeMapper.mapRestProductsTypeToProductTypeArray(content))),
+    );
   }
 
-  getCurrentUserId(): string {
-    return this.userId();
+  fetchProductsByTypeId(productTypeId: number): Observable<Product[]> {
+    return this.cached(
+      `type-${productTypeId}`,
+      this.http
+        .get<RESTProduct>(`${this.productsUrl}/by-product-type/${productTypeId}`, { params: PAGE })
+        .pipe(map(({ content }) => ProductMapper.mapRestProductsToProductArray(content))),
+    );
   }
 
-  refreshUserId() {
-    this.initializeUserId();
+  private cached<T>(key: string, request$: Observable<T>): Observable<T> {
+    const entry = this.cache.get(key);
+    if (entry && Date.now() < entry.expiresAt) return of(entry.value as T);
+
+    return request$.pipe(
+      tap((value) => this.cache.set(key, { value, expiresAt: Date.now() + CACHE_TTL })),
+    );
   }
 
-  getUserData() {
-    try {
-      const userData = localStorage.getItem('user-data');
-      return userData ? JSON.parse(userData) : null;
-    } catch (error) {
-      console.error('Error getting user data:', error);
-      return null;
-    }
+  private notifyChange() {
+    this.cache.clear();
+    this.changes.update((version) => version + 1);
   }
 }

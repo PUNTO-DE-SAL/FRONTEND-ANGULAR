@@ -5,14 +5,21 @@
     icon="fa-solid fa-credit-card"
     title="Pagos"
     subtitle="Gestiona y visualiza todos los pagos del sistema"
-  />
+  >
+    @if (canEditWalletQr()) {
+      <button type="button" class="pds-btn-secondary btn-sm" (click)="editingWalletQr.set(true)">
+        <span class="fa-solid fa-qrcode text-sm"></span>
+        QR de Yape y Plin
+      </button>
+    }
+  </app-page-header>
 
   <!-- ── KPI cards ────────────────────────────────────────────────── -->
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
     <app-kpi-card
       icon="fa-solid fa-receipt"
       label="Total pagos"
-      [value]="payments().length"
+      [value]="totalElements()"
     />
     <app-kpi-card
       icon="fa-solid fa-circle-check"
@@ -32,7 +39,7 @@
     <app-kpi-card
       icon="fa-solid fa-sack-dollar"
       label="Monto cobrado"
-      [value]="'S/ ' + (totalMonto() | number:'1.2-2')"
+      [value]="'S/ ' + (totalAmount() | number:'1.2-2')"
       valueColor="text-brand"
     />
   </div>
@@ -45,34 +52,67 @@
         <span class="pds-search-icon fa-solid fa-magnifying-glass"></span>
         <input
           type="text"
+          inputmode="numeric"
+          aria-label="Buscar por ID de pago"
           placeholder="Buscar por ID de pago..."
           class="pds-search-input"
-          [value]="searchQuery()"
+          #searchInput
+          [value]="search()"
+          (input)="search.set(searchInput.value)"
         />
       </div>
 
-      <div class="relative">
-        <select (change)="onStatusFilterChange($event)" class="pds-filter-select w-full sm:min-w-40">
-          <option value="" disabled selected>Estado</option>
-          <option value="all">Todos</option>
-          <option value="paid">Pagado</option>
-          <option value="pending">Pendiente</option>
-        </select>
-        <span class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-text-muted text-xs pointer-events-none"></span>
+      <div class="dropdown dropdown-bottom">
+        <div tabindex="0" role="button"
+             class="h-10 px-4 sm:min-w-40 rounded-lg bg-background border border-border text-text-primary text-sm flex items-center gap-2 cursor-pointer focus:outline-none focus:border-brand transition-colors">
+          <span class="flex-1 text-left">{{ statusLabel() }}</span>
+          <span class="fa-solid fa-chevron-down text-text-muted text-xs shrink-0"></span>
+        </div>
+        <ul tabindex="-1" class="dropdown-content menu bg-surface border border-border rounded-xl z-50 w-44 p-1.5 shadow-xl mt-1">
+          @for (option of statusOptions; track option.value) {
+            <li>
+              <a class="text-sm rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-nav"
+                 [class.bg-surface-nav]="status() === option.value"
+                 [class.text-brand]="status() === option.value"
+                 (click)="status.set(option.value)">
+                {{ option.label }}
+                @if (status() === option.value) {
+                  <span class="fa-solid fa-check text-xs ml-auto"></span>
+                }
+              </a>
+            </li>
+          }
+        </ul>
       </div>
 
-      <div class="relative">
-        <select (change)="onPaymentTypeFilterChange($event)" class="pds-filter-select w-full sm:min-w-44">
-          <option value="" disabled selected>Método de Pago</option>
-          <option value="all">Todos</option>
-          <option value="mobile_wallet">Billetera Digital</option>
-          <option value="cash">Efectivo</option>
-        </select>
-        <span class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-text-muted text-xs pointer-events-none"></span>
+      <div class="dropdown dropdown-bottom">
+        <div tabindex="0" role="button"
+             class="h-10 px-4 sm:min-w-44 rounded-lg bg-background border border-border text-text-primary text-sm flex items-center gap-2 cursor-pointer focus:outline-none focus:border-brand transition-colors">
+          <span class="flex-1 text-left">{{ typeLabel() }}</span>
+          <span class="fa-solid fa-chevron-down text-text-muted text-xs shrink-0"></span>
+        </div>
+        <ul tabindex="-1" class="dropdown-content menu bg-surface border border-border rounded-xl z-50 w-52 p-1.5 shadow-xl mt-1">
+          @for (option of typeOptions; track option.value) {
+            <li>
+              <a class="text-sm rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-nav"
+                 [class.bg-surface-nav]="paymentType() === option.value"
+                 [class.text-brand]="paymentType() === option.value"
+                 (click)="paymentType.set(option.value)">
+                {{ option.label }}
+                @if (paymentType() === option.value) {
+                  <span class="fa-solid fa-check text-xs ml-auto"></span>
+                }
+              </a>
+            </li>
+          }
+        </ul>
       </div>
 
     </div>
   </div>
+
+  <!-- Aviso de error de la página -->
+  <ng-content />
 
   <!-- ── Tabla ─────────────────────────────────────────────────────── -->
   <div class="pds-table-container overflow-x-auto">
@@ -93,13 +133,16 @@
           <tr
             app-payment-list-item
             [payment]="payment"
-            (viewDetails)="onViewPaymentDetails($event)"
-            (createVoucher)="onCreateVoucher($event)"
+            (viewDetails)="selectedPayment.set($event)"
+            (createVoucher)="voucherPayment.set($event)"
             class="pds-table-row text-center cursor-pointer group"
           ></tr>
         } @empty {
           <tr>
             <td colspan="7" class="pds-table-empty">
+              @if (isLoading()) {
+                <span class="loading loading-bars loading-md text-brand"></span>
+              } @else if (isLoaded()) {
               <div class="pds-empty">
                 <div class="pds-empty-icon">
                   <span class="fa-solid fa-receipt"></span>
@@ -107,6 +150,7 @@
                 <p class="font-semibold text-text-secondary">No se encontraron pagos</p>
                 <p class="text-xs">Los pagos aparecerán aquí cuando se realicen</p>
               </div>
+              }
             </td>
           </tr>
         }
@@ -121,19 +165,14 @@
 
 </main>
 
-@if (selectedPayment()) {
-  <app-payment-view
-    [payment]="selectedPayment()!"
-    [isOpen]="isModalOpen()"
-    (close)="onCloseModal()"
-  />
+@if (selectedPayment(); as payment) {
+  <app-payment-view [payment]="payment" (close)="selectedPayment.set(null)" />
 }
 
-@if (selectedPaymentForVoucher()) {
-  <app-create-voucher-modal
-    [payment]="selectedPaymentForVoucher()!"
-    [isOpen]="isVoucherModalOpen()"
-    (close)="onCloseVoucherModal()"
-    (voucherCreated)="onVoucherCreated()"
-  />
+@if (voucherPayment(); as payment) {
+  <app-create-voucher-modal [payment]="payment" (close)="voucherPayment.set(null)" />
+}
+
+@if (editingWalletQr()) {
+  <app-wallet-qr-modal (closed)="editingWalletQr.set(false)" />
 }

@@ -1,0 +1,100 @@
+import { provideHttpClient, withXhr } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { EMPTY } from 'rxjs';
+
+import { WebSocketService } from '@shared/services/websocket.service';
+import { PaymentCheckoutComponent } from './payment-checkout.component';
+
+const QR = 'data:image/png;base64,iVBORw0KGgo=';
+
+describe('PaymentCheckoutComponent: Yape y Plin directos', () => {
+  const setup = async (image: string | null) => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        provideHttpClient(withXhr()),
+        provideHttpClientTesting(),
+        { provide: WebSocketService, useValue: { culqiEvents$: EMPTY } },
+      ],
+    });
+    const fixture = TestBed.createComponent(PaymentCheckoutComponent);
+    // Por debajo del mínimo de Culqi: el cobro directo no tiene ese límite
+    fixture.componentRef.setInput('order', { id: 'pedido-1', tableId: 5 });
+    fixture.componentRef.setInput('paymentRequest', { amount: 3, description: 'Orden' });
+    const http = TestBed.inject(HttpTestingController);
+    const element: HTMLElement = fixture.nativeElement;
+    const click = async (text: string) => {
+      const button = [...element.querySelectorAll('button')].find((b) =>
+        b.textContent?.includes(text),
+      );
+      button!.click();
+      await fixture.whenStable();
+    };
+    fixture.detectChanges();
+    const showQr = async (type: string, label: string) => {
+      await click(label);
+      const button = [...element.querySelectorAll('button')].find((b) =>
+        b.textContent?.includes(`Mostrar QR de ${label}`),
+      );
+      button!.click();
+      fixture.detectChanges();
+      http.expectOne((r) => r.url.endsWith(`/payments/wallet-qr/${type}`)).flush({ image });
+      await fixture.whenStable();
+    };
+    return { fixture, http, element, click, showQr };
+  };
+
+  it.each([
+    ['YAPE', 'Yape'],
+    ['PLIN', 'Plin'],
+  ])('%s: muestra su QR y registra el pago solo cuando el cajero confirma', async (type, label) => {
+    const { fixture, http, element, click, showQr } = await setup(QR);
+    const paid = vi.fn();
+    fixture.componentInstance.manualPaid.subscribe(paid);
+
+    await showQr(type, label);
+    expect(element.querySelector(`img[alt="QR de ${label} del negocio"]`)?.getAttribute('src')).toBe(QR);
+    http.expectNone((r) => r.method === 'POST');
+
+    await click('Ya recibí el pago');
+    const request = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/payments'));
+    expect(request.request.body).toMatchObject({
+      orderId: 'pedido-1',
+      paymentType: type,
+      customerId: null,
+    });
+    request.flush({ id: 9, amount: 300, paymentType: type, state: 'paid' });
+
+    await vi.waitFor(() => expect(element.textContent).toContain('¡Pago Registrado!'));
+    expect(paid).toHaveBeenCalledOnce();
+    http.verify();
+  });
+
+  it('ofrece Yape, Plin y efectivo, sin Culqi', async () => {
+    const { element } = await setup(QR);
+    const options = [...element.querySelectorAll('button[aria-pressed]')];
+    expect(options.map((b) => b.textContent?.trim())).toEqual(['Yape', 'Plin', 'Efectivo']);
+    expect(element.textContent).not.toContain('Culqi');
+  });
+
+  it('sin QR cargado avisa y permite cobrar con el impreso', async () => {
+    const { http, element, click, showQr } = await setup(null);
+    await showQr('YAPE', 'Yape');
+    expect(element.textContent).toContain('usa el impreso en caja');
+    await click('Ya recibí el pago');
+    http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/payments'));
+  });
+
+  it('si el registro falla, muestra el motivo y no lo da por pagado', async () => {
+    const { http, element, click, showQr } = await setup(QR);
+    await showQr('YAPE', 'Yape');
+    await click('Ya recibí el pago');
+    http
+      .expectOne((r) => r.method === 'POST')
+      .flush({ message: 'El pedido ya está pagado' }, { status: 409, statusText: 'Conflict' });
+    await vi.waitFor(() => expect(element.textContent).toContain('El pedido ya está pagado'));
+    expect(element.textContent).not.toContain('¡Pago Registrado!');
+  });
+});

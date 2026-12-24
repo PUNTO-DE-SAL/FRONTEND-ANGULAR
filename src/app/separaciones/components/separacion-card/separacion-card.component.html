@@ -1,0 +1,74 @@
+<div class="pds-card px-0 py-0 overflow-hidden border-l-4 transition-all duration-base hover:shadow-md"
+     [class]="statusBorderClass(separacion().status)">
+  <div class="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center gap-3">
+
+    <!-- Info principal -->
+    <div class="flex-1 min-w-0">
+      <div class="flex items-center gap-2 mb-1.5 flex-wrap">
+        <span class="font-ui font-semibold text-text-primary">{{ separacion().clientName }}</span>
+        @if (separacion().pensionistaId) {
+          <span class="badge badge-xs bg-brand/15 text-brand border-none font-ui">
+            <i class="fa-solid fa-id-card text-[9px] mr-0.5"></i> Pensionista
+          </span>
+        }
+        <span class="badge badge-sm font-ui rounded-lg {{ statusClass(separacion().status) }}">
+          {{ statusLabel(separacion().status) }}
+        </span>
+      </div>
+
+      <div class="flex flex-wrap gap-1 mb-1.5">
+        @for (item of separacion().items; track item.id) {
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs
+                       bg-background-secondary text-text-secondary border border-border font-ui">
+            <span class="font-mono text-brand">{{ item.quantity }}×</span>
+            {{ item.productName }}
+          </span>
+        }
+      </div>
+
+      @if (separacion().notes) {
+        <p class="text-xs text-text-muted line-clamp-1">
+          <i class="fa-solid fa-note-sticky mr-1 opacity-60"></i>{{ separacion().notes }}
+        </p>
+      }
+    </div>
+
+    <!-- Precio + acciones -->
+    <div class="flex items-center gap-3 shrink-0 sm:ml-auto">
+      <span class="font-mono font-semibold text-text-primary tabular-nums">
+        S/&nbsp;{{ separacion().totalPrice | number:'1.2-2' }}
+      </span>
+
+      @if (separacion().status === 'PENDIENTE') {
+        <div class="flex gap-1.5">
+          <button class="btn btn-xs bg-teal-500/15 text-teal-400 border border-teal-500/30
+                         hover:bg-teal-500/25 gap-1 font-ui"
+                  (click)="changeStatus.emit('LISTA')" title="Marcar como lista">
+            <i class="fa-solid fa-bell text-xs"></i>
+            <span class="hidden sm:inline">Lista</span>
+          </button>
+          <button class="btn btn-xs bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20"
+                  (click)="cancel.emit()" title="Cancelar separación">
+            <i class="fa-solid fa-xmark text-xs"></i>
+          </button>
+        </div>
+      }
+
+      @if (separacion().status === 'LISTA') {
+        <div class="flex gap-1.5">
+          <button class="btn btn-xs bg-gray-500/15 text-gray-300 border border-gray-500/30
+                         hover:bg-gray-500/25 gap-1 font-ui"
+                  (click)="changeStatus.emit('ENTREGADA')" title="Marcar como entregada">
+            <i class="fa-solid fa-check text-xs"></i>
+            <span class="hidden sm:inline">Entregar</span>
+          </button>
+          <button class="btn btn-xs bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20"
+                  (click)="cancel.emit()" title="Cancelar">
+            <i class="fa-solid fa-xmark text-xs"></i>
+          </button>
+        </div>
+      }
+    </div>
+
+  </div>
+</div>

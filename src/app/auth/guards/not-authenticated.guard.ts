@@ -27,8 +27,7 @@ export const NotAuthenticatedGuard: CanMatchFn = async (
 
   if (isAuthenticated) {
     inactivity.start();
-    router.navigateByUrl('/dashboard');
-    return false;
+    return router.createUrlTree(['/dashboard']);
   }
 
   // Token inválido → limpiar (ya hecho en checkStatus) y permitir /auth

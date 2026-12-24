@@ -1,98 +1,62 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
-import { environment } from '@src/environments/environment';
+import { inject, Service } from '@angular/core';
+import { catchError, Observable, of } from 'rxjs';
+
+import { environment } from '@environments/environment';
 import {
   ContentPayment,
-  CreatePaymentRequest,
+  CreateManualPaymentRequest,
+  DirectWallet,
   PaymentType,
   RESTPayment,
+  WalletQr,
 } from '../interfaces/payments.inteface';
-import { catchError, map, of, tap, throwError } from 'rxjs';
 
-interface Options {
-  limit?: number;
-  page?: number;
-  status?: string | null;
-  paymentType?: PaymentType | null;
+export interface PaymentFilters {
+  page: number;
+  status: string | null;
+  paymentType: PaymentType | null;
 }
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class PaymentsService {
-  private http = inject(HttpClient);
+  private readonly http = inject(HttpClient);
+  private readonly paymentsUrl = `${environment.API_URL}/payments`;
 
-  private paymentsCache = new Map<string, RESTPayment>();
-  private paymentByIdCache = new Map<number, ContentPayment>();
-
-  private readonly CACHE_TTL = 2 * 60 * 1000;
-  private cacheTimestamps = new Map<string, number>();
-
-  private isCacheValid(key: string): boolean {
-    const timestamp = this.cacheTimestamps.get(key);
-    if (!timestamp) return false;
-
-    const now = Date.now();
-    return now - timestamp < this.CACHE_TTL;
-  }
-
-  private setCache<T>(key: string, data: T): void {
-    this.cacheTimestamps.set(key, Date.now());
-  }
-
-  clearCache(): void {
-    this.paymentsCache.clear();
-    this.paymentByIdCache.clear();
-    this.cacheTimestamps.clear();
-  }
-
-  clearPaymentCache(paymentId: number): void {
-    this.paymentByIdCache.delete(paymentId);
-  }
-
-  getPaymentCache(paymentId: number): ContentPayment | undefined {
-    return this.paymentByIdCache.get(paymentId);
-  }
-
-  preloadPayments(payments: ContentPayment[]): void {
-    payments.forEach((payment) => {
-      this.paymentByIdCache.set(payment.id, payment);
+  fetchPayments({ page, status, paymentType }: PaymentFilters): Observable<RESTPayment> {
+    return this.http.get<RESTPayment>(this.paymentsUrl, {
+      params: {
+        page,
+        limit: 10,
+        sortField: 'createdAt',
+        direction: 'DESC',
+        ...(status && { status }),
+        ...(paymentType && { paymentType }),
+      },
     });
   }
 
+  fetchPaymentById(id: number): Observable<ContentPayment> {
+    return this.http.get<ContentPayment>(`${this.paymentsUrl}/${id}`);
+  }
+
   /** Busca el pago asociado a una orden. Retorna null si no existe (404). */
-  getPaymentByOrderId(orderId: string) {
+  getPaymentByOrderId(orderId: string): Observable<ContentPayment | null> {
     return this.http
-      .get<ContentPayment>(`${environment.API_URL}/payments/by-order/${orderId}`)
+      .get<ContentPayment>(`${this.paymentsUrl}/by-order/${orderId}`)
       .pipe(catchError(() => of(null)));
   }
 
-  createPayment(payment: CreatePaymentRequest) {
-    return this.http.post(`${environment.API_URL}/payments`, payment);
+  /** Registra un cobro que el cajero ya recibió (efectivo o Yape o Plin directo). */
+  createManualPayment(payment: CreateManualPaymentRequest): Observable<ContentPayment> {
+    return this.http.post<ContentPayment>(this.paymentsUrl, payment);
   }
 
-  fetchPayments(options: Options) {
-    const { limit = 10, page = 1, status, paymentType } = options;
+  getWalletQr(type: DirectWallet): Observable<WalletQr> {
+    return this.http.get<WalletQr>(`${this.paymentsUrl}/wallet-qr/${type}`);
+  }
 
-    const params: any = {
-      limit: limit,
-      page: page,
-    };
-
-    if (status) {
-      params.status = status;
-    }
-
-    if (paymentType) {
-      params.paymentType = paymentType;
-    }
-
-    return this.http
-      .get<RESTPayment>(`${environment.API_URL}/payments`, { params })
-      .pipe(
-        map((resp) => resp.content),
-        catchError((error) => {
-          console.log({ error });
-          return throwError(() => new Error('Error al cargar las mesas'));
-        })
-      );
+  saveWalletQr(type: DirectWallet, image: string): Observable<WalletQr> {
+    return this.http.put<WalletQr>(`${this.paymentsUrl}/wallet-qr/${type}`, { image });
   }
 }

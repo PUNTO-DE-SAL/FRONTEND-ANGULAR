@@ -1,5 +1,5 @@
 import { Component, input, output } from '@angular/core';
-import { RecipeItem } from '../recipe-modal/recipe-modal.component';
+import { RecipeItem } from '../../forms/product.form';
 
 @Component({
   selector: 'app-recipe-section',

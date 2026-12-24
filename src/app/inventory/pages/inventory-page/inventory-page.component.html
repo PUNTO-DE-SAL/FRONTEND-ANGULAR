@@ -1,5 +1,4 @@
 <main class="pds-page">
-
   <!-- ── Header ───────────────────────────────────────────────────── -->
   <app-page-header
     icon="fa-solid fa-warehouse"
@@ -8,11 +7,11 @@
   >
     <div class="flex gap-2">
       <a routerLink="/inventory/add-insumo" class="pds-btn-secondary btn-sm">
-        <span class="fa-solid fa-flask text-xs"></span>
+        <span class="fa-solid fa-flask text-sm"></span>
         Ingrediente
       </a>
       <a routerLink="/inventory/add-product" class="pds-btn-primary btn-sm">
-        <span class="fa-solid fa-plus text-xs"></span>
+        <span class="fa-solid fa-plus text-sm"></span>
         Producto
       </a>
     </div>
@@ -43,7 +42,6 @@
 
   <!-- ── Filtros ───────────────────────────────────────────────────── -->
   <div class="pds-filters mb-5">
-
     <div class="pds-search flex-1 max-w-72">
       <span class="pds-search-icon fa-solid fa-search"></span>
       <input
@@ -54,31 +52,38 @@
       />
     </div>
 
-    <div class="flex h-10 bg-background rounded-lg border border-border p-1 gap-1">
+    <div
+      class="flex h-10 bg-background rounded-lg border border-border p-1 gap-1"
+    >
       @for (tab of viewTabs; track tab.value) {
         <button
-          class="flex-1 px-3 rounded-md text-sm font-medium transition-all {{ viewTabClass(tab.value) }}"
+          class="flex-1 px-3 rounded-md text-sm font-medium transition-all {{
+            viewTabClass(tab.value)
+          }}"
           (click)="setFilter(tab.value)"
         >
           {{ tab.label }}
         </button>
       }
     </div>
-
   </div>
 
   <!-- Chips de categoría (solo en Productos) -->
-  @if (viewFilter() === 'products') {
+  @if (viewFilter() === "products") {
     <div class="flex flex-wrap gap-2 mb-4">
       <button
-        class="px-3 py-1 rounded-full text-xs font-medium transition-all {{ categoryBtnClass(null) }}"
+        class="px-3 py-1 rounded-full text-sm font-medium transition-all {{
+          categoryBtnClass(null)
+        }}"
         (click)="setCategoryFilter(null)"
       >
         Todas
       </button>
       @for (type of productTypes(); track type.id) {
         <button
-          class="px-3 py-1 rounded-full text-xs font-medium transition-all {{ categoryBtnClass(type.id) }}"
+          class="px-3 py-1 rounded-full text-sm font-medium transition-all {{
+            categoryBtnClass(type.id)
+          }}"
           (click)="setCategoryFilter(type.id)"
         >
           {{ type.name }}
@@ -91,6 +96,7 @@
   <app-list-state
     [loading]="isLoading()"
     [error]="loadError()"
+    (retry)="reload()"
     [empty]="unifiedItems().length === 0"
     emptyIcon="box-open"
     emptyTitle="Sin elementos"
@@ -98,45 +104,57 @@
     loadingMessage="Cargando inventario..."
   >
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-      @for (item of unifiedItems(); track item.id + '-' + item.itemType) {
-
-        <div class="pds-card px-4 py-4 flex items-center gap-3 hover:border-brand/30 transition-all group">
-
+      @for (item of unifiedItems(); track item.id + "-" + item.itemType) {
+        <div
+          class="pds-card px-4 py-4 flex items-center gap-3 hover:border-brand/30 transition-all group"
+        >
           <!-- Icono -->
-          <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0
-                      {{ getItemIconBg(item) }}">
-            <span class="{{ getItemIcon(item) }} {{ getItemIconColor(item) }} text-base"></span>
+          <div
+            class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0
+                      {{ getItemIconBg(item) }}"
+          >
+            <span
+              class="{{ getItemIcon(item) }} {{
+                getItemIconColor(item)
+              }} text-base"
+            ></span>
           </div>
 
           <!-- Info principal -->
           <div class="flex-1 min-w-0">
-
             <!-- Nombre + badge tipo -->
             <div class="flex items-center gap-2 mb-1">
-              <p class="text-sm font-semibold text-text-primary truncate">{{ item.name }}</p>
+              <p class="text-sm font-semibold text-text-primary truncate">
+                {{ item.name }}
+              </p>
             </div>
 
             <!-- Categoría + precio -->
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full
-                           {{ item.itemType === 'inventory'
-                              ? 'bg-amber-500/10 text-amber-400'
-                              : 'bg-brand/10 text-brand' }}">
+              <span
+                class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full
+                           {{
+                  item.itemType === 'inventory'
+                    ? 'bg-amber-500/10 text-amber-400'
+                    : 'bg-brand/10 text-brand'
+                }}"
+              >
                 {{ getCategoryLabel(item) }}
               </span>
-              @if (item.itemType === 'product' && item.price != null) {
-                <span class="text-xs text-text-muted font-mono">
+              @if (item.itemType === "product" && item.price != null) {
+                <span class="text-sm text-text-muted font-mono">
                   S/ {{ item.price.toFixed(2) }}
                 </span>
               }
             </div>
-
           </div>
 
           <!-- Stock -->
           <div class="text-right shrink-0">
             @let stock = getStockDisplay(item);
-            <p class="text-lg font-bold font-mono {{ getStockColorClass(item) }}">
+            <p
+              class="text-lg font-bold font-mono {{ getStockColorClass(item) }}"
+            >
               {{ stock.value }}
             </p>
             <p class="text-[10px] text-text-muted uppercase tracking-wide">
@@ -147,14 +165,12 @@
           <!-- Editar -->
           <button
             (click)="editItem(item)"
-            class="pds-btn-icon shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-            title="Editar"
+            class="pds-btn-icon shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity"
+            title="Editar" aria-label="Editar"
           >
             <span class="fa-solid fa-pen-to-square text-sm"></span>
           </button>
-
         </div>
-
       }
     </div>
   </app-list-state>
@@ -162,11 +178,7 @@
   <!-- ── Paginación ────────────────────────────────────────────────── -->
   @if (totalPages() > 1) {
     <div class="mt-5">
-      <app-pagination
-        [currentPage]="currentPage()"
-        [pages]="totalPages()"
-      />
+      <app-pagination [currentPage]="currentPage()" [pages]="totalPages()" />
     </div>
   }
-
 </main>

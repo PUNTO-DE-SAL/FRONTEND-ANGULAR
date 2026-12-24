@@ -1,6 +1,5 @@
 <div class="pds-info-panel">
-
-  <p class="pds-section-title text-xs mb-3">
+  <p class="pds-section-title text-sm mb-3">
     <span class="fa-solid fa-boxes-stacked text-blue-400 mr-1.5"></span>
     Stock en inventario
   </p>
@@ -8,20 +7,18 @@
   @if (hasInventory()) {
     <div class="pds-field">
       <label class="pds-label">
-        {{ isNew() ? 'Cantidad inicial' : 'Cantidad actual' }}
+        {{ isNew() ? "Cantidad inicial" : "Cantidad actual" }}
         <span class="text-text-muted font-normal ml-1">(unidades)</span>
       </label>
       <input
         class="pds-input"
         type="number"
-        min="0"
         step="1"
-        [ngModel]="quantity()"
-        (ngModelChange)="quantity.set($event)"
-        name="stockQuantity"
+        [formField]="quantity()"
       />
+      <app-field-error [state]="quantity()()" />
       @if (!isNew() && typeName()) {
-        <p class="text-xs text-text-muted mt-1.5">
+        <p class="text-sm text-text-muted mt-1.5">
           Stock de {{ typeName() }} disponible para venta
         </p>
       }
@@ -29,8 +26,7 @@
   } @else {
     <div class="pds-alert-warning">
       <span class="fa-solid fa-triangle-exclamation shrink-0"></span>
-      <p class="text-xs">Sin inventario asociado. Contacta al administrador.</p>
+      <p class="text-sm">Sin inventario asociado. Contacta al administrador.</p>
     </div>
   }
-
 </div>

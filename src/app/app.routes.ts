@@ -95,6 +95,19 @@ export const routes: Routes = [
       },
 
       {
+        path: 'shifts',
+        canActivate: [RoleGuard],
+        data: { roles: ['CAJERO', 'GERENTE', 'ADMINISTRADOR'] },
+        loadChildren: () => import('./shifts/shifts.routes').then((m) => m.SHIFTS_ROUTES),
+      },
+      {
+        path: 'reports',
+        canActivate: [RoleGuard],
+        data: { roles: ['GERENTE', 'ADMINISTRADOR'] },
+        loadChildren: () => import('./reports/reports.routes').then((m) => m.REPORTS_ROUTES),
+      },
+
+      {
         path: 'profile',
         loadComponent: () =>
           import('./profile/pages/profile-page/profile-page.component').then(

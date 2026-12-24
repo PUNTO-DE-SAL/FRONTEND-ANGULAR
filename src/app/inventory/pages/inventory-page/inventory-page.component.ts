@@ -1,19 +1,19 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { FormsModule } from '@angular/forms';
-import { map } from 'rxjs';
 
 import { InventoryService } from '../../services/inventory.service';
 import { ProductService } from '@src/app/products/services/product.service';
 import {
-  InventoryItem,
+  PaginatedInventoryResponse,
   InventoryType,
   INVENTORY_TYPE_LABELS,
   UNIT_OF_MEASURE_SYMBOLS,
   UnifiedInventoryItem,
 } from '../../interfaces/inventory.interface';
-import { ProductType } from '@src/app/products/interfaces/product.type';
+import { Product, ProductType } from '@src/app/products/interfaces/product.type';
+import { errorMessage } from '@shared/utils/http-error.utils';
+import { valueOr } from '@shared/utils/resource.utils';
 import { ListStateComponent } from '@src/app/shared/components/list-state/list-state.component';
 import { PageHeaderComponent } from '@src/app/shared/components/page-header/page-header.component';
 import { KpiCardComponent } from '@src/app/shared/components/kpi-card/kpi-card.component';
@@ -26,7 +26,7 @@ const ITEMS_PER_PAGE = 10;
 
 @Component({
   selector: 'app-inventory-page',
-  imports: [RouterLink, FormsModule, ListStateComponent, PageHeaderComponent, KpiCardComponent, PaginationComponent],
+  imports: [RouterLink, ListStateComponent, PageHeaderComponent, KpiCardComponent, PaginationComponent],
   templateUrl: './inventory-page.component.html',
 })
 export class InventoryPageComponent {
@@ -55,7 +55,7 @@ export class InventoryPageComponent {
   });
 
   productTypes = computed<ProductType[]>(() => {
-    return this.productTypesResource.value() ?? [];
+    return valueOr<ProductType[]>(this.productTypesResource, []);
   });
 
   // Recursos - traemos todos los datos, filtrado se hace localmente
@@ -67,18 +67,14 @@ export class InventoryPageComponent {
 
   productsResource = rxResource({
     stream: () => {
-      return this.productService.fetchAllProducts(100).pipe(
-        map((products) => ({
-          content: products,
-          totalPages: 1,
-          page: 1,
-        }))
-      );
+      return this.productService.fetchAllProducts(100);
     },
   });
 
-  // inventoryByName eliminado — el stock ahora viene directamente del backend
-  // via ProductResponseDto.stock (FK directo inventory_id en product)
+  private readonly inventoryItems = computed(
+    () => valueOr<PaginatedInventoryResponse | null>(this.inventoryResource, null)?.content ?? [],
+  );
+  private readonly products = computed(() => valueOr<Product[]>(this.productsResource, []));
 
   // Todos los items sin paginar (para calcular total)
   allUnifiedItems = computed<UnifiedInventoryItem[]>(() => {
@@ -89,59 +85,52 @@ export class InventoryPageComponent {
     // Agregar insumos si corresponde
     // NOTA: Excluir BEVERAGE y DISPOSABLE ya que ahora son productos
     if (filter === 'all' || filter === 'insumos') {
-      const inventoryData = this.inventoryResource.value();
-      if (inventoryData?.content) {
-        for (const inv of inventoryData.content) {
-          const item = inv as InventoryItem;
-          
-          // Excluir bebidas y descartables - ahora se manejan como productos
-          if (item.type === InventoryType.BEVERAGE || item.type === InventoryType.DISPOSABLE) {
-            continue;
-          }
-          
-          // Filtrar por búsqueda (case-insensitive)
-          if (searchQuery && !item.name.toLowerCase().includes(searchQuery)) {
-            continue;
-          }
-          
-          items.push({
-            id: item.id,
-            name: item.name,
-            itemType: 'inventory',
-            quantity: item.quantity,
-            unitOfMeasure: item.unitOfMeasure,
-            inventoryType: item.type,
-          });
+      for (const item of this.inventoryItems()) {
+        
+        // Excluir bebidas y descartables - ahora se manejan como productos
+        if (item.type === InventoryType.BEVERAGE || item.type === InventoryType.DISPOSABLE) {
+          continue;
         }
+        
+        // Filtrar por búsqueda (case-insensitive)
+        if (searchQuery && !item.name.toLowerCase().includes(searchQuery)) {
+          continue;
+        }
+        
+        items.push({
+          id: item.id,
+          name: item.name,
+          itemType: 'inventory',
+          quantity: item.quantity,
+          unitOfMeasure: item.unitOfMeasure,
+          inventoryType: item.type,
+        });
       }
     }
 
     // Agregar productos si corresponde
     if (filter === 'all' || filter === 'products') {
-      const productsData = this.productsResource.value();
       const categoryFilter = this.productCategoryFilter();
-      if (productsData?.content) {
-        for (const prod of productsData.content) {
-          // Filtrar por búsqueda (case-insensitive)
-          if (searchQuery && !prod.name.toLowerCase().includes(searchQuery)) {
-            continue;
-          }
-          
-          // Filtrar por categoría si está seleccionada
-          if (categoryFilter !== null && prod.productTypeId !== categoryFilter) {
-            continue;
-          }
-          items.push({
-            id: prod.id,
-            name: prod.name,
-            itemType: 'product',
-            price: prod.price,
-            description: prod.description,
-            productTypeId: prod.productTypeId,
-            productTypeName: prod.productTypeName,
-            quantity: prod.stock ?? undefined,  // stock directo del backend (para bebidas/descartables)
-          });
+      for (const prod of this.products()) {
+        // Filtrar por búsqueda (case-insensitive)
+        if (searchQuery && !prod.name.toLowerCase().includes(searchQuery)) {
+          continue;
         }
+        
+        // Filtrar por categoría si está seleccionada
+        if (categoryFilter !== null && prod.productTypeId !== categoryFilter) {
+          continue;
+        }
+        items.push({
+          id: prod.id,
+          name: prod.name,
+          itemType: 'product',
+          price: prod.price,
+          description: prod.description,
+          productTypeId: prod.productTypeId,
+          productTypeName: prod.productTypeName,
+          quantity: prod.stock ?? undefined,  // stock directo del backend (para bebidas/descartables)
+        });
       }
     }
 
@@ -162,11 +151,10 @@ export class InventoryPageComponent {
     (this.productsResource.isLoading()   && !this.productsResource.error())
   );
 
-  loadError = computed(() =>
-    (this.inventoryResource.error() as Error | undefined)?.message ??
-    (this.productsResource.error()  as Error | undefined)?.message ??
-    null
-  );
+  loadError = computed(() => {
+    const error = this.inventoryResource.error() ?? this.productsResource.error();
+    return error ? errorMessage(error, 'Error al cargar el inventario.') : null;
+  });
 
   totalPages = computed(() =>
     Math.ceil(this.allUnifiedItems().length / ITEMS_PER_PAGE)
@@ -174,13 +162,13 @@ export class InventoryPageComponent {
 
   // ── KPI computed ──────────────────────────────────────────────────
   totalInsumos   = computed(() =>
-    (this.inventoryResource.value()?.content ?? [])
-      .filter((i: InventoryItem) =>
+    this.inventoryItems()
+      .filter((i) =>
         i.type !== InventoryType.BEVERAGE && i.type !== InventoryType.DISPOSABLE
       ).length
   );
   totalProductos = computed(() =>
-    (this.productsResource.value()?.content ?? []).length
+    this.products().length
   );
   totalAll       = computed(() => this.totalInsumos() + this.totalProductos());
 
@@ -233,6 +221,12 @@ export class InventoryPageComponent {
   onSearch(event: Event): void {
     this.searchTerm.set((event.target as HTMLInputElement).value);
     this.paginationService.resetPage();
+  }
+
+  protected reload() {
+    this.productTypesResource.reload();
+    this.inventoryResource.reload();
+    this.productsResource.reload();
   }
 
   editItem(item: UnifiedInventoryItem): void {

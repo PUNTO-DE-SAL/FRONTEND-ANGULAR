@@ -1,15 +1,16 @@
-import { Component, computed, signal, input, output } from '@angular/core';
-import {
-  ContentPayment,
-  PaymentType,
-} from '../../interfaces/payments.inteface';
-import { PaginationComponent } from '@src/app/shared/components/pagination/pagination.component';
-import { PageHeaderComponent } from '@src/app/shared/components/page-header/page-header.component';
-import { KpiCardComponent } from '@src/app/shared/components/kpi-card/kpi-card.component';
-import { PaymentListItemComponent } from './payment-list-item/payment-list-item.component';
-import { PaymentViewComponent } from '../payment-view/payment-view.component';
-import { CreateVoucherModalComponent } from '../create-voucher-modal/create-voucher-modal.component';
 import { DecimalPipe } from '@angular/common';
+import { Component, computed, inject, input, model, signal } from '@angular/core';
+
+import { AuthService } from '@auth/services/auth.service';
+import { KpiCardComponent } from '@shared/components/kpi-card/kpi-card.component';
+import { PageHeaderComponent } from '@shared/components/page-header/page-header.component';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
+import { ContentPayment, PaymentType } from '../../interfaces/payments.inteface';
+import { CULQI_ENABLED, PAYMENT_TYPE_LABELS, paymentState } from '../../utils/payment-labels';
+import { CreateVoucherModalComponent } from '../create-voucher-modal/create-voucher-modal.component';
+import { PaymentViewComponent } from '../payment-view/payment-view.component';
+import { WalletQrModalComponent } from '../wallet-qr-modal/wallet-qr-modal.component';
+import { PaymentListItemComponent } from './payment-list-item/payment-list-item.component';
 
 @Component({
   selector: 'app-payments-list',
@@ -20,83 +21,61 @@ import { DecimalPipe } from '@angular/common';
     PaymentListItemComponent,
     PaymentViewComponent,
     CreateVoucherModalComponent,
+    WalletQrModalComponent,
     DecimalPipe,
   ],
   templateUrl: './payments-list.component.html',
 })
 export class PaymentsListComponent {
-  searchQuery  = signal<string>('');
-  currentPage  = input<number>(1);
-  totalPages   = input<number>(1);
-  totalElements = input<number>(0);
+  readonly payments = input.required<ContentPayment[]>();
+  readonly isLoading = input(false);
+  readonly isLoaded = input(true);
+  readonly currentPage = input(1);
+  readonly totalPages = input(1);
+  readonly totalElements = input(0);
 
-  payments = input.required<ContentPayment[]>();
+  readonly search = model('');
+  readonly status = model<string | null>(null);
+  readonly paymentType = model<PaymentType | null>(null);
 
-  // ── KPI computed ──────────────────────────────────────────────────
-  paidCount    = computed(() => this.payments().filter(p => p.state === 'paid').length);
-  pendingCount = computed(() => this.payments().filter(p => p.state === 'pending').length);
-  totalMonto   = computed(() =>
+  protected readonly paidCount = computed(
+    () => this.payments().filter(({ state }) => state === 'paid').length,
+  );
+  protected readonly pendingCount = computed(
+    () => this.payments().filter(({ state }) => state === 'pending').length,
+  );
+  protected readonly totalAmount = computed(() =>
     this.payments()
-      .filter(p => p.state === 'paid')
-      .reduce((s, p) => s + (p.amount / 100), 0)
-  );
-  walletCount  = computed(() =>
-    this.payments().filter(p => p.paymentType === PaymentType.MOBILE_WALLET).length
-  );
-  cashCount    = computed(() =>
-    this.payments().filter(p => p.paymentType === PaymentType.CASH).length
+      .filter(({ state }) => state === 'paid')
+      .reduce((total, { amount }) => total + amount / 100, 0),
   );
 
-  statusChange = output<string | null>();
-  paymentTypeChange = output<PaymentType | null>();
+  protected readonly statusOptions = [
+    { value: null, label: 'Todos' },
+    { value: 'paid', label: paymentState('paid').label },
+    { value: 'pending', label: paymentState('pending').label },
+  ];
+  protected readonly typeOptions = [
+    { value: null, label: 'Todos' },
+    { value: PaymentType.YAPE, label: PAYMENT_TYPE_LABELS[PaymentType.YAPE] },
+    { value: PaymentType.PLIN, label: PAYMENT_TYPE_LABELS[PaymentType.PLIN] },
+    { value: PaymentType.MOBILE_WALLET, label: PAYMENT_TYPE_LABELS[PaymentType.MOBILE_WALLET] },
+    { value: PaymentType.CASH, label: PAYMENT_TYPE_LABELS[PaymentType.CASH] },
+  ].filter(({ value }) => CULQI_ENABLED || value !== PaymentType.MOBILE_WALLET);
+  protected readonly statusLabel = computed(
+    () => this.statusOptions.find(({ value }) => value === this.status())?.label,
+  );
+  protected readonly typeLabel = computed(
+    () => this.typeOptions.find(({ value }) => value === this.paymentType())?.label,
+  );
 
-  selectedPayment = signal<ContentPayment | null>(null);
-  isModalOpen = signal<boolean>(false);
-  selectedPaymentForVoucher = signal<ContentPayment | null>(null);
-  isVoucherModalOpen = signal<boolean>(false);
+  protected readonly selectedPayment = signal<ContentPayment | null>(null);
+  protected readonly voucherPayment = signal<ContentPayment | null>(null);
 
-  onViewPaymentDetails(payment: ContentPayment) {
-    this.selectedPayment.set(payment);
-    this.isModalOpen.set(true);
-  }
-
-  onCloseModal() {
-    this.isModalOpen.set(false);
-    this.selectedPayment.set(null);
-  }
-
-  onCreateVoucher(payment: ContentPayment) {
-    this.selectedPaymentForVoucher.set(payment);
-    this.isVoucherModalOpen.set(true);
-  }
-
-  onCloseVoucherModal() {
-    this.isVoucherModalOpen.set(false);
-    this.selectedPaymentForVoucher.set(null);
-  }
-
-  onVoucherCreated() {
-    // Puedes agregar lógica para refrescar la lista o mostrar notificación
-    console.log('Comprobante creado exitosamente');
-  }
-
-  onStatusFilterChange(event: Event) {
-    const value = (event.target as HTMLSelectElement).value;
-
-    if (value === 'all') {
-      this.statusChange.emit(null);
-    } else {
-      this.statusChange.emit(value);
-    }
-  }
-
-  onPaymentTypeFilterChange(event: Event) {
-    const value = (event.target as HTMLSelectElement).value;
-
-    if (value === 'all') {
-      this.paymentTypeChange.emit(null);
-    } else {
-      this.paymentTypeChange.emit(value.toUpperCase() as PaymentType);
-    }
-  }
+  private readonly user = inject(AuthService).user;
+  /** El backend también lo restringe: estos QR deciden a qué cuenta llega el dinero */
+  protected readonly canEditWalletQr = computed(
+    () => this.user()?.role?.toUpperCase() === 'ADMINISTRADOR',
+  );
+  protected readonly editingWalletQr = signal(false);
 }

@@ -3,7 +3,8 @@
   <app-list-state
     [loading]="isLoading()"
     [error]="errorMessage()"
-    [empty]="filteredOrders().length === 0"
+    (retry)="retry.emit()"
+    [empty]="activeOrders().length === 0"
     emptyIcon="clipboard-check"
     emptyTitle="No hay órdenes activas"
     emptyMessage="Todas las órdenes han sido completadas"
@@ -11,12 +12,12 @@
   >
     <div class="flex-1 min-h-50 overflow-y-auto overflow-x-hidden pr-3 custom-secondary-scrollbar">
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 pb-4">
-        @for (order of filteredOrders(); track order.id) {
+        @for (order of activeOrders(); track order.id) {
           <div class="relative">
             <app-order-card
               [order]="order"
-              (changeStatus)="onStatusChange(order.id, $event)"
-              (servedProductOrder)="onServedProductOrder($event)"
+              (changeStatus)="statusChange.emit({ orderId: order.id, newStatus: $event })"
+              (servedProductOrder)="servedProductOrder.emit($event)"
             />
           </div>
         }

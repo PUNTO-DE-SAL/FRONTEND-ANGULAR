@@ -1,26 +1,21 @@
-import { Component, effect, output, signal } from '@angular/core';
+import { Component, model } from '@angular/core';
+import { form, FormField } from '@angular/forms/signals';
 
+/** Número de mesa escrito, o `null` si está vacío. Quien lo usa decide el retardo. */
 @Component({
   selector: 'app-search-table-input',
-  imports: [],
-  templateUrl: './search-input.component.html',
+  imports: [FormField],
+  template: `
+    <input
+      type="number"
+      placeholder="N° de mesa"
+      aria-label="Buscar por número de mesa"
+      class="pds-search-input"
+      [formField]="field"
+    />
+  `,
 })
 export class SearchInputComponent {
-  value = output<number>();
-
-  inputValue = signal<number | null>(null);
-
-  debounceEffect = effect((onCleanUp) => {
-    const value = this.inputValue();
-
-    const timeout = setTimeout(() => {
-      if (value !== null) this.value.emit(value);
-
-      return;
-    }, 500);
-
-    onCleanUp(() => {
-      clearTimeout(timeout);
-    });
-  });
+  readonly value = model<number | null>(null);
+  protected readonly field = form(this.value);
 }

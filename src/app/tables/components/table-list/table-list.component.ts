@@ -1,31 +1,14 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 
-import { RegisterOrderComponent } from '@src/app/orders/components/register-order/register-order.component';
-import { ProductType } from '@src/app/products/interfaces/product.type';
-import { OrderViewComponent } from '@src/app/orders/components/order-view/order-view.component';
+import { OrderViewComponent } from '@orders/components/order-view/order-view.component';
 import {
-  ContentOrder,
-  OrderStatus,
-  RequestOrder,
-  UUID,
-} from '@src/app/orders/interfaces/order.interface';
-
-import {
-  ContentTable,
-  Table,
-  TableStatus,
-} from '../../interfaces/table.interface';
+  OrderUpdated,
+  RegisterOrderComponent,
+} from '@orders/components/register-order/register-order.component';
+import { ContentOrder, RequestOrder } from '@orders/interfaces/order.interface';
+import { OrderCartService } from '@orders/services/order-cart.service';
+import { ContentTable, Table } from '../../interfaces/table.interface';
 import { TableListItemComponent } from './table-list-item/table-list-item.component';
-
-interface StatusChange {
-  orderId: UUID;
-  newStatus: OrderStatus;
-}
-
-interface OrderUpdate {
-  id: UUID;
-  order: RequestOrder;
-}
 
 @Component({
   selector: 'app-table-list',
@@ -33,54 +16,37 @@ interface OrderUpdate {
   templateUrl: './table-list.component.html',
 })
 export class TableListComponent {
-  tables = input.required<ContentTable[]>();
-  modifyStatus = input.required<boolean>();
+  private readonly cart = inject(OrderCartService);
 
-  activeOrdersByTable = input<Map<number, ContentOrder>>(new Map());
-  isEmpty = input<boolean>(false);
-  isLoading = input<boolean>(false);
-  errorMessage = input<string | unknown | null>();
+  readonly tables = input.required<ContentTable[]>();
+  readonly activeOrdersByTable = input<ReadonlyMap<number, ContentOrder>>(new Map());
+  readonly isLoading = input(false);
+  readonly errorMessage = input<string | null>(null);
 
-  orderStatus = OrderStatus;
+  readonly refresh = output<void>();
+  readonly orderCreated = output<RequestOrder>();
+  readonly orderUpdated = output<OrderUpdated>();
 
-  statusChange = output<StatusChange>();
-  refresh = output<void>();
-  orderCreated = output<RequestOrder>();
-  orderUpdated = output<OrderUpdate>();
-  modifyStatusChanged = output<boolean>();
+  protected readonly selectedTable = signal<Table | null>(null);
+  protected readonly isModifying = signal(false);
+  /** Se decide al abrir: si otra persona cierra el pedido, su detalle no se convierte en uno nuevo. */
+  protected readonly isNewOrder = signal(false);
+  protected readonly selectedOrder = computed(() => {
+    const table = this.selectedTable();
+    return table ? (this.activeOrdersByTable().get(table.id) ?? null) : null;
+  });
 
-  selectedTable = signal<Table | null>(null);
-  selectedProductCategory = signal<ProductType | null>(null);
-
-  onChangeModifyStatus(status: boolean) {
-    this.modifyStatusChanged.emit(status);
-  }
-
-  onChangeStatus(orderId: UUID, newStatus: OrderStatus) {
-    this.statusChange.emit({ orderId, newStatus });
-  }
-
-  onOrderCreated(orderData: RequestOrder) {
-    this.orderCreated.emit(orderData);
-  }
-
-  onOrderUpdated(id: UUID, order: RequestOrder) {
-    this.orderUpdated.emit({ id, order });
-  }
-
-  openRegisterOrder(table: Table) {
+  protected openTable(table: Table) {
+    this.cart.setCurrentTable(table.id);
+    this.isModifying.set(false);
+    this.isNewOrder.set(!this.activeOrdersByTable().has(table.id));
     this.selectedTable.set(table);
   }
 
-  closeRegisterOrder() {
+  protected closeTable() {
+    const table = this.selectedTable();
+    // Los productos de un pedido guardado no deben quedar para el próximo cliente de la mesa
+    if (table && this.isModifying()) this.cart.takeCart(table.id);
     this.selectedTable.set(null);
-  }
-
-  getActiveOrderByTable(tableId: number): ContentOrder | null {
-    return this.activeOrdersByTable().get(tableId) || null;
-  }
-
-  onRefresh() {
-    this.refresh.emit();
   }
 }

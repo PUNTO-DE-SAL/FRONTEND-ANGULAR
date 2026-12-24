@@ -66,24 +66,25 @@ export interface RestProductContent {
   stock?: number | null;
 }
 
-/**
- * Request para crear un producto
- */
+export interface RecipeItemRequest {
+  inventoryId: number;
+  quantity: number;
+  unitOfMeasure: string;
+}
+
 export interface ProductRequest {
   name: string;
   price: number;
   description: string;
   productTypeId: number;
+  /** Solo platos. */
+  recipe?: RecipeItemRequest[];
+  /** Solo bebidas y descartables. */
+  initialQuantity?: number;
 }
 
-/**
- * Request para actualizar un producto
- */
-export interface ProductUpdateRequest {
-  name?: string;
-  price?: number;
-  description?: string;
-  productTypeId?: number;
-  active?: boolean;
-  available?: boolean;
+/** El backend da por activos y disponibles los productos que no envían estos campos. */
+export interface ProductUpdateRequest extends ProductRequest {
+  active: boolean;
+  available: boolean;
 }

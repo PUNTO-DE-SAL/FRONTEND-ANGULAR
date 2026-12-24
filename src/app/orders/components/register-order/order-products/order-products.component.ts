@@ -1,24 +1,13 @@
-import {
-  Component,
-  computed,
-  effect,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
+
+import { SearchProductInputComponent } from '@products/components/search-product-input/search-product-input.component';
+import { Product } from '@products/interfaces/product.type';
+import { injectProductCatalog } from '@products/utils/product-catalog';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { Table } from '@src/app/tables/interfaces/table.interface';
+import { OrderCartService } from '../../../services/order-cart.service';
 import { OrderProductItemComponent } from './order-product-item/order-product-item.component';
 import { OrderProductTabsComponent } from './order-product-tabs/order-product-tabs.component';
-import { Table } from '@src/app/tables/interfaces/table.interface';
-import {
-  Product,
-  ProductType,
-} from '@src/app/products/interfaces/product.type';
-import { OrderCartService } from '@src/app/orders/services/order-cart.service';
-import { ProductService } from '@src/app/products/services/product.service';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { of } from 'rxjs';
-import { SearchProductInputComponent } from '@src/app/products/components/search-product-input/search-product-input.component';
 
 @Component({
   selector: 'app-order-products',
@@ -26,64 +15,19 @@ import { SearchProductInputComponent } from '@src/app/products/components/search
     OrderProductItemComponent,
     OrderProductTabsComponent,
     SearchProductInputComponent,
+    LoadErrorComponent,
   ],
   templateUrl: './order-products.component.html',
 })
 export class OrderProductsComponent {
-  private orderCartService = inject(OrderCartService);
-  private productService = inject(ProductService);
+  private readonly cart = inject(OrderCartService);
 
-  selectedTable = input<Table | null | undefined>(null);
-  productTypes = input.required<ProductType[]>({});
+  readonly selectedTable = input.required<Table>();
+  readonly closeModal = output<void>();
 
-  closeModal = output<void>();
-  debouncedSearch = signal<string | null>(null);
+  protected readonly catalog = injectProductCatalog();
 
-  selectedCategoryId = signal<number | null>(null);
-
-  products = computed(() => {
-    return this.filteredProducts.value();
-  });
-
-  constructor() {
-    effect(() => {
-      const table = this.selectedTable();
-      if (table) {
-        this.orderCartService.setCurrentTable(table.id);
-      }
-    });
-  }
-
-  filteredProducts = rxResource({
-    params: () => ({
-      categoryId: this.selectedCategoryId(),
-      refreshTrigger: this.productService.refreshTrigger$(),
-      search: this.debouncedSearch(),
-    }),
-    stream: ({ params }) => {
-      if (!params.categoryId) return of([]);
-
-      const search = (params.search ?? '').toString().trim();
-
-      if (search.length > 0) {
-        return this.productService.fetchProductsByNameContainig(search);
-      }
-
-      return this.productService.fetchProductsByTypeId(params.categoryId);
-    },
-  });
-
-  onCloseModal() {
-    this.closeModal.emit();
-  }
-
-  onProductClick(product: Product) {
-    if (!product.available) return;
-
-    this.orderCartService.addProduct(product);
-  }
-
-  onCategorySelected(category: ProductType) {
-    this.selectedCategoryId.set(category.id);
+  protected onProductClick(product: Product) {
+    if (product.available) this.cart.addProduct(product);
   }
 }

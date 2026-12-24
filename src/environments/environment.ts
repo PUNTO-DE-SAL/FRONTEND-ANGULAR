@@ -4,6 +4,6 @@ export const environment = {
   companyName2: 'App',
   companySlogan: 'Gestiona tus pedidos fácilmente',
 
-  API_URL: 'https://backend-pds-prod.up.railway.app/api',
-  WS_URL: 'https://backend-pds-prod.up.railway.app',
+  API_URL: 'https://api.puntodesal.online/api',
+  WS_URL: 'https://api.puntodesal.online',
 };

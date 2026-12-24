@@ -43,6 +43,9 @@ export interface ContentOrder {
   createdAt: Date;
   updatedAt: Date;
   paidAt: Date | null;
+  cancelReason?: string | null;
+  cancelledBy?: string | null;
+  cancelledAt?: Date | null;
   productOrders: ProductOrder[];
   orderEmployees: OrderEmployee[];
 }
@@ -72,10 +75,18 @@ export enum OrderStatus {
   PENDING = 'PENDING',
   PREPARING = 'PREPARING',
   READY = 'READY',
-  CANCELLED = 'CANCELLED',
+  DELIVERED = 'DELIVERED',
   PAID = 'PAID',
-  COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED',
 }
+
+/** Pedidos sin cerrar: ocupan su mesa y se pueden modificar o cancelar. */
+export const OPEN_STATUSES: OrderStatus[] = [
+  OrderStatus.PENDING,
+  OrderStatus.PREPARING,
+  OrderStatus.READY,
+  OrderStatus.DELIVERED,
+];
 
 export interface RequestOrder {
   comment: string;

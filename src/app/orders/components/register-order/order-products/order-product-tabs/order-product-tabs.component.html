@@ -1,17 +1,39 @@
 <div class="mb-4 sm:mb-6 font-display">
-
   <!-- Mobile: Dropdown -->
   <div class="block sm:hidden">
-    <div class="relative">
-      <select
-        class="pds-filter-select w-full"
-        (change)="onSelectChange($event)"
+    <div class="dropdown dropdown-bottom w-full">
+      <div
+        tabindex="0"
+        role="button"
+        class="h-10 px-4 w-full rounded-lg bg-background border border-border text-text-primary text-sm flex items-center gap-2 cursor-pointer focus:outline-none focus:border-brand transition-colors"
       >
-        <option disabled selected>Seleccionar categoría</option>
+        <span class="flex-1 text-left">{{
+          selectedCategory()?.name ?? "Categoría" | titlecase
+        }}</span>
+        <span
+          class="fa-solid fa-chevron-down text-text-muted text-sm shrink-0"
+        ></span>
+      </div>
+      <ul
+        tabindex="-1"
+        class="dropdown-content menu bg-surface border border-border rounded-xl z-50 w-full p-1.5 shadow-xl mt-1"
+      >
         @for (category of productCategories(); track category.id) {
-          <option [value]="category.id">{{ category.name | titlecase }}</option>
+          <li>
+            <a
+              class="text-sm rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-nav"
+              [class.bg-surface-nav]="selectedCategory() === category"
+              [class.text-brand]="selectedCategory() === category"
+              (click)="selectedCategory.set(category)"
+            >
+              {{ category.name | titlecase }}
+              @if (selectedCategory() === category) {
+                <span class="fa-solid fa-check text-sm ml-auto"></span>
+              }
+            </a>
+          </li>
         }
-      </select>
+      </ul>
     </div>
   </div>
 
@@ -20,8 +42,8 @@
     <div class="flex flex-nowrap gap-1 md:gap-2 pb-2 min-w-max">
       @for (category of productCategories(); track category.id) {
         <button
-          class="py-2 px-3 md:px-4 text-xs sm:text-sm md:text-base text-text-muted hover:text-brand cursor-pointer border-b-2 transition-colors whitespace-nowrap active:scale-95 shrink-0"
-          (click)="selectCategory(category)"
+          class="py-2 px-3 md:px-4 text-sm sm:text-sm md:text-base text-text-muted hover:text-brand cursor-pointer border-b-2 transition-colors whitespace-nowrap active:scale-95 shrink-0"
+          (click)="selectedCategory.set(category)"
           [class.text-brand]="selectedCategory() === category"
           [class.border-brand]="selectedCategory() === category"
           [class.border-transparent]="selectedCategory() !== category"
@@ -32,5 +54,4 @@
       }
     </div>
   </div>
-
 </div>

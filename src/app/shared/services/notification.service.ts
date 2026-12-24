@@ -1,4 +1,5 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { inject, Service, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { WebSocketService } from './websocket.service';
 
 export type NotificationType = 'success' | 'info' | 'warning' | 'error';
@@ -20,7 +21,7 @@ const DURATION = {
   long:   8_000,
 };
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class NotificationService {
   private ws = inject(WebSocketService);
 
@@ -52,14 +53,15 @@ export class NotificationService {
     this.notifications.update(list => list.filter(n => n.id !== id));
   }
 
-  clearAll(): void {
-    this.notifications.set([]);
+  /** Aviso de que una acción de este usuario falló. */
+  showError(title: string, message: string): void {
+    this.add({ type: 'error', icon: 'fa-solid fa-circle-exclamation', title, message, duration: DURATION.long });
   }
 
   // ── Escuchas de WebSocket (solo eventos remotos) ─────────────────
 
   private _listenOrders(): void {
-    this.ws.orderEvents$.subscribe(ev => {
+    this.ws.orderEvents$.pipe(takeUntilDestroyed()).subscribe(ev => {
       switch (ev.type) {
 
         case 'ORDER_CREATED':
@@ -67,6 +69,16 @@ export class NotificationService {
             type:     'info',
             icon:     'fa-solid fa-receipt',
             title:    'Nueva orden',
+            message:  `Mesa ${ev.tableId}`,
+            duration: DURATION.normal,
+          });
+          break;
+
+        case 'ORDER_UPDATED':
+          this.add({
+            type:     'info',
+            icon:     'fa-solid fa-pen-to-square',
+            title:    'Pedido modificado',
             message:  `Mesa ${ev.tableId}`,
             duration: DURATION.normal,
           });
@@ -80,7 +92,7 @@ export class NotificationService {
           this.add({
             type:     'info',
             icon:     'fa-solid fa-bowl-food',
-            title:    'Producto servido',
+            title:    'Plato preparado',
             message:  `Mesa ${ev.tableId}`,
             duration: DURATION.short,
           });
@@ -99,15 +111,15 @@ export class NotificationService {
         this.add({ type: 'success', icon: 'fa-solid fa-circle-check', title: '¡Pedido listo!',   message: `${table} — listo para servir`, duration: DURATION.long  }); break;
       case 'PAID':
         this.add({ type: 'success', icon: 'fa-solid fa-credit-card',  title: 'Pago recibido',    message: table, duration: DURATION.normal }); break;
-      case 'COMPLETED':
-        this.add({ type: 'success', icon: 'fa-solid fa-check-double', title: 'Orden completada', message: table, duration: DURATION.short  }); break;
+      case 'DELIVERED':
+        this.add({ type: 'success', icon: 'fa-solid fa-bell-concierge', title: 'Pedido entregado', message: `${table} — por cobrar`, duration: DURATION.short  }); break;
       case 'CANCELLED':
         this.add({ type: 'error',   icon: 'fa-solid fa-ban',          title: 'Orden cancelada',  message: table, duration: DURATION.normal }); break;
     }
   }
 
   private _listenTables(): void {
-    this.ws.tableEvents$.subscribe(ev => {
+    this.ws.tableEvents$.pipe(takeUntilDestroyed()).subscribe(ev => {
       const table = `Mesa ${ev.tableId}`;
 
       switch (ev.tableStatus?.toUpperCase()) {
@@ -122,7 +134,7 @@ export class NotificationService {
   }
 
   private _listenProducts(): void {
-    this.ws.productEvents$.subscribe(ev => {
+    this.ws.productEvents$.pipe(takeUntilDestroyed()).subscribe(ev => {
       if (ev.available) {
         this.add({ type: 'success', icon: 'fa-solid fa-circle-check', title: 'Disponible',      message: ev.productName, duration: DURATION.short  });
       } else {

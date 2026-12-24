@@ -2,12 +2,14 @@
 
   <!-- Header + filtros de estado (dentro de app-order-header-status) -->
   <app-order-header-status
-    (status)="selectedOrderStatus.set($event)"
-    (value)="tableNumber.set($event)"
+    [selectedStatus]="status()"
+    (selectedStatusChange)="onStatusFilter($event)"
+    [tableNumber]="tableNumber()"
+    (tableNumberChange)="onTableSearch($event)"
   />
 
   <!-- KPI cards -->
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+  <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 mb-5">
     <app-kpi-card
       icon="fa-solid fa-receipt"
       label="Total pedidos"
@@ -35,17 +37,25 @@
       [value]="readyCount()"
       valueColor="text-status-ready"
     />
+    <app-kpi-card
+      icon="fa-solid fa-cash-register"
+      iconColor="text-status-delivered"
+      iconBg="bg-status-delivered/10"
+      label="Por cobrar"
+      [value]="deliveredCount()"
+      valueColor="text-status-delivered"
+    />
   </div>
 
   <!-- Lista de pedidos -->
   <app-order-list
-    [totalPages]="orderResource.value()?.totalPages ?? 0"
-    [currentPage]="paginationService.currentPage()"
-    [orders]="orderResource.value()?.content ?? []"
-    [isEmpty]="(orderResource.value()?.content?.length ?? 0) === 0"
-    [isLoading]="isLoading()"
+    [totalPages]="totalPages()"
+    [currentPage]="currentPage()"
+    [orders]="orders()"
+    [isEmpty]="orders().length === 0"
+    [isLoading]="orderResource.status() === 'loading'"
     [errorMessage]="loadError()"
-    (statusChange)="onStatusChange($event.orderId, $event.newStatus)"
+    (retry)="orderResource.reload()"
   />
 
 </div>

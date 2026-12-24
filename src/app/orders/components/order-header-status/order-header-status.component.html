@@ -1,5 +1,4 @@
 <div class="pds-page-header font-display">
-
   <!-- Título + búsqueda -->
   <div class="flex flex-col sm:flex-row sm:items-center gap-3 w-full sm:w-auto">
     <h1 class="pds-page-title flex items-center gap-2 shrink-0">
@@ -11,20 +10,26 @@
       <span class="pds-search-icon fa-solid fa-magnifying-glass"></span>
       <app-search-table-input
         class="contents"
-        (value)="tableNumberValue($event)"
+        [(value)]="tableNumber"
       />
     </div>
   </div>
 
   <!-- Filtros de estado — tabletas/desktop -->
-  <div class="hidden sm:flex items-center gap-1 bg-background-secondary rounded-xl p-1">
-    @for (filter of statusFilters; track filter.status ?? 'all') {
+  <div
+    class="hidden sm:flex flex-wrap items-center gap-1 bg-background-secondary rounded-xl p-1"
+  >
+    @for (filter of statusFilters; track filter.status ?? "all") {
       <button
-        class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150 whitespace-nowrap"
-        [class.bg-surface]="isStatusSelected(filter.status!)"
-        [class.shadow-sm]="isStatusSelected(filter.status!)"
-        [class]="isStatusSelected(filter.status!) ? filter.colorClass : 'text-text-muted hover:text-text-secondary'"
-        (click)="selectStatus(filter.status)"
+        class="px-3 py-1.5 rounded-lg text-sm font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer"
+        [class.bg-surface]="selectedStatus() === filter.status"
+        [class.shadow-sm]="selectedStatus() === filter.status"
+        [class]="
+          selectedStatus() === filter.status
+            ? filter.colorClass
+            : 'text-text-muted hover:text-text-secondary'
+        "
+        (click)="selectedStatus.set(filter.status)"
       >
         @if (filter.icon) {
           <i [class]="filter.icon" class="mr-1 text-[10px]"></i>
@@ -36,18 +41,40 @@
 
   <!-- Filtro móvil -->
   <div class="block sm:hidden w-full">
-    <div class="relative">
-      <select
-        class="pds-filter-select w-full"
-        (change)="onSelectChange($event)"
-        [value]="getSelectedFilterValue()"
+    <div class="dropdown dropdown-bottom w-full">
+      <div
+        tabindex="0"
+        role="button"
+        class="h-10 px-4 w-full rounded-lg bg-background border border-border text-text-primary text-sm flex items-center gap-2 cursor-pointer focus:outline-none focus:border-brand transition-colors"
       >
-        @for (filter of statusFilters; track filter.status ?? 'all') {
-          <option [value]="filter.status ?? 'all'">{{ filter.label }}</option>
+        <span class="flex-1 text-left">{{ selectedFilterLabel() }}</span>
+        <span
+          class="fa-solid fa-chevron-down text-text-muted text-sm shrink-0"
+        ></span>
+      </div>
+      <ul
+        tabindex="-1"
+        class="dropdown-content menu bg-surface border border-border rounded-xl z-50 w-full p-1.5 shadow-xl mt-1"
+      >
+        @for (filter of statusFilters; track filter.status ?? "all") {
+          <li>
+            <a
+              class="text-sm rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-nav"
+              [class.bg-surface-nav]="selectedStatus() === filter.status"
+              [class.text-brand]="selectedStatus() === filter.status"
+              (click)="selectedStatus.set(filter.status)"
+            >
+              @if (filter.icon) {
+                <i [class]="filter.icon + ' text-sm'"></i>
+              }
+              {{ filter.label }}
+              @if (selectedStatus() === filter.status) {
+                <span class="fa-solid fa-check text-sm ml-auto"></span>
+              }
+            </a>
+          </li>
         }
-      </select>
-      <span class="fa-solid fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-text-muted text-xs pointer-events-none"></span>
+      </ul>
     </div>
   </div>
-
 </div>

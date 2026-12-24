@@ -1,38 +1,27 @@
-import { Component, effect, inject, input, output, signal } from '@angular/core';
-import {
-  ContentOrder,
-  OrderStatus,
-  UUID,
-} from '../../interfaces/order.interface';
-import {
-  ORDER_STATUS_BG_CLASS,
-  ORDER_STATUS_LABELS,
-} from '@src/app/shared/utils/order-status.utils';
 import { DatePipe, TitleCasePipe } from '@angular/common';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { Table } from '@src/app/tables/interfaces/table.interface';
-import {
-  CreateCulqiOrder,
-  RESTCulqiOrder,
-} from '@src/app/shared/interfaces/culqi.interface';
-import { CulqiService } from '@src/app/shared/services/culqi.service';
-import { PaymentsService } from '@src/app/payments/services/payments.service';
-import { ContentPayment } from '@src/app/payments/interfaces/payments.inteface';
+import { firstValueFrom, Observable } from 'rxjs';
+
+import { AuthService } from '@auth/services/auth.service';
+import { PaymentCheckoutComponent } from '@payments/components/payment-checkout/payment-checkout.component';
+import { ContentPayment, PaymentType } from '@payments/interfaces/payments.inteface';
+import { PaymentsService } from '@payments/services/payments.service';
+import { CULQI_ENABLED } from '@payments/utils/payment-labels';
+import { StatusBadgeComponent } from '@shared/components/status-badge/status-badge.component';
+import { CreateCulqiOrder, RESTCulqiOrder } from '@shared/interfaces/culqi.interface';
+import { NotificationService } from '@shared/services/notification.service';
+import { OrderSyncService } from '@shared/services/order-sync.service';
+import { errorMessage } from '@shared/utils/http-error.utils';
+import { valueOr } from '@shared/utils/resource.utils';
+import { ContentOrder, OPEN_STATUSES, OrderStatus } from '../../interfaces/order.interface';
+import { splitIgv } from '../../utils/order-pricing';
 import { OrderService } from '../../services/order.service';
+import { CancelOrderModalComponent } from '../cancel-order-modal/cancel-order-modal.component';
 import { ConfirmModifyModalComponent } from '../confirm-modify-modal/confirm-modify-modal.component';
-import { ConfirmStatusModalComponent } from '../confirm-status-modal/confirm-status-modal.component';
-import { PaymentCheckoutComponent } from '@src/app/payments/components/payment-checkout/payment-checkout.component';
-import { StatusBadgeComponent } from '@src/app/shared/components/status-badge/status-badge.component';
 
-interface PaymentSuccessData {
-  orderId: UUID;
-  chargeId: string;
-}
-
-interface StatusChange {
-  orderId: UUID;
-  newStatus: OrderStatus;
-}
+const QR_LIFETIME_MS = 10 * 60 * 1000;
 
 @Component({
   selector: 'app-order-view',
@@ -40,170 +29,155 @@ interface StatusChange {
     TitleCasePipe,
     DatePipe,
     ConfirmModifyModalComponent,
-    ConfirmStatusModalComponent,
+    CancelOrderModalComponent,
     PaymentCheckoutComponent,
     StatusBadgeComponent,
   ],
   templateUrl: './order-view.component.html',
 })
 export class OrderViewComponent {
-  private culqiService    = inject(CulqiService);
-  private paymentsService = inject(PaymentsService);
-  private orderService    = inject(OrderService);
-  private router          = inject(Router);
+  private readonly paymentsService = inject(PaymentsService);
+  private readonly orderService = inject(OrderService);
+  private readonly orderSync = inject(OrderSyncService);
+  private readonly notifications = inject(NotificationService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
-  selectedTable    = input<Table | null>();
-  activeOrder      = input.required<ContentOrder>();
-  isAtm            = input.required<boolean>();
-  textConfirm      = input.required<string>();
-  changeStatusQuery = input.required<OrderStatus>();
+  readonly activeOrder = input.required<ContentOrder>();
+  /** Vista de caja: se cobra. Si no, es la de mesas: se modifica. */
+  readonly isAtm = input.required<boolean>();
 
-  statusChange             = output<StatusChange>();
-  statusModifyModalChange  = output<boolean>();
-  closeModal               = output<void>();
-  paymentSuccess           = output<PaymentSuccessData>();
+  readonly modify = output<void>();
+  readonly closeModal = output<void>();
 
-  readonly orderStatus = OrderStatus;
+  protected readonly orderStatus = OrderStatus;
 
-  showConfirmModal       = signal<boolean>(false);
-  showConfirmModifyModal = signal<boolean>(false);
-  showPaymentModal       = signal<boolean>(false);
+  protected readonly showCancelModal = signal(false);
+  protected readonly isSaving = signal(false);
+  protected readonly showConfirmModifyModal = signal(false);
+  /** Datos del cobro abierto, o `null` si no se está cobrando */
+  protected readonly paymentRequest = signal<CreateCulqiOrder | null>(null);
+  /** QR de Culqi vigente de este pedido */
+  protected readonly culqiOrder = signal<RESTCulqiOrder | null>(null);
 
-  culqiOrder   = signal<RESTCulqiOrder | null>(null);
-  existingPayment = signal<ContentPayment | null>(null);
-  checkingPayment = signal<boolean>(false);
+  private readonly status = computed(() => this.activeOrder().orderStatus);
+  protected readonly isCashier = computed(() => this.auth.hasRole('CAJERO', 'GERENTE'));
+  protected readonly isOpen = computed(() => OPEN_STATUSES.includes(this.status()));
+  protected readonly inKitchen = computed(
+    () => this.status() === OrderStatus.PENDING || this.status() === OrderStatus.PREPARING,
+  );
+  protected readonly canDeliver = computed(
+    () =>
+      this.status() === OrderStatus.READY && this.auth.hasRole('MESERO', 'CAJERO', 'GERENTE'),
+  );
+  protected readonly canProcessPayment = computed(
+    () => this.status() === OrderStatus.DELIVERED && this.isCashier(),
+  );
 
-  paymentData = signal<CreateCulqiOrder>({
-    amount:          0,
-    description:     '',
-    orderNumber:     '',
-    confirm:         true,
-    currencyIsoCode: 'PEN',
-    expirationDate:  '',
-    clientDetailsRequest: { first_name: '', last_name: '', email: '', phone_number: '' },
-    metadata: { customer_id: 0 },
+  /** Pago ya registrado del pedido, si lo tiene */
+  protected readonly existingPayment = rxResource({
+    params: () => {
+      return this.canProcessPayment() ? this.activeOrder().id : undefined;
+    },
+    stream: ({ params: orderId }) => this.paymentsService.getPaymentByOrderId(orderId),
   });
+  private readonly payment = computed(() =>
+    valueOr<ContentPayment | null>(this.existingPayment, null),
+  );
 
-  constructor() {
-    // Al cambiar la orden activa, buscar si ya tiene un pago registrado
-    effect(() => {
-      const order = this.activeOrder();
-      if (!order?.id) return;
+  /** Un cobro pendiente o vencido no cuenta como pago: se puede reintentar. */
+  protected readonly isPaid = computed(
+    () => this.activeOrder().paid || this.payment()?.state === 'paid',
+  );
 
-      // Si ya está PAID, seguro tiene pago — lo buscamos para mostrar enlace
-      if (order.orderStatus === OrderStatus.PAID || this.canProcessPayment()) {
-        this.checkingPayment.set(true);
-        this.paymentsService.getPaymentByOrderId(order.id).subscribe({
-          next: (payment) => {
-            this.existingPayment.set(payment);
-            this.checkingPayment.set(false);
-          },
-          error: () => this.checkingPayment.set(false),
-        });
-      }
-    });
-  }
+  /** Los precios incluyen IGV: el total del pedido no cambia, solo se desglosa. */
+  protected readonly total = computed(() => this.activeOrder().totalPrice ?? 0);
+  protected readonly breakdown = computed(() => splitIgv(this.total()));
 
-  // ── Acciones ──────────────────────────────────────────────────────
-
-  onStatusConfirmModifyModalChange() { this.showConfirmModifyModal.set(true); }
-  cancelConfirmModifyModalChange()   { this.showConfirmModifyModal.set(false); }
-  onStatusChange()                   { this.showConfirmModal.set(true); }
-  cancelStatusChange()               { this.showConfirmModal.set(false); }
-
-  confirmStatusModifyModalChange(status: boolean) {
+  protected confirmModify() {
     this.showConfirmModifyModal.set(false);
-    this.statusModifyModalChange.emit(status);
+    this.modify.emit();
   }
 
-  confirmStatusChange(status: OrderStatus) {
-    const orderId = this.activeOrder()?.id;
-    if (orderId) {
-      this.statusChange.emit({ orderId, newStatus: status });
-      this.showConfirmModal.set(false);
+  protected deliver() {
+    return this.save(
+      this.orderService.updateOrderStatus(this.activeOrder().id, OrderStatus.DELIVERED),
+    );
+  }
+
+  protected async cancelOrder(reason: string) {
+    if (await this.save(this.orderService.cancelOrder(this.activeOrder().id, reason))) {
       this.closeModal.emit();
     }
   }
 
-  onCloseModal() { this.closeModal.emit(); }
-
-  openPayment() {
-    const order = this.activeOrder();
-    const existingCulqiOrder = this.culqiService.getCulqiOrder(order.id);
-
-    if (existingCulqiOrder) {
-      this.culqiOrder.set(existingCulqiOrder);
-      this.showPaymentModal.set(true);
-      return;
+  private async save(request: Observable<unknown>): Promise<boolean> {
+    if (this.isSaving()) return false;
+    this.isSaving.set(true);
+    try {
+      await firstValueFrom(request);
+      return true;
+    } catch (error) {
+      this.notifications.showError(
+        'Error en el pedido',
+        errorMessage(error, 'No se pudo actualizar el pedido'),
+      );
+      return false;
+    } finally {
+      this.isSaving.set(false);
+      // También tras un error: otra persona pudo cambiar el pedido
+      this.orderSync.notifyStatusChange(this.activeOrder().id);
     }
+  }
 
-    const expirationInSeconds = Math.floor((Date.now() + 10 * 60 * 1000) / 1000);
-    this.paymentData.set({
-      amount:          this.calcTotal(),
-      description:     `Orden ${order.id} - Mesa ${order.tableId}`,
-      orderNumber:     order.id.toString(),
-      confirm:         true,
+  protected openPayment() {
+    const { id, tableId } = this.activeOrder();
+    this.culqiOrder.set(this.pendingQr());
+    this.paymentRequest.set({
+      amount: this.total(),
+      description: `Orden ${id} - Mesa ${tableId}`,
+      orderNumber: id,
+      confirm: true,
       currencyIsoCode: 'PEN',
-      expirationDate:  expirationInSeconds.toString(),
+      expirationDate: Math.floor((Date.now() + QR_LIFETIME_MS) / 1000).toString(),
       clientDetailsRequest: { first_name: '', last_name: '', email: '', phone_number: '' },
       metadata: { customer_id: 0 },
     });
-    this.showPaymentModal.set(true);
   }
 
-  /** Navega a la página de pagos (filtra por el ID del pago existente) */
-  viewExistingPayment() {
+  /** QR de Culqi que todavía se puede pagar por el total actual del pedido. */
+  private pendingQr(): RESTCulqiOrder | null {
+    const payment = this.payment();
+    if (
+      !CULQI_ENABLED ||
+      payment?.paymentType !== PaymentType.MOBILE_WALLET ||
+      payment.state !== 'pending' ||
+      payment.amount !== Math.round(this.total() * 100) ||
+      new Date(payment.expirationDate).getTime() <= Date.now()
+    ) {
+      return null;
+    }
+    try {
+      return { ...JSON.parse(payment.rawResponse), order_number: this.activeOrder().id };
+    } catch {
+      return null;
+    }
+  }
+
+  protected viewExistingPayment() {
     this.closeModal.emit();
     this.router.navigate(['/payments']);
   }
 
-  onPaymentSuccess(culqiOrder: RESTCulqiOrder) {
+  protected onQrChange(culqiOrder: RESTCulqiOrder) {
     this.culqiOrder.set(culqiOrder);
-    this.paymentSuccess.emit({ orderId: this.activeOrder().id, chargeId: culqiOrder.id });
-    // Recargar el pago existente después de procesar
-    this.paymentsService.getPaymentByOrderId(this.activeOrder().id).subscribe(
-      (payment) => this.existingPayment.set(payment)
-    );
-    // El WebSocket confirmó el pago → cambiar estado del pedido a PAID
-    if (culqiOrder.state === 'paid') {
-      this.orderService.updateOrderStatus(this.activeOrder().id, OrderStatus.PAID).subscribe();
-    }
+    this.existingPayment.reload();
+    // El backend ya marcó el pedido como pagado: solo hay que refrescar la vista
+    if (culqiOrder.state === 'paid') this.orderSync.notifyStatusChange(this.activeOrder().id);
   }
 
-  onPaymentError(error: any) { console.error('Error en el pago:', error); }
-  onPaymentCancel()          { this.showPaymentModal.set(false); }
-
-  resetPayment() {
-    this.showPaymentModal.set(false);
-    this.culqiService.removeCulqiOrder(this.activeOrder().id);
-    this.culqiOrder.set(null);
-  }
-
-  // ── Cálculos ──────────────────────────────────────────────────────
-
-  calcSubtotal(): number { return this.activeOrder()?.totalPrice!; }
-
-  calcTax(): number {
-    return parseFloat((this.calcSubtotal() * 0.18).toFixed(2));
-  }
-
-  calcTotal(): number { return this.calcSubtotal() + this.calcTax(); }
-
-  canProcessPayment(): boolean {
-    const status = this.activeOrder().orderStatus;
-    return status === OrderStatus.READY || status === OrderStatus.COMPLETED;
-  }
-
-  getOrderAmPm(order: ContentOrder): string {
-    if (!order?.createdAt) return '';
-    return new Date(order.createdAt).getHours() >= 12 ? 'PM' : 'AM';
-  }
-
-  getColorOrderInTableStatus(order: ContentOrder): string {
-    return ORDER_STATUS_BG_CLASS[order.orderStatus] ?? '';
-  }
-
-  getOrderStatusText(order: ContentOrder): string {
-    return ORDER_STATUS_LABELS[order.orderStatus] ?? '';
+  protected onManualPaid(payment: ContentPayment) {
+    this.existingPayment.set(payment);
+    this.orderSync.notifyStatusChange(this.activeOrder().id);
   }
 }

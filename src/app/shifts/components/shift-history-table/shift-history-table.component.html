@@ -1,0 +1,64 @@
+<div class="card bg-surface border border-border shadow-sm overflow-hidden">
+  <div class="card-body p-0">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-border">
+      <h2 class="font-semibold text-text-primary text-sm">Historial de turnos</h2>
+      @if (!hasActiveShift() && !loading()) {
+        <button class="btn btn-sm bg-brand text-white border-0 hover:bg-brand-dark" (click)="openShift.emit()">
+          <span class="fa-solid fa-plus text-xs"></span>
+          Abrir turno
+        </button>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="flex justify-center py-10">
+        <span class="loading loading-spinner loading-sm text-brand"></span>
+      </div>
+    } @else if (shifts().length === 0) {
+      <div class="py-12 text-center text-sm text-text-muted">Sin turnos registrados</div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="table table-sm">
+          <thead>
+            <tr class="bg-background-secondary text-[11px] text-text-muted uppercase tracking-wide">
+              <th>Cajero</th>
+              <th>Apertura</th>
+              <th>Cierre</th>
+              <th class="text-right">Inicial</th>
+              <th class="text-right">Esperado</th>
+              <th class="text-right">Real</th>
+              <th class="text-right">Diferencia</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of shifts(); track s.id) {
+              <tr class="hover">
+                <td class="font-medium text-text-primary">{{ s.employeeName }}</td>
+                <td class="font-mono text-xs text-text-secondary">{{ s.openedAt | date:'dd/MM/yy HH:mm' }}</td>
+                <td class="font-mono text-xs text-text-secondary">{{ s.closedAt ? (s.closedAt | date:'dd/MM/yy HH:mm') : '—' }}</td>
+                <td class="font-mono text-right">S/ {{ s.initialAmount | number:'1.2-2' }}</td>
+                <td class="font-mono text-right text-text-secondary">
+                  {{ s.expectedAmount !== null ? ('S/ ' + (s.expectedAmount | number:'1.2-2')) : '—' }}
+                </td>
+                <td class="font-mono text-right">
+                  {{ s.finalAmount !== null ? ('S/ ' + (s.finalAmount | number:'1.2-2')) : '—' }}
+                </td>
+                <td class="font-mono text-right text-xs font-semibold" [class]="differenceClass(s.difference)">
+                  {{ s.difference !== null ? (diffSign(s.difference) + 'S/ ' + (s.difference | number:'1.2-2')) : '—' }}
+                </td>
+                <td>
+                  @if (s.status === 'OPEN') {
+                    <span class="badge badge-success badge-sm">Abierto</span>
+                  } @else {
+                    <span class="badge badge-ghost badge-sm">Cerrado</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

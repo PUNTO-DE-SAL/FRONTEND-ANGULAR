@@ -1,5 +1,5 @@
 import { TitleCasePipe } from '@angular/common';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import {
   ContentOrder,
   OrderStatus,
@@ -24,10 +24,9 @@ export class TableListItemComponent {
   tableStatus = TableStatus;
 
   tableSelected = output<Table>();
-  orderInTable  = signal<ContentOrder | null>(null);
 
   hasCartOrders = computed(() =>
-    this.orderCartService.getTablesWithOrders().includes(this.table().id)
+    this.orderCartService.pendingTables().has(this.table().id)
   );
 
   onTableClick() {

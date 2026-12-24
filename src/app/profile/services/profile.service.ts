@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '@environments/environment';
@@ -6,7 +6,7 @@ import { ProfilePasswordUpdate, ProfilePersonalUpdate, ProfileResponse } from '.
 
 const BASE = `${environment.API_URL}/profile`;
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class ProfileService {
   private http = inject(HttpClient);
 

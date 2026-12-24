@@ -1,0 +1,99 @@
+<div class="pds-modal-overlay z-60">
+  <div class="pds-modal max-w-md">
+    <div class="pds-modal-header">
+      <span class="fa-solid fa-qrcode text-brand text-lg shrink-0"></span>
+      <h3 class="pds-modal-title">QR para cobrar</h3>
+      <button
+        type="button"
+        class="pds-modal-close"
+        (click)="closed.emit()"
+        [disabled]="isSaving()"
+        aria-label="Cerrar"
+      >
+        <span class="fa-solid fa-xmark text-sm"></span>
+      </button>
+    </div>
+
+    <div class="pds-modal-body space-y-4">
+      <div class="grid grid-cols-2 gap-2">
+        @for (type of wallets; track type) {
+          <button
+            type="button"
+            class="btn-sm justify-center {{ wallet() === type ? 'pds-btn-primary' : 'pds-btn-secondary' }}"
+            [attr.aria-pressed]="wallet() === type"
+            [disabled]="isSaving()"
+            (click)="selectWallet(type)"
+          >
+            {{ labels[type] }}
+          </button>
+        }
+      </div>
+
+      @if (preview(); as image) {
+        <div class="flex justify-center">
+          <div class="bg-white p-3 rounded-xl shadow-lg">
+            <img [src]="image" [alt]="'QR de ' + labels[wallet()] + ' del negocio'" class="w-56 h-56 object-contain" />
+          </div>
+        </div>
+      } @else if (current.isLoading()) {
+        <div class="flex justify-center py-8">
+          <span class="loading loading-spinner loading-lg text-brand"></span>
+        </div>
+      } @else if (current.hasValue()) {
+        <div class="pds-empty py-4">
+          <span class="fa-solid fa-qrcode text-2xl"></span>
+          <p class="text-sm">Aún no hay un QR de {{ labels[wallet()] }} cargado</p>
+        </div>
+      }
+      <app-load-error [resource]="current" fallback="No se pudo cargar el QR actual" />
+
+      <label class="block space-y-2">
+        <span class="pds-label">Imagen de tu QR de {{ labels[wallet()] }} (PNG, JPG o WEBP, hasta 1 MB)</span>
+        <input
+          #file
+          type="file"
+          class="file-input w-full"
+          [accept]="accept"
+          [disabled]="isSaving()"
+          (change)="onFile(file)"
+        />
+      </label>
+
+      @if (selected()) {
+        <div class="pds-alert-warning">
+          <span class="fa-solid fa-triangle-exclamation shrink-0"></span>
+          <span class="text-sm">
+            Los clientes pagarán a la cuenta de este QR. Escanéalo con tu celular y
+            verifica el nombre antes de guardar.
+          </span>
+        </div>
+      }
+      @if (isSaved()) {
+        <p role="status" class="text-sm text-status-ready text-center">
+          <span class="fa-solid fa-circle-check"></span> QR de {{ labels[wallet()] }} guardado
+        </p>
+      }
+      @if (errorMessage()) {
+        <div role="alert" class="pds-alert-error">
+          <span class="fa-solid fa-exclamation-triangle shrink-0"></span>
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="pds-modal-footer">
+      <button type="button" class="pds-btn-secondary btn-sm" (click)="closed.emit()" [disabled]="isSaving()">
+        Cerrar
+      </button>
+      <button type="button" class="pds-btn-primary btn-sm" (click)="save()" [disabled]="!selected() || isSaving()">
+        @if (isSaving()) {
+          <span class="loading loading-spinner loading-sm"></span>
+          Guardando...
+        } @else {
+          <span class="fa-solid fa-floppy-disk text-sm"></span>
+          Guardar QR
+        }
+      </button>
+    </div>
+  </div>
+</div>

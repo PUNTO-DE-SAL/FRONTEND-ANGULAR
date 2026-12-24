@@ -2,6 +2,9 @@
   command = "ng build"
   publish = "dist/pds-app/browser"
 
+[build.environment]
+  NODE_VERSION = "24"
+
 # Para que Angular maneje las rutas (SPA redirects)
 [[redirects]]
   from = "/*"

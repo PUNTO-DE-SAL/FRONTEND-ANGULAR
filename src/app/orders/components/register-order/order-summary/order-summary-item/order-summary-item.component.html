@@ -8,10 +8,10 @@
     <p class="text-text-muted text-xs font-mono mt-0.5">
       S/. {{ cartItem().product.price.toFixed(2) }}
     </p>
-    @if (cartItem().servedQuantity && cartItem().servedQuantity! > 0) {
+    @if (served() > 0) {
       <p class="text-green-400 text-xs flex items-center gap-1 mt-0.5">
         <span class="fa-solid fa-check text-[10px]"></span>
-        {{ cartItem().servedQuantity }} servido(s)
+        {{ served() }} preparado(s)
       </p>
     }
   </div>
@@ -21,14 +21,14 @@
 
     <button
       class="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold transition-colors"
-      [class.bg-surface-nav]="modificationStatus().canDecrease"
-      [class.text-text-primary]="modificationStatus().canDecrease"
-      [class.hover:bg-border]="modificationStatus().canDecrease"
-      [class.bg-background]="!modificationStatus().canDecrease"
-      [class.text-text-muted]="!modificationStatus().canDecrease"
-      [class.cursor-not-allowed]="!modificationStatus().canDecrease"
-      [disabled]="!modificationStatus().canDecrease"
-      (click)="decreaseQuantity()"
+      [class.bg-surface-nav]="pending() > 0"
+      [class.text-text-primary]="pending() > 0"
+      [class.hover:bg-border]="pending() > 0"
+      [class.bg-background]="pending() <= 0"
+      [class.text-text-muted]="pending() <= 0"
+      [class.cursor-not-allowed]="pending() <= 0"
+      [disabled]="pending() <= 0"
+      (click)="updateQuantity.emit(cartItem().quantity - 1)"
       aria-label="Disminuir"
     >
       <span class="fa-solid fa-minus text-[10px]"></span>
@@ -36,14 +36,14 @@
 
     <div class="w-8 text-center">
       <span class="font-semibold text-sm text-text-primary">{{ cartItem().quantity }}</span>
-      @if (availableQuantity() < cartItem().quantity) {
-        <span class="text-[9px] text-text-muted block leading-none">{{ availableQuantity() }} mod.</span>
+      @if (served() > 0) {
+        <span class="text-[9px] text-text-muted block leading-none">{{ pending() }} mod.</span>
       }
     </div>
 
     <button
       class="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold bg-brand hover:bg-brand-dark text-white transition-colors"
-      (click)="increaseQuantity()"
+      (click)="updateQuantity.emit(cartItem().quantity + 1)"
       aria-label="Aumentar"
     >
       <span class="fa-solid fa-plus text-[10px]"></span>
@@ -51,13 +51,13 @@
 
     <button
       class="w-7 h-7 flex items-center justify-center transition-colors rounded-full"
-      [class.text-red-400]="modificationStatus().canRemove"
-      [class.hover:bg-red-500/10]="modificationStatus().canRemove"
-      [class.text-text-muted]="!modificationStatus().canRemove"
-      [class.opacity-30]="!modificationStatus().canRemove"
-      [class.cursor-not-allowed]="!modificationStatus().canRemove"
-      [disabled]="!modificationStatus().canRemove"
-      (click)="onRemove()"
+      [class.text-red-400]="served() === 0"
+      [class.hover:bg-red-500/10]="served() === 0"
+      [class.text-text-muted]="served() > 0"
+      [class.opacity-30]="served() > 0"
+      [class.cursor-not-allowed]="served() > 0"
+      [disabled]="served() > 0"
+      (click)="removeItem.emit()"
       aria-label="Eliminar"
     >
       <span class="fa-solid fa-trash text-xs"></span>

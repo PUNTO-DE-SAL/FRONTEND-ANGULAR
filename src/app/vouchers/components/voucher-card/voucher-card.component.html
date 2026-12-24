@@ -1,0 +1,77 @@
+<div class="pds-card px-4 py-4 flex flex-col sm:flex-row sm:items-center gap-3 hover:border-brand/30 transition-all">
+
+  <!-- Tipo badge + Serie-Número -->
+  <div class="flex items-center gap-3 sm:w-44 shrink-0">
+    <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+         [class]="voucher().voucherType === 'RECEIPT' ? 'bg-blue-500/10' : 'bg-purple-500/10'">
+      <span class="fa-solid text-sm"
+            [class]="voucher().voucherType === 'RECEIPT' ? 'fa-receipt text-blue-400' : 'fa-building text-purple-400'">
+      </span>
+    </div>
+    <div>
+      <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full mb-0.5"
+            [class]="voucher().voucherType === 'RECEIPT' ? 'bg-blue-500/10 text-blue-400' : 'bg-purple-500/10 text-purple-400'">
+        {{ label() }}
+      </span>
+      <p class="text-sm font-mono font-bold text-text-primary">{{ serieNumero() }}</p>
+    </div>
+  </div>
+
+  <!-- Fecha -->
+  <div class="sm:w-36 shrink-0">
+    <p class="text-xs text-text-muted mb-0.5">Emisión</p>
+    <p class="text-sm text-text-primary">{{ voucher().issuedAt | date:'dd/MM/yyyy' }}</p>
+    <p class="text-xs text-text-muted font-mono">{{ voucher().issuedAt | date:'HH:mm' }}</p>
+  </div>
+
+  <!-- Totales -->
+  <div class="sm:w-44 shrink-0">
+    <div class="flex justify-between text-xs text-text-muted mb-0.5">
+      <span>Gravada</span>
+      <span class="font-mono">S/ {{ voucher().totalGravada | number:'1.2-2' }}</span>
+    </div>
+    <div class="flex justify-between text-xs text-text-muted mb-0.5">
+      <span>IGV ({{ voucher().igvPercentage }}%)</span>
+      <span class="font-mono">S/ {{ voucher().totalIgv | number:'1.2-2' }}</span>
+    </div>
+    <div class="flex justify-between text-sm font-bold text-text-primary border-t border-border/50 pt-1">
+      <span>Total</span>
+      <span class="font-mono text-brand">S/ {{ voucher().total | number:'1.2-2' }}</span>
+    </div>
+  </div>
+
+  <!-- Observaciones -->
+  <div class="flex-1 min-w-0 hidden md:block">
+    @if (voucher().observations) {
+      <p class="text-xs text-text-muted mb-0.5">Observaciones</p>
+      <p class="text-sm text-text-secondary truncate">{{ voucher().observations }}</p>
+    } @else {
+      <p class="text-xs text-text-muted italic">Sin observaciones</p>
+    }
+    @if (voucher().paymentId) {
+      <p class="text-xs text-text-muted mt-1">
+        <span class="fa-solid fa-link text-[10px] mr-1"></span>
+        Pago #{{ voucher().paymentId }}
+      </p>
+    }
+  </div>
+
+  <!-- Acciones -->
+  <div class="flex items-center gap-2 shrink-0 flex-wrap">
+    <button class="btn btn-sm bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-nav gap-1.5 transition-all"
+            (click)="preview.emit(voucher())" title="Vista previa">
+      <span class="fa-solid fa-eye text-xs"></span>
+      <span class="hidden sm:inline">Preview</span>
+    </button>
+    <button class="pds-btn-primary btn-sm gap-1.5"
+            (click)="openPdf.emit(voucher())" title="Abrir PDF">
+      <span class="fa-solid fa-file-pdf text-xs"></span>
+      PDF
+    </button>
+    <button class="btn btn-sm bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-nav gap-1.5 transition-all"
+            (click)="copyLink.emit(voucher())" title="Copiar enlace">
+      <span class="fa-solid fa-copy text-xs"></span>
+    </button>
+  </div>
+
+</div>

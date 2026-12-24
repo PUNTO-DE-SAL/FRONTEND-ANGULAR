@@ -1,8 +1,9 @@
-import { inject, Injectable, NgZone, signal } from '@angular/core';
-import { Subject } from 'rxjs';
+import { DestroyRef, effect, inject, Service, signal, untracked } from '@angular/core';
+import { firstValueFrom, Subject } from 'rxjs';
 import { Client, IMessage, StompSubscription } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from '@environments/environment';
+import { AuthService } from '@auth/services/auth.service';
 import { RESTChangeStatusCulqiOrder } from '../interfaces/culqi.interface';
 
 // ── Event types ───────────────────────────────────────────────────
@@ -35,31 +36,33 @@ export interface WsProductEvent {
 
 // ── Service ───────────────────────────────────────────────────────
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class WebSocketService {
-  private ngZone = inject(NgZone);
+  private readonly auth = inject(AuthService);
 
-  private client!: Client;
+  private client?: Client;
   private subscriptions: StompSubscription[] = [];
-  private reconnectAttempts = 0;
-  private readonly MAX_RECONNECT = 8;
-  private readonly RECONNECT_BASE_MS = 3000;
 
   readonly connectionStatus = signal<WsConnectionStatus>('disconnected');
 
-  // ── Streams públicos (Subject emite dentro de NgZone) ──────────
+  // ── Streams públicos (son eventos, no estado) ──────────────────
   readonly orderEvents$   = new Subject<WsOrderEvent>();
   readonly tableEvents$   = new Subject<WsTableEvent>();
   readonly productEvents$ = new Subject<WsProductEvent>();
   readonly culqiEvents$   = new Subject<RESTChangeStatusCulqiOrder>();
 
   constructor() {
-    this.connect();
+    // El servidor exige sesión: conectar al iniciarla y cortar al cerrarla
+    effect(() => {
+      const authenticated = this.auth.authStatus() === 'authenticated';
+      untracked(() => (authenticated ? this.connect() : this.disconnect()));
+    });
+    inject(DestroyRef).onDestroy(() => this.disconnect());
   }
 
   // ── Conexión ────────────────────────────────────────────────────
 
-  connect(): void {
+  private connect(): void {
     if (this.client?.active) return;
 
     this.connectionStatus.set('connecting');
@@ -67,75 +70,56 @@ export class WebSocketService {
     /**
      * Usar @stomp/stompjs Client moderno (no el CompatClient deprecado).
      * webSocketFactory retorna un SockJS que maneja fallbacks automáticamente.
-     * Todas las callbacks se envuelven en NgZone.run() para que Angular
-     * detecte los cambios en modo Zoneless.
      */
     this.client = new Client({
       webSocketFactory: () => new SockJS(`${environment.WS_URL}/api/ws`),
 
+      // También corre en cada reconexión, así siempre viaja un token vigente
+      beforeConnect: async (client) => {
+        if (this.auth.isAccessTokenExpiringSoon()) {
+          try {
+            const renewed = await firstValueFrom(this.auth.refreshAccessToken());
+            if (!renewed) this.auth.invalidateFromExternal();
+          } catch {
+            // Sin red: el siguiente reintento volverá a probar
+          }
+        }
+        client.connectHeaders = {
+          Authorization: `Bearer ${this.auth.getAccessToken() ?? ''}`,
+        };
+      },
+
       onConnect: () => {
-        this.ngZone.run(() => {
-          this.connectionStatus.set('connected');
-          this.reconnectAttempts = 0;
-          this._subscribe();
-        });
+        this.connectionStatus.set('connected');
+        this._subscribe();
       },
 
       onStompError: (frame) => {
-        this.ngZone.run(() => {
-          console.error('STOMP error:', frame.headers['message']);
-          this.connectionStatus.set('error');
-        });
+        console.error('STOMP error:', frame.headers['message']);
+        this.connectionStatus.set('error');
       },
 
-      onDisconnect: () => {
-        this.ngZone.run(() => {
-          this.connectionStatus.set('disconnected');
-        });
-      },
+      onDisconnect: () => this.connectionStatus.set('disconnected'),
 
       onWebSocketError: (evt) => {
-        this.ngZone.run(() => {
-          console.warn('WebSocket error:', evt);
-          this.connectionStatus.set('error');
-        });
+        console.warn('WebSocket error:', evt);
+        this.connectionStatus.set('error');
       },
 
-      // Reconexión automática con backoff
+      // Reconexión automática cada 5 segundos
       reconnectDelay: 5000,
 
       // Silenciar logs en producción
       debug: environment.production ? () => {} : (msg) => console.debug('[WS]', msg),
     });
 
-    // Activar fuera de la zona para no impactar change detection con heartbeats
-    this.ngZone.runOutsideAngular(() => this.client.activate());
+    this.client.activate();
   }
 
-  disconnect(): void {
+  private disconnect(): void {
     this.client?.deactivate();
     this.subscriptions = [];
     this.connectionStatus.set('disconnected');
-  }
-
-  isConnected(): boolean {
-    return this.client?.connected ?? false;
-  }
-
-  // ── Publicar desde frontend → backend ──────────────────────────
-
-  sendProductAvailability(productId: number, available: boolean, updatedBy: string): boolean {
-    if (!this.isConnected()) return false;
-    const event: WsProductEvent = {
-      type: 'PRODUCT_AVAILABILITY',
-      productId,
-      productName: '',
-      available,
-      updatedBy,
-      timestamp: new Date().toISOString(),
-    };
-    this.client.publish({ destination: '/app/product-update', body: JSON.stringify(event) });
-    return true;
   }
 
   // ── Privados ─────────────────────────────────────────────────────
@@ -146,11 +130,7 @@ export class WebSocketService {
     this.subscriptions = [];
 
     const sub = (dest: string, handler: (msg: IMessage) => void) => {
-      // Callbacks de mensajes deben correr DENTRO de NgZone para Zoneless
-      const s = this.client.subscribe(dest, (msg) => {
-        this.ngZone.run(() => handler(msg));
-      });
-      this.subscriptions.push(s);
+      if (this.client) this.subscriptions.push(this.client.subscribe(dest, handler));
     };
 
     sub('/topic/orders',      msg => this._emit(msg.body, this.orderEvents$));
