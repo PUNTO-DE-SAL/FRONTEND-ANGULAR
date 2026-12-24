@@ -1,4 +1,4 @@
-<div class="h-full flex flex-col font-display">
+<div class="h-full flex flex-col font-display short:block short:overflow-y-auto">
   <!-- Header -->
   <div class="pds-modal-header">
     <h1 class="pds-modal-title text-xl sm:text-2xl">Gestión de productos</h1>
@@ -13,12 +13,12 @@
   </div>
 
   <!-- Search -->
-  <div class="px-5 py-3 border-b border-border">
+  <div class="px-4 sm:px-5 py-3 border-b border-border">
     <app-search-product-input [(value)]="catalog.searchText" />
   </div>
 
   <!-- Tabs -->
-  <div class="px-5 pt-3">
+  <div class="px-4 sm:px-5 pt-3">
     <app-order-product-tabs
       [productCategories]="catalog.categories()"
       [(selectedCategory)]="catalog.category"
@@ -47,14 +47,7 @@
     class="flex-1 overflow-y-auto px-2 sm:px-4 custom-dropdown-scrollbar pb-4"
   >
     @if (catalog.isLoading()) {
-      <div class="flex flex-col items-center justify-center py-8 sm:py-12">
-        <span
-          class="loading loading-bars loading-md sm:loading-lg text-brand mb-2"
-        ></span>
-        <span class="text-text-secondary text-xs sm:text-sm"
-          >Cargando productos...</span
-        >
-      </div>
+      <app-skeleton variant="products" [count]="9" label="Cargando productos..." />
     } @else if (catalog.productsResource.hasValue()) {
       <div
         class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2 sm:gap-3 md:gap-4 lg:gap-6"

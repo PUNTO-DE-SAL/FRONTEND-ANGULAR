@@ -11,10 +11,12 @@ import { PensionistaCardComponent } from '@pensionistas/components/pensionista-c
 import { PensionistaFormModalComponent } from '@pensionistas/components/pensionista-form-modal/pensionista-form-modal.component';
 import { PensionistaRenewModalComponent } from '@pensionistas/components/pensionista-renew-modal/pensionista-renew-modal.component';
 import { PensionistaHistorialModalComponent } from '@pensionistas/components/pensionista-historial-modal/pensionista-historial-modal.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 @Component({
   selector: 'app-pensionistas-page',
   imports: [
+    SkeletonComponent,
     LoadErrorComponent,
     PageHeaderComponent,
     KpiCardComponent,

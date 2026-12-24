@@ -18,10 +18,11 @@ import { KpiCardComponent } from '@shared/components/kpi-card/kpi-card.component
 import { SeparacionCardComponent } from '@separaciones/components/separacion-card/separacion-card.component';
 import { NuevaSeparacionModalComponent } from '@separaciones/components/nueva-separacion-modal/nueva-separacion-modal.component';
 import { Separacion, SeparacionStatus } from '@separaciones/interfaces/separacion.interface';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 @Component({
   selector: 'app-separaciones-page',
-  imports: [LoadErrorComponent, PageHeaderComponent, KpiCardComponent, SeparacionCardComponent, NuevaSeparacionModalComponent],
+  imports: [SkeletonComponent, LoadErrorComponent, PageHeaderComponent, KpiCardComponent, SeparacionCardComponent, NuevaSeparacionModalComponent],
   templateUrl: './separaciones-page.component.html',
 })
 export default class SeparacionesPageComponent {

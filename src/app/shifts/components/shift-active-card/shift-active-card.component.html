@@ -1,7 +1,5 @@
 @if (loading()) {
-  <div class="flex justify-center py-10">
-    <span class="loading loading-spinner loading-md text-brand"></span>
-  </div>
+  <app-skeleton variant="cards" [count]="1" label="Cargando turno..." />
 
 } @else if (shift()) {
   @let s = shift()!;

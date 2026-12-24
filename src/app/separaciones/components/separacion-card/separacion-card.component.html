@@ -34,7 +34,7 @@
     </div>
 
     <!-- Precio + acciones -->
-    <div class="flex items-center gap-3 shrink-0 sm:ml-auto">
+    <div class="flex items-center justify-between gap-3 shrink-0 sm:ml-auto">
       <span class="font-mono font-semibold text-text-primary tabular-nums">
         S/&nbsp;{{ separacion().totalPrice | number:'1.2-2' }}
       </span>
@@ -45,7 +45,7 @@
                          hover:bg-teal-500/25 gap-1 font-ui"
                   (click)="changeStatus.emit('LISTA')" title="Marcar como lista">
             <i class="fa-solid fa-bell text-xs"></i>
-            <span class="hidden sm:inline">Lista</span>
+            <span>Lista</span>
           </button>
           <button class="btn btn-xs bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20"
                   (click)="cancel.emit()" title="Cancelar separación">
@@ -60,7 +60,7 @@
                          hover:bg-gray-500/25 gap-1 font-ui"
                   (click)="changeStatus.emit('ENTREGADA')" title="Marcar como entregada">
             <i class="fa-solid fa-check text-xs"></i>
-            <span class="hidden sm:inline">Entregar</span>
+            <span>Entregar</span>
           </button>
           <button class="btn btn-xs bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20"
                   (click)="cancel.emit()" title="Cancelar">

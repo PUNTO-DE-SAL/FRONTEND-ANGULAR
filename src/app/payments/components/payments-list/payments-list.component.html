@@ -116,7 +116,7 @@
 
   <!-- ── Tabla ─────────────────────────────────────────────────────── -->
   <div class="pds-table-container overflow-x-auto">
-    <table class="pds-table">
+    <table class="pds-table pds-table-stack">
       <thead class="pds-table-head">
         <tr>
           <th class="pds-table-th-center">ID Pago</th>
@@ -141,7 +141,7 @@
           <tr>
             <td colspan="7" class="pds-table-empty">
               @if (isLoading()) {
-                <span class="loading loading-bars loading-md text-brand"></span>
+                <app-skeleton label="Cargando pagos..." />
               } @else if (isLoaded()) {
               <div class="pds-empty">
                 <div class="pds-empty-icon">

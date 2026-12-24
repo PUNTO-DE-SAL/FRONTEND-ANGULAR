@@ -9,10 +9,11 @@ import { Client, CreateClientRequest, RESTClient } from '../../interfaces/client
 import { ClientService } from '../../service/client.service';
 import { ClientFormInlineComponent } from '../client-form-inline/client-form-inline.component';
 import { ClientListComponent } from '../client-list/client-list.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 @Component({
   selector: 'app-client-selector',
-  imports: [PaginationComponent, ClientListComponent, ClientFormInlineComponent],
+  imports: [SkeletonComponent, PaginationComponent, ClientListComponent, ClientFormInlineComponent],
   templateUrl: './client-selector.component.html',
 })
 export class ClientSelectorComponent {

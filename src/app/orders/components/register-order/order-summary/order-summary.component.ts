@@ -21,6 +21,7 @@ import { OrderMapper } from '../../../mapper/order.mapper';
 import { OrderCartService } from '../../../services/order-cart.service';
 import { OrderSummaryItemComponent } from './order-summary-item/order-summary-item.component';
 import { OrderSummaryTotalComponent } from './order-summary-total/order-summary-total.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 const TABLE_STATUS_LABELS: Record<TableStatus, string> = {
   [TableStatus.AVAILABLE]: 'Disponible',
@@ -31,6 +32,7 @@ const TABLE_STATUS_LABELS: Record<TableStatus, string> = {
 @Component({
   selector: 'app-order-summary',
   imports: [
+    SkeletonComponent,
     OrderSummaryItemComponent,
     OrderSummaryTotalComponent,
     TitleCasePipe,

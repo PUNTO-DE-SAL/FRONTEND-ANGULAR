@@ -11,13 +11,14 @@ import { LoadErrorComponent } from '@shared/components/load-error/load-error.com
 import { wholeNumber } from '@shared/utils/form-rules.utils';
 import { serverError } from '@shared/utils/http-error.utils';
 import { valueOr } from '@shared/utils/resource.utils';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 /** Tipos que no se preparan en cocina y no llevan porciones. */
 const WITHOUT_PORTIONS: string[] = [ProductsType.BEBIDAS, ProductsType.DESCARTABLES];
 
 @Component({
   selector: 'app-menu-diario-modal',
-  imports: [FormRoot, FormField, LoadErrorComponent],
+  imports: [SkeletonComponent, FormRoot, FormField, LoadErrorComponent],
   templateUrl: './menu-diario-modal.component.html',
 })
 export class MenuDiarioModalComponent {

@@ -32,9 +32,7 @@
   }
 
   @if (separacionesResource.isLoading()) {
-    <div class="flex justify-center py-20">
-      <span class="loading loading-bars loading-lg text-brand"></span>
-    </div>
+    <app-skeleton label="Cargando separaciones..." />
   } @else if (separacionesResource.error()) {
     <app-load-error [resource]="separacionesResource" fallback="No se pudieron cargar las separaciones." />
   } @else if (separaciones().length === 0) {

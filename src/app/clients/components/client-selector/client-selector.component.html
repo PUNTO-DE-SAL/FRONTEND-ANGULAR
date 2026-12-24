@@ -90,9 +90,7 @@
 
         <!-- Estado de carga de lista -->
         @if (!createInitialData() && clientsResource.isLoading()) {
-          <div class="flex justify-center items-center py-8">
-            <span class="loading loading-spinner loading-lg text-brand"></span>
-          </div>
+          <app-skeleton [count]="3" label="Cargando clientes..." />
         }
 
         <!-- Error al cargar lista -->

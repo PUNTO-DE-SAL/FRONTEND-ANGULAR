@@ -8,7 +8,7 @@
       <div class="flex gap-2">
         <input
           type="text"
-          class="flex-1 px-3 py-2 bg-background border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand transition-colors font-mono"
+          class="flex-1 min-w-0 px-3 py-2 bg-background border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand transition-colors font-mono"
           placeholder="Ej: 12345678"
           [formField]="clientForm.documentNumber"
         />
@@ -116,7 +116,7 @@
   </div>
 
   <!-- Departamento, Provincia, Distrito -->
-  <div class="grid grid-cols-3 gap-3">
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
     <div>
       <label class="block text-sm font-medium text-text-secondary mb-1"
         >Departamento</label

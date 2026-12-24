@@ -21,9 +21,7 @@
   </div>
 
   @if (pensionistasResource.isLoading()) {
-    <div class="flex justify-center py-16">
-      <span class="loading loading-bars loading-lg text-brand"></span>
-    </div>
+    <app-skeleton label="Cargando pensionistas..." />
   } @else if (pensionistasResource.error()) {
     <app-load-error [resource]="pensionistasResource" fallback="No se pudieron cargar los pensionistas." />
   } @else if (pensionistas().length === 0) {

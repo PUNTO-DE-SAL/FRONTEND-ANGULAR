@@ -8,10 +8,12 @@ import { Table } from '@src/app/tables/interfaces/table.interface';
 import { OrderCartService } from '../../../services/order-cart.service';
 import { OrderProductItemComponent } from './order-product-item/order-product-item.component';
 import { OrderProductTabsComponent } from './order-product-tabs/order-product-tabs.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 @Component({
   selector: 'app-order-products',
   imports: [
+    SkeletonComponent,
     OrderProductItemComponent,
     OrderProductTabsComponent,
     SearchProductInputComponent,

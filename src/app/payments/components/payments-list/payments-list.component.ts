@@ -11,10 +11,12 @@ import { CreateVoucherModalComponent } from '../create-voucher-modal/create-vouc
 import { PaymentViewComponent } from '../payment-view/payment-view.component';
 import { WalletQrModalComponent } from '../wallet-qr-modal/wallet-qr-modal.component';
 import { PaymentListItemComponent } from './payment-list-item/payment-list-item.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 @Component({
   selector: 'app-payments-list',
   imports: [
+    SkeletonComponent,
     PaginationComponent,
     PageHeaderComponent,
     KpiCardComponent,

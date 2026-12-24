@@ -35,7 +35,7 @@ export default class OrdersPageComponent {
     }),
     stream: ({ params: { page, status, table } }) =>
       table
-        ? this.orderService.fetchByTable(table, { page, limit: 5 })
+        ? this.orderService.fetchByTableNumber(table, { page, limit: 5 })
         : this.orderService.fetchOrders(status, { page, limit: 5 }),
   });
 

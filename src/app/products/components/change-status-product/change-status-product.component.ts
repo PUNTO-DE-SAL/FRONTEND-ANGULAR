@@ -9,10 +9,12 @@ import { PartialProductUpdate } from '../../interfaces/product.type';
 import { ProductService } from '../../services/product.service';
 import { injectProductCatalog } from '../../utils/product-catalog';
 import { SearchProductInputComponent } from '../search-product-input/search-product-input.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 @Component({
   selector: 'app-change-status-product',
   imports: [
+    SkeletonComponent,
     OrderProductTabsComponent,
     OrderProductItemComponent,
     SearchProductInputComponent,

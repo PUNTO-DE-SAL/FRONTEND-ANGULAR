@@ -1,4 +1,4 @@
-<div class="flex h-screen bg-background overflow-hidden font-display">
+<div class="flex h-dvh bg-background overflow-hidden font-display">
   <!-- Sidebar -->
   <app-sidebar [isOpen]="sidebarOpen()" (closed)="closeSidebar()" />
 
@@ -29,7 +29,13 @@
 
     <!-- Contenido de la página -->
     <main class="flex-1 overflow-y-auto custom-dropdown-scrollbar">
-      <router-outlet />
+      @if (navigating()) {
+        <app-skeleton variant="page" label="Abriendo página..." />
+      }
+      <!-- Se oculta sin destruirla: si la navegación se cancela, conserva su estado -->
+      <div [class]="navigating() ? 'hidden' : 'contents'">
+        <router-outlet />
+      </div>
     </main>
   </div>
 

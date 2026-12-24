@@ -12,6 +12,7 @@ import { ProductoParaSeparacion } from '@separaciones/interfaces/separacion.inte
 import { SeparacionService } from '@separaciones/services/separacion.service';
 import { FieldErrorComponent } from '@shared/components/field-error/field-error.component';
 import { serverError } from '@shared/utils/http-error.utils';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 interface ItemCart {
   producto: ProductoParaSeparacion;
@@ -29,7 +30,7 @@ interface SeparacionForm {
 
 @Component({
   selector: 'app-nueva-separacion-modal',
-  imports: [DecimalPipe, FormField, FormRoot, CustomerSearchComponent, FieldErrorComponent],
+  imports: [SkeletonComponent, DecimalPipe, FormField, FormRoot, CustomerSearchComponent, FieldErrorComponent],
   templateUrl: './nueva-separacion-modal.component.html',
 })
 export class NuevaSeparacionModalComponent {

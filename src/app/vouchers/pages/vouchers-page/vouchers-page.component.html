@@ -19,9 +19,7 @@
   @if (vouchersResource.error()) {
     <app-load-error [resource]="vouchersResource" fallback="No se pudieron cargar los comprobantes" />
   } @else if (vouchersResource.isLoading()) {
-    <div class="flex justify-center py-16">
-      <span class="loading loading-bars loading-lg text-brand"></span>
-    </div>
+    <app-skeleton label="Cargando comprobantes..." />
   } @else if (vouchers().length > 0) {
     <div class="space-y-3">
       @for (v of vouchers(); track v.id) {

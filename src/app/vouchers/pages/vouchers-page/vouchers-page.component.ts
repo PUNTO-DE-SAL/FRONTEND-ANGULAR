@@ -13,10 +13,12 @@ import { DecimalPipe } from '@angular/common';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { valueOr } from '@shared/utils/resource.utils';
 import { RESTVoucher, Voucher } from '@vouchers/interfaces/voucher.interface';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 @Component({
   selector: 'app-vouchers-page',
   imports: [
+    SkeletonComponent,
     DecimalPipe,
     PaginationComponent,
     PageHeaderComponent,
