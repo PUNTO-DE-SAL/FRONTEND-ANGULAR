@@ -12,6 +12,7 @@ import {
 
 @Component({
   selector: 'app-voucher-card',
+  host: { class: 'block' },
   imports: [DatePipe, DecimalPipe],
   templateUrl: './voucher-card.component.html',
 })
