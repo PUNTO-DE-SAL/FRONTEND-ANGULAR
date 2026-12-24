@@ -4,6 +4,7 @@ import { Client, IMessage, StompSubscription } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { environment } from '@environments/environment';
 import { AuthService } from '@auth/services/auth.service';
+import { UnitOfMeasure } from '@src/app/inventory/interfaces/inventory.interface';
 import { RESTChangeStatusCulqiOrder } from '../interfaces/culqi.interface';
 
 // ── Event types ───────────────────────────────────────────────────
@@ -14,14 +15,17 @@ export interface WsOrderEvent {
   type: 'ORDER_CREATED' | 'ORDER_UPDATED' | 'ORDER_STATUS_CHANGED' | 'PRODUCT_SERVED';
   orderId: string;
   tableId: number;
+  tableNumber: string;
   orderStatus: string;
   timestamp: string;
 }
 
 export interface WsTableEvent {
-  type: 'TABLE_STATUS_CHANGED';
+  /** TABLES_CHANGED: se creó, editó o eliminó una mesa; llega sin estado. */
+  type: 'TABLE_STATUS_CHANGED' | 'TABLES_CHANGED';
   tableId: number;
-  tableStatus: string;
+  tableNumber: string;
+  tableStatus: string | null;
   timestamp: string;
 }
 
@@ -32,6 +36,14 @@ export interface WsProductEvent {
   available: boolean;
   timestamp: string;
   updatedBy?: string;
+}
+
+export interface WsStockEvent {
+  type: 'STOCK_LOW';
+  inventoryId: number;
+  name: string;
+  quantity: number;
+  unitOfMeasure: UnitOfMeasure;
 }
 
 // ── Service ───────────────────────────────────────────────────────
@@ -49,6 +61,7 @@ export class WebSocketService {
   readonly orderEvents$   = new Subject<WsOrderEvent>();
   readonly tableEvents$   = new Subject<WsTableEvent>();
   readonly productEvents$ = new Subject<WsProductEvent>();
+  readonly stockEvents$   = new Subject<WsStockEvent>();
   readonly culqiEvents$   = new Subject<RESTChangeStatusCulqiOrder>();
 
   constructor() {
@@ -136,6 +149,7 @@ export class WebSocketService {
     sub('/topic/orders',      msg => this._emit(msg.body, this.orderEvents$));
     sub('/topic/tables',      msg => this._emit(msg.body, this.tableEvents$));
     sub('/topic/products',    msg => this._emit(msg.body, this.productEvents$));
+    sub('/topic/inventory',   msg => this._emit(msg.body, this.stockEvents$));
     sub('/topic/culqi-order', msg => this._emit(msg.body, this.culqiEvents$));
   }
 

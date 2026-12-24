@@ -2,7 +2,7 @@
   class="fixed inset-0 bg-overlay z-50 flex items-center justify-center p-2 sm:p-4"
 >
   <div
-    class="relative w-full max-w-3xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto custom-secondary-scrollbar rounded-xl shadow-2xl bg-surface border border-border/50"
+    class="relative w-full max-w-3xl max-h-[95dvh] sm:max-h-[90dvh] overflow-y-auto custom-secondary-scrollbar rounded-xl shadow-2xl bg-surface border border-border/50"
   >
     <!-- Header sticky -->
     <header
@@ -12,7 +12,7 @@
         <h2
           class="text-lg sm:text-xl font-bold text-text-primary leading-tight"
         >
-          Mesa {{ activeOrder().tableId }} — Detalle
+          Mesa {{ activeOrder().tableNumber }} — Detalle
         </h2>
         <p class="text-sm text-text-muted mt-0.5 font-mono truncate">
           {{ activeOrder().id }}
@@ -37,12 +37,12 @@
         </h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
           <div class="flex items-center gap-2">
-            <span class="text-text-muted w-24 shrink-0">Estado</span>
+            <span class="text-text-muted w-20 sm:w-24 shrink-0">Estado</span>
             <app-status-badge [status]="activeOrder().orderStatus" />
           </div>
 
           <div class="flex items-center gap-2">
-            <span class="text-text-muted w-24 shrink-0">Hora</span>
+            <span class="text-text-muted w-20 sm:w-24 shrink-0">Hora</span>
             <span
               class="text-text-primary font-mono text-sm bg-surface px-2 py-1 rounded-md border border-border"
             >
@@ -52,7 +52,7 @@
 
           @if (activeOrder().comment) {
             <div class="sm:col-span-2 flex gap-2">
-              <span class="text-text-muted w-24 shrink-0 pt-0.5">Nota</span>
+              <span class="text-text-muted w-20 sm:w-24 shrink-0 pt-0.5">Nota</span>
               <p class="text-text-primary italic text-sm flex-1">
                 {{ activeOrder().comment }}
               </p>
@@ -61,7 +61,7 @@
 
           @if (activeOrder().orderStatus === orderStatus.CANCELLED) {
             <div class="sm:col-span-2 flex gap-2">
-              <span class="text-text-muted w-24 shrink-0">Cancelado</span>
+              <span class="text-text-muted w-20 sm:w-24 shrink-0">Cancelado</span>
               <p class="text-text-primary flex-1">
                 {{ activeOrder().cancelReason || "Sin motivo registrado" }}
                 @if (activeOrder().cancelledBy) {
@@ -81,26 +81,26 @@
         <table class="min-w-full text-xs">
           <thead class="bg-background-secondary border-b border-border/50">
             <tr class="text-text-muted text-xs uppercase tracking-wider">
-              <th class="px-4 py-3 text-left font-medium">Producto</th>
-              <th class="px-4 py-3 text-center font-medium w-16">Cant.</th>
-              <th class="px-4 py-3 text-right font-medium w-24">Precio</th>
-              <th class="px-4 py-3 text-right font-medium w-24">Subtotal</th>
+              <th class="px-3 sm:px-4 py-3 text-left font-medium">Producto</th>
+              <th class="px-1.5 sm:px-4 py-3 text-center font-medium sm:w-16">Cant.</th>
+              <th class="px-1.5 sm:px-4 last:pr-3 sm:last:pr-4 py-3 text-right font-medium sm:w-24">Precio</th>
+              <th class="px-1.5 sm:px-4 last:pr-3 sm:last:pr-4 py-3 text-right font-medium sm:w-24">Subtotal</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-border/30">
             @for (product of activeOrder().productOrders; track product.id) {
               <tr class="hover:bg-surface-nav transition-colors">
-                <td class="px-4 py-3 font-medium text-text-primary">
+                <td class="px-3 sm:px-4 py-3 font-medium text-text-primary">
                   {{ product.productName | titlecase }}
                 </td>
-                <td class="px-4 py-3 text-center text-text-secondary">
+                <td class="px-1.5 sm:px-4 py-3 text-center text-text-secondary">
                   {{ product.quantity }}
                 </td>
-                <td class="px-4 py-3 text-right text-text-secondary font-mono">
+                <td class="px-1.5 sm:px-4 py-3 text-right text-text-secondary font-mono whitespace-nowrap">
                   S/ {{ product.unitPrice.toFixed(2) }}
                 </td>
                 <td
-                  class="px-4 py-3 text-right text-text-primary font-semibold font-mono"
+                  class="pl-1.5 pr-3 sm:px-4 py-3 text-right text-text-primary font-semibold font-mono whitespace-nowrap"
                 >
                   S/ {{ product.subtotal.toFixed(2) }}
                 </td>
@@ -259,7 +259,7 @@
 
 @if (showCancelModal()) {
   <app-cancel-order-modal
-    [tableId]="activeOrder().tableId"
+    [tableNumber]="activeOrder().tableNumber"
     [cooked]="activeOrder().orderStatus !== orderStatus.PENDING"
     (confirm)="showCancelModal.set(false); cancelOrder($event)"
     (closed)="showCancelModal.set(false)"

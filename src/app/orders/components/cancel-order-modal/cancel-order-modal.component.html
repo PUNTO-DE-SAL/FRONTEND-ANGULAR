@@ -2,7 +2,7 @@
   <form class="pds-modal max-w-sm" [formRoot]="cancelForm" (click)="$event.stopPropagation()">
     <div class="pds-modal-header">
       <span class="fa-solid fa-ban text-red-400 text-lg shrink-0"></span>
-      <h3 class="pds-modal-title">Cancelar pedido de la Mesa {{ tableId() }}</h3>
+      <h3 class="pds-modal-title">Cancelar pedido de la Mesa {{ tableNumber() }}</h3>
       <button type="button" class="pds-btn-icon" aria-label="Cerrar" (click)="closed.emit()">
         <span class="fa-solid fa-xmark text-sm"></span>
       </button>

@@ -37,8 +37,8 @@ export class OrderService {
         });
   }
 
-  fetchByTable(tableId: number, options: PageOptions): Observable<RESTOrder> {
-    return this.http.get<RESTOrder>(`${this.ordersUrl}/by-tableId/${tableId}`, {
+  fetchByTableNumber(number: number, options: PageOptions): Observable<RESTOrder> {
+    return this.http.get<RESTOrder>(`${this.ordersUrl}/by-table-number/${number}`, {
       params: { ...options, ...NEWEST_FIRST },
     });
   }

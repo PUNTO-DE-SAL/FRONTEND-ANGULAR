@@ -161,7 +161,7 @@ export class PaymentCheckoutComponent {
   }
 
   private async registerPayment(paymentType: PaymentType.CASH | DirectWallet) {
-    const { id, tableId } = this.order();
+    const { id, tableNumber } = this.order();
     this.isProcessing.set(true);
     try {
       const payment = await firstValueFrom(
@@ -169,7 +169,7 @@ export class PaymentCheckoutComponent {
           orderId: id,
           customerId: this.client()?.id ?? null,
           paymentType,
-          description: `Order ${id} - Mesa ${tableId}`,
+          description: `Order ${id} - Mesa ${tableNumber}`,
         }),
       );
       this.manualPayment.set(payment);

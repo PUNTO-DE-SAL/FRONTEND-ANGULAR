@@ -1,10 +1,10 @@
 <div
-  class="bg-surface rounded-xl font-poppins-medium shadow-md p-4 w-full flex flex-col gap-3 hover:shadow-lg transition-shadow h-72"
+  class="bg-surface rounded-xl font-poppins-medium shadow-md p-4 w-full flex flex-col gap-3 hover:shadow-lg transition-shadow h-full min-h-72"
 >
   <!-- Header: Mesa + estado + hora -->
   <div class="flex flex-row justify-between items-start shrink-0">
     <span class="font-fira-bold text-2xl text-text-primary"
-      >Mesa {{ order().tableId }}</span
+      >Mesa {{ order().tableNumber }}</span
     >
 
     <div class="flex flex-col items-end gap-1">
@@ -18,20 +18,20 @@
   </div>
 
   <!-- Lista de productos -->
-  <div class="flex-1 overflow-hidden flex flex-col min-h-0">
-    <p class="text-sm text-text-muted mb-2 shrink-0">
+  <div class="flex-1">
+    <p class="text-sm text-text-muted mb-2">
       {{ order().totalItems }}
       {{ order().totalItems === 1 ? "producto" : "productos" }}
     </p>
 
     <ul
-      class="text-sm space-y-3 flex-1 overflow-y-auto custom-dropdown-scrollbar pr-1 pb-1"
+      class="text-sm space-y-3"
     >
       @for (prod of products(); track prod.id) {
         <li class="flex flex-row items-center gap-2">
           <!-- Nombre con estado tachado si completado -->
           <span
-            class="flex-1 text-sm transition-all duration-200 line-clamp-2"
+            class="flex-1 min-w-0 text-sm transition-all duration-200"
             [class.line-through]="isServed(prod)"
             [class.text-text-muted]="isServed(prod)"
             [class.text-text-secondary]="!isServed(prod)"
@@ -65,7 +65,7 @@
                   <span class="fa-solid fa-minus text-[10px]"></span>
                 </button>
 
-                <div class="relative w-20">
+                <div class="relative w-16 sm:w-20">
                   <progress
                     class="progress progress-success w-full h-3.5"
                     [value]="servedOf(prod)"
@@ -100,7 +100,7 @@
     @if (order().comment) {
       <div class="flex items-start gap-1.5 text-sm text-amber-400 italic">
         <span class="fa-solid fa-comment text-sm mt-0.5 shrink-0"></span>
-        <p class="line-clamp-2">{{ order().comment }}</p>
+        <p class="min-w-0 wrap-break-word">{{ order().comment }}</p>
       </div>
     }
 

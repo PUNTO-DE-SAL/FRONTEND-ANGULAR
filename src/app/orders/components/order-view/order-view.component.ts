@@ -131,11 +131,11 @@ export class OrderViewComponent {
   }
 
   protected openPayment() {
-    const { id, tableId } = this.activeOrder();
+    const { id, tableNumber } = this.activeOrder();
     this.culqiOrder.set(this.pendingQr());
     this.paymentRequest.set({
       amount: this.total(),
-      description: `Orden ${id} - Mesa ${tableId}`,
+      description: `Orden ${id} - Mesa ${tableNumber}`,
       orderNumber: id,
       confirm: true,
       currencyIsoCode: 'PEN',

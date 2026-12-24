@@ -38,6 +38,8 @@ export interface ContentOrder {
   comment: string;
   paid: boolean;
   tableId: number;
+  /** Lo que ve el usuario. El id no coincide con el número en las mesas nuevas o renumeradas. */
+  tableNumber: string;
   totalItems: number;
   totalPrice: number;
   createdAt: Date;

@@ -272,8 +272,8 @@
             </div>
           </div>
         } @else if (walletQrResource.isLoading()) {
-          <div class="flex justify-center py-8">
-            <span class="loading loading-spinner loading-lg text-brand"></span>
+          <div class="flex justify-center py-4">
+            <div class="skeleton h-56 w-56" role="status" aria-label="Cargando QR"></div>
           </div>
         } @else if (walletQrResource.hasValue()) {
           <div class="pds-alert-warning">
@@ -596,7 +596,7 @@
             <div class="flex justify-between text-sm">
               <span class="text-green-400">Mesa</span>
               <span class="text-green-400"
-                >Mesa {{ payment.order.tableId }}</span
+                >Mesa {{ payment.order.tableNumber }}</span
               >
             </div>
           }

@@ -58,6 +58,7 @@ export interface Order {
   paidAt: Date;
   productOrders: ProductOrder[];
   tableId: number;
+  tableNumber: string;
   totalItems: number;
   totalPrice: number;
   updatedAt: Date;
