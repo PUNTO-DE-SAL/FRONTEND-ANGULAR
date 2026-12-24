@@ -1,29 +1,24 @@
 import { DOCUMENT } from '@angular/common';
-import { DestroyRef, inject, Service, signal } from '@angular/core';
+import { DestroyRef, inject, Service } from '@angular/core';
 
 import { AuthService } from '@auth/services/auth.service';
 
-const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutos de inactividad
-const WARNING_SECONDS = 60; // advertir el último minuto
+/** Tiempo sin tener el sistema a la vista tras el que se cierra la sesión */
+const AWAY_TIMEOUT_MS = 10 * 60 * 1000;
 const TICK_MS = 1000;
+/** Espera entre intentos de renovación si no hay conexión */
+const RENEW_RETRY_MS = 15_000;
+/** Compartido entre pestañas: una olvidada no debe cerrar la que está en uso */
+const LAST_SEEN_KEY = 'pds-last-seen';
 
-const TRACKED_EVENTS = [
-  'mousemove', 'mousedown', 'keydown',
-  'touchstart', 'scroll', 'click', 'wheel',
-] as const;
-
+/** Mantiene la sesión mientras la página esté a la vista y la cierra si se deja de ver. */
 @Service()
 export class InactivityService {
   private readonly doc = inject(DOCUMENT);
   private readonly authService = inject(AuthService);
 
-  private lastActivity = Date.now();
+  private nextRenewal = 0;
   private tracking?: AbortController;
-
-  /** Muestra el toast de advertencia (último minuto) */
-  readonly warningActive = signal(false);
-  /** Segundos restantes mostrados en el countdown */
-  readonly countdown = signal(WARNING_SECONDS);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stop());
@@ -33,15 +28,14 @@ export class InactivityService {
   start(): void {
     if (this.tracking) return;
 
-    // Tras volver a iniciar sesión no debe contar la inactividad anterior
-    this.lastActivity = Date.now();
+    // Tras volver a iniciar sesión no debe contar el tiempo anterior
+    this.markSeen();
+    this.nextRenewal = 0;
     this.tracking = new AbortController();
     const { signal: aborted } = this.tracking;
-    const onActivity = () => (this.lastActivity = Date.now());
-    for (const event of TRACKED_EVENTS) {
-      this.doc.addEventListener(event, onActivity, { passive: true, signal: aborted });
-    }
 
+    // El navegador frena los temporizadores en segundo plano: al volver se revisa enseguida
+    this.doc.addEventListener('visibilitychange', () => this.tick(), { signal: aborted });
     const interval = setInterval(() => this.tick(), TICK_MS);
     aborted.addEventListener('abort', () => clearInterval(interval));
   }
@@ -51,27 +45,41 @@ export class InactivityService {
     this.tracking = undefined;
   }
 
-  /** El usuario confirmó que quiere seguir — reinicia el temporizador */
-  extendSession(): void {
-    this.lastActivity = Date.now();
-    this.warn(null);
-  }
-
   private tick(): void {
-    const secondsLeft = Math.ceil((INACTIVITY_TIMEOUT_MS - (Date.now() - this.lastActivity)) / 1000);
-    if (secondsLeft <= 0) this.expire();
-    else this.warn(secondsLeft <= WARNING_SECONDS ? secondsLeft : null);
+    // Antes de contar la visita actual: el equipo pudo estar suspendido
+    if (Date.now() - this.lastSeen() >= AWAY_TIMEOUT_MS) {
+      this.stop();
+      // Limpia el estado de auth pero NO navega — el modal maneja la confirmación
+      this.authService.expireByInactivity();
+      return;
+    }
+    if (this.doc.visibilityState !== 'visible') return;
+
+    this.markSeen();
+    this.renewToken();
   }
 
-  private warn(secondsLeft: number | null): void {
-    this.warningActive.set(secondsLeft !== null);
-    this.countdown.set(secondsLeft ?? WARNING_SECONDS);
+  private renewToken(): void {
+    if (Date.now() < this.nextRenewal || !this.authService.isAccessTokenExpiringSoon()) return;
+
+    this.nextRenewal = Date.now() + RENEW_RETRY_MS;
+    this.authService.refreshAccessToken().subscribe({
+      next: (renewed) => {
+        // Sin tracking la sesión ya se cerró a propósito
+        if (!renewed && this.tracking) {
+          this.stop();
+          this.authService.invalidateFromExternal();
+        }
+      },
+      error: () => {}, // Sin conexión: se reintenta
+    });
   }
 
-  private expire(): void {
-    this.stop();
-    this.warningActive.set(false);
-    // Limpia el estado de auth pero NO navega — el modal maneja la confirmación
-    this.authService.expireByInactivity();
+  private markSeen(): void {
+    localStorage.setItem(LAST_SEEN_KEY, String(Date.now()));
+  }
+
+  private lastSeen(): number {
+    return Number(localStorage.getItem(LAST_SEEN_KEY)) || Date.now();
   }
 }
