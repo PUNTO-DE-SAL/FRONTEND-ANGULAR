@@ -33,14 +33,44 @@
       </button>
     </div>
   } @else {
+    <div class="pds-filters">
+      <div class="pds-search">
+        <span class="pds-search-icon fa-solid fa-magnifying-glass"></span>
+        <input
+          #searchInput
+          type="text"
+          aria-label="Buscar pensionista"
+          placeholder="Buscar por nombre o teléfono..."
+          class="pds-search-input"
+          [value]="search()"
+          (input)="search.set(searchInput.value)"
+        />
+      </div>
+      <div class="flex h-11 bg-background rounded-lg border border-border p-1 gap-1">
+        @for (option of filterOptions; track option.value) {
+          <button
+            type="button"
+            class="flex-1 px-3 rounded-md text-sm font-medium whitespace-nowrap transition-colors {{
+              filter() === option.value ? 'bg-brand text-white' : 'text-text-secondary hover:text-text-primary'
+            }}"
+            [attr.aria-pressed]="filter() === option.value"
+            (click)="filter.set(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+    </div>
     <div class="space-y-3">
-      @for (p of pensionistas(); track p.id) {
+      @for (p of visible(); track p.id) {
         <app-pensionista-card
           [pensionista]="p"
           (edit)="openEdit($event)"
           (renew)="renewTarget.set($event)"
           (historial)="historialTarget.set($event)"
         />
+      } @empty {
+        <p class="py-10 text-center text-text-secondary">Ningún pensionista coincide con la búsqueda.</p>
       }
     </div>
   }

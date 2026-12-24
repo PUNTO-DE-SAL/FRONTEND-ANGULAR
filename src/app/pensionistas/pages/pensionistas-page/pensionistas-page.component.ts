@@ -12,6 +12,9 @@ import { PensionistaFormModalComponent } from '@pensionistas/components/pensioni
 import { PensionistaRenewModalComponent } from '@pensionistas/components/pensionista-renew-modal/pensionista-renew-modal.component';
 import { PensionistaHistorialModalComponent } from '@pensionistas/components/pensionista-historial-modal/pensionista-historial-modal.component';
 import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
+import { matchesSearch } from '@shared/utils/search.utils';
+
+type PensionistaFilter = 'all' | 'active' | 'no-credits';
 
 @Component({
   selector: 'app-pensionistas-page',
@@ -35,6 +38,22 @@ export default class PensionistasPageComponent {
   pensionistas = computed(() => valueOr<RESTPensionista | null>(this.pensionistasResource, null)?.content ?? []);
   activos      = computed(() => this.pensionistas().filter(p => p.active).length);
   sinCreditos  = computed(() => this.pensionistas().filter(p => p.creditsRemaining === 0).length);
+
+  /** La lista ya está cargada completa: se filtra aquí mismo. */
+  protected readonly search = signal('');
+  protected readonly filter = signal<PensionistaFilter>('all');
+  protected readonly filterOptions: { value: PensionistaFilter; label: string }[] = [
+    { value: 'all', label: 'Todos' },
+    { value: 'active', label: 'Activos' },
+    { value: 'no-credits', label: 'Sin créditos' },
+  ];
+  protected readonly visible = computed(() =>
+    this.pensionistas().filter(
+      (p) =>
+        matchesSearch(`${p.name} ${p.phone ?? ''}`, this.search()) &&
+        (this.filter() === 'all' || (this.filter() === 'active' ? p.active : p.creditsRemaining === 0)),
+    ),
+  );
 
   showForm     = signal(false);
   editTarget   = signal<Pensionista | null>(null);
