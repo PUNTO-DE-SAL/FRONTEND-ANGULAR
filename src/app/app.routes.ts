@@ -108,6 +108,13 @@ export const routes: Routes = [
       },
 
       {
+        path: 'personal',
+        canActivate: [RoleGuard],
+        data: { roles: ['ADMINISTRADOR'] },
+        loadComponent: () => import('./staff/pages/staff-page/staff-page.component'),
+      },
+
+      {
         path: 'profile',
         loadComponent: () =>
           import('./profile/pages/profile-page/profile-page.component').then(

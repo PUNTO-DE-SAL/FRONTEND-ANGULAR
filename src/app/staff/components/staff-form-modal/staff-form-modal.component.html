@@ -1,0 +1,120 @@
+<div class="pds-modal-overlay" (click)="cancelled.emit()">
+  <form
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="staff-form-title"
+    class="pds-modal max-w-lg"
+    autocomplete="off"
+    [formRoot]="staffForm"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="pds-modal-header justify-between">
+      <h2 id="staff-form-title" class="pds-modal-title">
+        {{ member() ? "Editar cuenta" : "Nueva cuenta" }}
+      </h2>
+      <button type="button" class="pds-modal-close" aria-label="Cerrar" (click)="cancelled.emit()">
+        <span class="fa-solid fa-xmark"></span>
+      </button>
+    </div>
+
+    <div class="pds-modal-body space-y-4">
+      <div class="grid sm:grid-cols-2 gap-x-3 gap-y-4">
+        <div>
+          <label class="pds-label" for="staff-name">Nombre</label>
+          <input id="staff-name" type="text" autocomplete="off" class="pds-input" [formField]="staffForm.name" />
+          <app-field-error [state]="staffForm.name()" />
+        </div>
+        <div>
+          <label class="pds-label" for="staff-lastname">Apellido</label>
+          <input id="staff-lastname" type="text" autocomplete="off" class="pds-input" [formField]="staffForm.lastname" />
+          <app-field-error [state]="staffForm.lastname()" />
+        </div>
+        <div>
+          <label class="pds-label" for="staff-phone">Teléfono</label>
+          <input id="staff-phone" type="text" inputmode="numeric" autocomplete="off" placeholder="9 dígitos" class="pds-input" [formField]="staffForm.phone" />
+          <app-field-error [state]="staffForm.phone()" />
+        </div>
+        <div>
+          <label class="pds-label" for="staff-email">Correo</label>
+          <input id="staff-email" type="email" autocomplete="off" class="pds-input" [formField]="staffForm.email" />
+          <app-field-error [state]="staffForm.email()" />
+        </div>
+      </div>
+
+      <div>
+        <label class="pds-label" for="staff-role">Puesto</label>
+        <div class="relative">
+          <select id="staff-role" class="pds-select" [formField]="staffForm.role">
+            @for (role of roles; track role) {
+              <option [value]="role">{{ roleLabels[role] }}</option>
+            }
+          </select>
+          <span
+            class="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text-muted text-sm"
+          ></span>
+        </div>
+        <p class="text-sm text-text-muted mt-1.5">{{ roleHints[staffForm.role().value()] }}</p>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-x-3 gap-y-4">
+        <div>
+          <label class="pds-label" for="staff-username">Usuario</label>
+          <input id="staff-username" type="text" autocomplete="off" autocapitalize="none" class="pds-input" [formField]="staffForm.username" />
+          <app-field-error [state]="staffForm.username()" />
+        </div>
+        <div>
+          <label class="pds-label" for="staff-password">
+            {{ member() ? "Nueva contraseña" : "Contraseña" }}
+          </label>
+          <div class="relative">
+            <input
+              id="staff-password"
+              [type]="showPassword() ? 'text' : 'password'"
+              autocomplete="new-password"
+              [attr.placeholder]="member() ? 'Sin cambios' : null"
+              class="pds-input pr-11"
+              [formField]="staffForm.password"
+            />
+            <button
+              type="button"
+              class="absolute inset-y-0 right-0 w-11 text-text-muted hover:text-text-primary transition-colors"
+              [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              (click)="showPassword.set(!showPassword())"
+            >
+              <span class="fa-solid text-sm {{ showPassword() ? 'fa-eye-slash' : 'fa-eye' }}"></span>
+            </button>
+          </div>
+          <app-field-error [state]="staffForm.password()" />
+        </div>
+      </div>
+
+      @if (isOwn()) {
+        <p class="text-sm text-text-muted">
+          Esta es tu cuenta: tu usuario y contraseña se cambian en Perfil.
+        </p>
+      } @else if (member()) {
+        <label class="flex items-start gap-3 cursor-pointer">
+          <input id="staff-active" type="checkbox" class="toggle toggle-sm mt-0.5" [formField]="staffForm.active" />
+          <span>
+            <span class="block text-sm font-medium text-text-primary">Puede entrar al sistema</span>
+            <span class="block text-sm text-text-muted">
+              Si lo desactivas, su sesión se cierra y sus ventas se conservan.
+            </span>
+          </span>
+        </label>
+      }
+
+      <app-field-error [state]="staffForm()" />
+    </div>
+
+    <div class="pds-modal-footer">
+      <button type="button" class="pds-btn-secondary btn-sm" (click)="cancelled.emit()">Cancelar</button>
+      <button type="submit" class="pds-btn-primary btn-sm" [disabled]="staffForm().submitting()">
+        @if (staffForm().submitting()) {
+          <span class="loading loading-spinner loading-sm"></span>
+        }
+        Guardar
+      </button>
+    </div>
+  </form>
+</div>
