@@ -15,6 +15,10 @@ export class ClientFormModalComponent {
   readonly saved = output<void>();
   readonly cancel = output<void>();
 
+  protected readonly consulted = computed(() => {
+    const client = this.client();
+    return client?.documentVerified ? client.documentNumber : null;
+  });
   protected readonly initialData = computed(() => {
     const client = this.client();
     return client ? ClientMapper.toCreateRequest(client) : null;

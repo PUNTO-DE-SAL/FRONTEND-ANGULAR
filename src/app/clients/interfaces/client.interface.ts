@@ -22,6 +22,8 @@ export interface Client {
   phone: string;
   documentNumber: string;
   documentType: DocumentType;
+  /** El documento se consultó en RENIEC o SUNAT; al cobrar es obligatorio. */
+  documentVerified: boolean;
   email: string;
   departament: string; // typo comes from backend field name
   province: string;

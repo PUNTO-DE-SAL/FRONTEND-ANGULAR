@@ -1,55 +1,4 @@
 <form class="space-y-4" [formRoot]="clientForm">
-  <!-- N° Documento + autocompletar (solo en creación) -->
-  @if (!isEditMode()) {
-    <div>
-      <label class="block text-sm font-medium text-text-secondary mb-1">
-        N° Documento (DNI / RUC)
-      </label>
-      <div class="flex gap-2">
-        <input
-          type="text"
-          class="flex-1 min-w-0 px-3 py-2 bg-background border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand transition-colors font-mono"
-          placeholder="Ej: 12345678"
-          [formField]="clientForm.documentNumber"
-        />
-        <button
-          class="px-3 py-2 bg-brand/10 text-brand border border-brand/20 rounded-lg text-sm font-medium hover:bg-brand/20 transition-colors disabled:opacity-50 shrink-0"
-          type="button"
-          (click)="lookupDocument()"
-          [disabled]="isLookingUp()"
-        >
-          @if (isLookingUp()) {
-            <span class="fa-solid fa-spinner animate-spin"></span>
-          } @else {
-            <span class="fa-solid fa-wand-magic-sparkles"></span>
-          }
-          Autocompletar
-        </button>
-      </div>
-      @if (lookupDone()) {
-        <p class="text-sm text-status-ready mt-1">
-          <span class="fa-solid fa-check mr-1"></span>Datos cargados desde
-          Factiliza
-        </p>
-      }
-    </div>
-  }
-
-  <!-- N° Documento (edición) -->
-  @if (isEditMode()) {
-    <div>
-      <label class="block text-sm font-medium text-text-secondary mb-1"
-        >N° Documento</label
-      >
-      <input
-        type="text"
-        class="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand transition-colors font-mono"
-        placeholder="DNI o RUC"
-        [formField]="clientForm.documentNumber"
-      />
-    </div>
-  }
-
   <!-- Nombre y Apellido -->
   <div class="grid grid-cols-2 gap-3">
     <div>
@@ -75,6 +24,46 @@
         [formField]="clientForm.lastname"
       />
     </div>
+  </div>
+
+  <!-- Documento: opcional, con consulta a RENIEC o SUNAT -->
+  <div>
+    <label class="block text-sm font-medium text-text-secondary mb-1" for="client-document">
+      DNI o RUC <span class="text-text-muted font-normal">(opcional)</span>
+    </label>
+    <div class="flex gap-2">
+      <input
+        id="client-document"
+        type="text"
+        inputmode="numeric"
+        class="flex-1 min-w-0 px-3 py-2 bg-background border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand transition-colors font-mono"
+        placeholder="Ej: 12345678"
+        [formField]="clientForm.documentNumber"
+      />
+      <button
+        class="px-3 py-2 bg-brand/10 text-brand border border-brand/20 rounded-lg text-sm font-medium hover:bg-brand/20 transition-colors disabled:opacity-50 shrink-0"
+        type="button"
+        (click)="lookupDocument()"
+        [disabled]="isLookingUp() || !document() || isConsulted()"
+      >
+        @if (isLookingUp()) {
+          <span class="fa-solid fa-spinner animate-spin"></span>
+        } @else {
+          <span class="fa-solid fa-magnifying-glass"></span>
+        }
+        Consultar
+      </button>
+    </div>
+    @if (isConsulted()) {
+      <p class="text-sm text-status-ready mt-1">
+        <span class="fa-solid fa-check mr-1"></span>Documento consultado
+      </p>
+    } @else if (document() && !requireLookup()) {
+      <p class="text-sm text-text-muted mt-1">
+        Puedes guardarlo sin consultar; se pedirá la consulta al cobrar.
+      </p>
+    }
+    <app-field-error [state]="clientForm.documentNumber()" />
   </div>
 
   <!-- Teléfono y Email -->

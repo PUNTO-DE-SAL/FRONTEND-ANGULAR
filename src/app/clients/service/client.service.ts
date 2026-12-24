@@ -1,6 +1,6 @@
 import { Service, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { catchError, map, Observable, throwError } from 'rxjs';
+import { catchError, map, Observable, switchMap, throwError } from 'rxjs';
 import { environment } from '@src/environments/environment';
 import {
   Client,
@@ -52,7 +52,7 @@ export class ClientService {
         catchError((error) => {
           console.error('Error consulting document:', error);
           return throwError(
-            () => new Error('Error al consultar el documento. Intenta nuevamente.')
+            () => new Error('No se pudo consultar el documento. Revisa que el número sea correcto.')
           );
         }),
         map(({ success, message, data }) => {
@@ -62,6 +62,20 @@ export class ClientService {
           return ClientMapper.fromDocument(documentNumber, kind, data);
         })
       );
+  }
+
+  /** Como lookupDocument, pero sin gastar la consulta si el documento ya es de otro cliente guardado. */
+  lookupNewDocument(documentNumber: string, clientId?: number): Observable<CreateClientRequest> {
+    return this.findMatching(documentNumber).pipe(
+      switchMap((clients) => {
+        const owner = clients.find(
+          (client) => client.documentNumber === documentNumber && client.id !== clientId,
+        );
+        return owner
+          ? throwError(() => new Error(`Ese documento ya es de ${ClientMapper.getFullName(owner)}`))
+          : this.lookupDocument(documentNumber);
+      }),
+    );
   }
 
   /** Clientes cuyo nombre, apellido o documento contiene el texto (hasta 50), como una sola página. */

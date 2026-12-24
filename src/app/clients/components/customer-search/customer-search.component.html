@@ -18,7 +18,7 @@
       aria-label="Cliente"
       autocomplete="off"
       class="input input-md w-full bg-background-secondary border-border text-text-primary focus:border-brand transition-colors"
-      placeholder="Buscar o crear cliente..."
+      placeholder="Escribe el nombre..."
       [value]="query()"
       (input)="onQuery($event)"
       (blur)="touch.emit()"
@@ -41,25 +41,29 @@
             (click)="select(customer)"
           >
             <i class="fa-solid fa-user text-text-muted text-sm shrink-0"></i>
-            <span class="font-ui text-sm text-text-primary">{{ customer.name }}</span>
+            <span class="font-ui text-sm text-text-primary">{{ customer.name }} {{ customer.lastname }}</span>
             @if (customer.phone) {
               <span class="font-mono text-sm text-text-muted ml-auto">{{ customer.phone }}</span>
             }
           </button>
         }
-        <button
-          type="button"
-          class="w-full px-3 py-2.5 text-left flex items-center gap-2 hover:bg-background-secondary transition-colors border-t border-border text-brand"
-          [disabled]="creating()"
-          (click)="create()"
-        >
-          @if (creating()) {
-            <span class="loading loading-spinner loading-xs"></span>
-          } @else {
-            <i class="fa-solid fa-plus text-sm shrink-0"></i>
-          }
-          <span class="font-ui text-sm">Crear "{{ query() }}"</span>
-        </button>
+        @if (canCreate()) {
+          <button
+            type="button"
+            class="w-full px-3 py-2.5 text-left flex items-center gap-2 hover:bg-background-secondary transition-colors border-t border-border text-brand"
+            [disabled]="creating()"
+            (click)="create()"
+          >
+            @if (creating()) {
+              <span class="loading loading-spinner loading-xs"></span>
+            } @else {
+              <i class="fa-solid fa-plus text-sm shrink-0"></i>
+            }
+            <span class="font-ui text-sm">Crear "{{ query() }}"</span>
+          </button>
+        } @else if (results.hasValue() && !customers().length) {
+          <p class="px-3 py-2.5 text-sm text-text-muted">Sin resultados. Escribe un nombre para crearlo.</p>
+        }
         @if (createError()) {
           <p role="alert" class="px-3 pb-2.5 text-sm text-status-cancelled">{{ createError() }}</p>
         }

@@ -41,19 +41,34 @@
                   class="pds-btn-primary btn-sm"
                   (click)="startClientCreation()"
                   [disabled]="isLookingUp()"
-                  title="Crear nuevo cliente"
                 >
                   @if (isLookingUp()) {
                     <span class="loading loading-spinner loading-sm"></span>
                   } @else {
-                    <span class="fa-solid fa-plus"></span>
+                    <span class="fa-solid fa-magnifying-glass"></span>
                   }
+                  Consultar
                 </button>
               }
             </div>
             <p class="text-sm text-text-muted mt-1">
-              Ingresa al menos 3 caracteres para buscar
+              Basta con el nombre. Un DNI o RUC nuevo se consulta en RENIEC o SUNAT.
             </p>
+            @if (newName(); as name) {
+              <button
+                type="button"
+                class="pds-btn-secondary btn-sm mt-2 max-w-full"
+                (click)="createWithName(name)"
+                [disabled]="creating()"
+              >
+                @if (creating()) {
+                  <span class="loading loading-spinner loading-sm"></span>
+                } @else {
+                  <span class="fa-solid fa-user-plus"></span>
+                }
+                <span class="truncate">Usar "{{ name }}" solo con su nombre</span>
+              </button>
+            }
           </div>
         }
 
@@ -78,12 +93,15 @@
           <div class="pds-info-panel">
             <h4 class="pds-card-title mb-4 flex items-center gap-2">
               <span class="fa-solid fa-user-plus text-brand"></span>
-              Confirmar Nuevo Cliente
+              {{ editing() ? "Documento del cliente" : "Confirmar Nuevo Cliente" }}
             </h4>
             <app-client-form-inline
               [initialData]="createInitialData()"
-              (saved)="onClientCreated($event)"
-              (cancel)="createInitialData.set(null)"
+              [editClientId]="editing()?.id"
+              [consulted]="consulted()"
+              [requireLookup]="true"
+              (saved)="choose($event)"
+              (cancel)="closeForm()"
             />
           </div>
         }
@@ -142,6 +160,14 @@
       <!-- Footer (solo en modo selección, no en creación) -->
       @if (!createInitialData()) {
         <div class="pds-modal-footer">
+          @if (selectedClient(); as client) {
+            @if (!client.documentNumber) {
+              <button class="pds-btn-secondary" (click)="editDocument(client)">
+                <span class="fa-solid fa-id-card"></span>
+                Agregar DNI
+              </button>
+            }
+          }
           <button class="pds-btn-secondary" (click)="close()">Cancelar</button>
           <button
             class="pds-btn-primary disabled:opacity-50"
@@ -149,7 +175,7 @@
             (click)="onConfirm()"
           >
             <span class="fa-solid fa-check"></span>
-            Confirmar Cliente
+            {{ needsLookup() ? "Consultar documento" : "Confirmar Cliente" }}
           </button>
         </div>
       }
