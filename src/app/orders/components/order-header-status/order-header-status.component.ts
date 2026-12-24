@@ -30,9 +30,9 @@ export class OrderStatusComponent {
       icon: 'fa-solid fa-list',
     },
     {
-      status: OrderStatus.COMPLETED,
-      label: 'Completado',
-      colorClass: 'text-status-completed',
+      status: OrderStatus.PENDING,
+      label: 'Pendiente',
+      colorClass: 'text-status-pending',
     },
     {
       status: OrderStatus.PREPARING,
@@ -40,9 +40,14 @@ export class OrderStatusComponent {
       colorClass: 'text-status-preparing',
     },
     {
-      status: OrderStatus.PENDING,
-      label: 'Pendiente',
-      colorClass: 'text-status-pending',
+      status: OrderStatus.READY,
+      label: 'Listo',
+      colorClass: 'text-status-ready',
+    },
+    {
+      status: OrderStatus.DELIVERED,
+      label: 'Por cobrar',
+      colorClass: 'text-status-delivered',
     },
     {
       status: OrderStatus.PAID,
@@ -50,9 +55,9 @@ export class OrderStatusComponent {
       colorClass: 'text-status-paid',
     },
     {
-      status: OrderStatus.READY,
-      label: 'Listo',
-      colorClass: 'text-status-ready',
+      status: OrderStatus.CANCELLED,
+      label: 'Cancelado',
+      colorClass: 'text-status-cancelled',
     },
   ];
 }

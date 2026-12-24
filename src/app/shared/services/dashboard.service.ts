@@ -3,7 +3,7 @@ import { inject, Service } from '@angular/core';
 import { catchError, forkJoin, map, Observable, of, throwError } from 'rxjs';
 
 import { environment } from '@environments/environment';
-import { ContentOrder, OrderStatus, RESTOrder } from '@src/app/orders/interfaces/order.interface';
+import { ContentOrder, OPEN_STATUSES, OrderStatus, RESTOrder } from '@src/app/orders/interfaces/order.interface';
 import { RESTTable, TableStatus } from '@src/app/tables/interfaces/table.interface';
 import { ContentPayment, RESTPayment } from '@src/app/payments/interfaces/payments.inteface';
 
@@ -16,7 +16,8 @@ export interface DashboardStats {
   todayRevenue:      number;
   occupiedTables:    number;
   totalTables:       number;
-  completedToday:    number;
+  unpaidOrders:      number;
+  unpaidTotal:       number;
 }
 
 /** Un rol sin permiso ve esa sección vacía; cualquier otro fallo se muestra en vez de parecer un cero. */
@@ -42,13 +43,7 @@ export class DashboardService {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
-        const completedToday = recentOrders.filter(o => {
-          const created = new Date(o.createdAt);
-          return (
-            o.orderStatus === OrderStatus.COMPLETED &&
-            created >= today
-          );
-        }).length;
+        const unpaid = activeOrders.filter(o => o.orderStatus === OrderStatus.DELIVERED);
 
         const todayPayments = recentPayments.filter(
           p => p.paidAt && new Date(p.paidAt) >= today
@@ -79,19 +74,19 @@ export class DashboardService {
           todayRevenue,
           occupiedTables,
           totalTables: tables.totalElements,
-          completedToday,
+          unpaidOrders: unpaid.length,
+          unpaidTotal: unpaid.reduce((sum, o) => sum + o.totalPrice, 0),
         } satisfies DashboardStats;
       })
     );
   }
 
-  /** Pedidos activos: PENDING + PREPARING + READY */
+  /** Pedidos sin cerrar */
   private fetchActiveOrders(): Observable<ContentOrder[]> {
-    const statuses = [OrderStatus.PENDING, OrderStatus.PREPARING, OrderStatus.READY];
     return this.http
       .post<RESTOrder>(
         `${this.api}/orders/filter-array-status`,
-        statuses,
+        OPEN_STATUSES,
         { params: { page: 1, limit: 50, direction: 'ASC', sortField: 'createdAt' } }
       )
       .pipe(

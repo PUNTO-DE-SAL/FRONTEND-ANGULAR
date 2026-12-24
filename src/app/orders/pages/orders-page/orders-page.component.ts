@@ -1,16 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { firstValueFrom } from 'rxjs';
 
 import { KpiCardComponent } from '@shared/components/kpi-card/kpi-card.component';
 import { PaginationService } from '@shared/components/pagination/pagination.service';
-import { NotificationService } from '@shared/services/notification.service';
 import { OrderSyncService } from '@shared/services/order-sync.service';
 import { errorMessage } from '@shared/utils/http-error.utils';
 import { debouncedSignal, valueOr } from '@shared/utils/resource.utils';
 import { OrderStatusComponent } from '../../components/order-header-status/order-header-status.component';
 import { OrderListComponent } from '../../components/order-list/order-list.component';
-import { OrderStatus, RESTOrder, UUID } from '../../interfaces/order.interface';
+import { OrderStatus, RESTOrder } from '../../interfaces/order.interface';
 import { OrderService } from '../../services/order.service';
 
 @Component({
@@ -21,7 +19,6 @@ import { OrderService } from '../../services/order.service';
 export default class OrdersPageComponent {
   private readonly orderService = inject(OrderService);
   private readonly orderSync = inject(OrderSyncService);
-  private readonly notifications = inject(NotificationService);
   private readonly pagination = inject(PaginationService);
 
   protected readonly currentPage = this.pagination.currentPage;
@@ -49,6 +46,7 @@ export default class OrdersPageComponent {
   protected readonly pendingCount = computed(() => this.count(OrderStatus.PENDING));
   protected readonly preparingCount = computed(() => this.count(OrderStatus.PREPARING));
   protected readonly readyCount = computed(() => this.count(OrderStatus.READY));
+  protected readonly deliveredCount = computed(() => this.count(OrderStatus.DELIVERED));
   protected readonly loadError = computed(() => {
     const error = this.orderResource.error();
     return error ? errorMessage(error, 'Error al cargar las órdenes') : null;
@@ -68,19 +66,6 @@ export default class OrdersPageComponent {
   protected onTableSearch(table: number | null) {
     this.tableNumber.set(table);
     this.pagination.resetPage();
-  }
-
-  protected async onStatusChange(orderId: UUID, newStatus: OrderStatus) {
-    try {
-      await firstValueFrom(this.orderService.updateOrderStatus(orderId, newStatus));
-      // El aviso también recarga esta lista
-      this.orderSync.notifyStatusChange(orderId);
-    } catch (error) {
-      this.notifications.showError(
-        'Error en el pedido',
-        errorMessage(error, 'Error al actualizar el estado de la orden'),
-      );
-    }
   }
 
   private count(status: OrderStatus): number {

@@ -58,6 +58,21 @@
               </p>
             </div>
           }
+
+          @if (activeOrder().orderStatus === orderStatus.CANCELLED) {
+            <div class="sm:col-span-2 flex gap-2">
+              <span class="text-text-muted w-24 shrink-0">Cancelado</span>
+              <p class="text-text-primary flex-1">
+                {{ activeOrder().cancelReason || "Sin motivo registrado" }}
+                @if (activeOrder().cancelledBy) {
+                  <span class="text-text-muted">
+                    — {{ activeOrder().cancelledBy }},
+                    {{ activeOrder().cancelledAt | date: "dd/MM HH:mm" }}
+                  </span>
+                }
+              </p>
+            </div>
+          }
         </div>
       </section>
 
@@ -123,7 +138,7 @@
           @if (existingPayment.status() === 'loading') {
             <!-- Verificando si ya existe un pago... -->
             <button
-              class="flex-1 btn h-11 bg-surface border-border text-text-secondary gap-2"
+              class="sm:flex-1 btn h-11 bg-surface border-border text-text-secondary gap-2"
               disabled
             >
               <span class="loading loading-spinner loading-sm"></span>
@@ -132,7 +147,7 @@
           } @else if (isPaid()) {
             <!-- Pago ya registrado → redirigir a pagos -->
             <button
-              class="flex-1 btn h-11 bg-brand hover:bg-brand-dark text-white border-0 gap-2 transition-all"
+              class="sm:flex-1 btn h-11 bg-brand hover:bg-brand-dark text-white border-0 gap-2 transition-all"
               (click)="viewExistingPayment()"
             >
               <span class="fa-solid fa-receipt text-sm"></span>
@@ -141,7 +156,7 @@
           } @else {
             <!-- Sin pago → procesar -->
             <button
-              class="flex-1 btn h-11 text-white border-0 gap-2 transition-all
+              class="sm:flex-1 btn h-11 text-white border-0 gap-2 transition-all
                 {{
                 culqiOrder()
                   ? 'bg-brand hover:bg-brand-dark'
@@ -160,9 +175,20 @@
           }
         }
 
-        @if (!isAtm()) {
+        @if (canDeliver()) {
           <button
-            class="flex-1 btn h-11 bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-nav gap-2 transition-all"
+            class="sm:flex-1 btn h-11 bg-status-to-ready hover:opacity-90 text-white border-0 font-semibold gap-2 transition-all"
+            [disabled]="isSaving()"
+            (click)="deliver()"
+          >
+            <span class="fa-solid fa-bell-concierge text-sm"></span>
+            Marcar entregado
+          </button>
+        }
+
+        @if (!isAtm() && isOpen()) {
+          <button
+            class="sm:flex-1 btn h-11 bg-surface border-border text-text-secondary hover:text-text-primary hover:bg-surface-nav gap-2 transition-all"
             (click)="showConfirmModifyModal.set(true)"
           >
             <span class="fa-solid fa-pen-to-square text-sm"></span>
@@ -170,9 +196,9 @@
           </button>
         }
 
-        @if (activeOrder().orderStatus === orderStatus.PAID) {
+        @if (activeOrder().orderStatus === orderStatus.PAID && isCashier()) {
           <button
-            class="flex-1 btn h-11 bg-brand hover:bg-brand-dark text-white border-0 gap-2 transition-all"
+            class="sm:flex-1 btn h-11 bg-brand hover:bg-brand-dark text-white border-0 gap-2 transition-all"
             (click)="viewExistingPayment()"
           >
             <span class="fa-solid fa-receipt text-sm"></span>
@@ -180,16 +206,35 @@
           </button>
         }
 
-        @if (activeOrder().orderStatus !== orderStatus.PAID && !(isAtm() && isPaid())) {
+        @if (isOpen() && isCashier()) {
           <button
-            class="flex-1 btn h-11 bg-status-to-ready hover:opacity-90 text-white border-0 font-semibold gap-2 transition-all"
-            (click)="showConfirmModal.set(true)"
+            class="btn h-11 bg-transparent border-red-500/40 text-red-400 hover:bg-red-500/10 gap-2 transition-all"
+            [disabled]="isSaving()"
+            (click)="showCancelModal.set(true)"
           >
-            <span class="fa-solid fa-check text-sm"></span>
-            {{ textConfirm() }}
+            <span class="fa-solid fa-ban text-sm"></span>
+            Cancelar pedido
           </button>
         }
       </div>
+
+      @if (isOpen() && !canProcessPayment()) {
+        <p class="pds-alert-info text-sm">
+          <span class="fa-solid fa-circle-info shrink-0"></span>
+          @if (inKitchen()) {
+            En cocina. Se podrá cobrar cuando se entregue en la mesa.
+          } @else if (activeOrder().orderStatus === orderStatus.READY) {
+            Listo en cocina: falta llevarlo a la mesa.
+          } @else {
+            Entregado: falta cobrarlo en caja.
+          }
+        </p>
+      } @else if (canProcessPayment() && !isAtm()) {
+        <p class="pds-alert-info text-sm">
+          <span class="fa-solid fa-circle-info shrink-0"></span>
+          Entregado: se cobra desde Pedidos.
+        </p>
+      }
     </main>
   </div>
 </div>
@@ -200,7 +245,7 @@
     [paymentRequest]="request"
     [existingOrder]="culqiOrder()"
     (qrChange)="onQrChange($event)"
-    (cashPaid)="onCashPaid($event)"
+    (manualPaid)="onManualPaid($event)"
     (closed)="paymentRequest.set(null)"
   />
 }
@@ -212,10 +257,11 @@
   (cancel)="showConfirmModifyModal.set(false)"
 />
 
-<app-confirm-status-modal
-  [isOpen]="showConfirmModal()"
-  [orderId]="activeOrder().id"
-  [confirmText]="textConfirm()"
-  (confirm)="confirmStatusChange(changeStatusQuery())"
-  (cancel)="showConfirmModal.set(false)"
-/>
+@if (showCancelModal()) {
+  <app-cancel-order-modal
+    [tableId]="activeOrder().tableId"
+    [cooked]="activeOrder().orderStatus !== orderStatus.PENDING"
+    (confirm)="showCancelModal.set(false); cancelOrder($event)"
+    (closed)="showCancelModal.set(false)"
+  />
+}

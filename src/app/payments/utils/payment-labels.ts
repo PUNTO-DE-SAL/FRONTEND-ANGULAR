@@ -1,7 +1,15 @@
 import { PaymentType } from '../interfaces/payments.inteface';
 
+/**
+ * Culqi está oculto por ahora. Para volver a ofrecerlo: `true` aquí y
+ * `CULQI_ENABLED=true` en el backend.
+ */
+export const CULQI_ENABLED: boolean = false;
+
 export const PAYMENT_TYPE_LABELS: Record<PaymentType, string> = {
-  [PaymentType.MOBILE_WALLET]: 'Billetera Digital',
+  [PaymentType.MOBILE_WALLET]: 'QR de Culqi',
+  [PaymentType.YAPE]: 'Yape',
+  [PaymentType.PLIN]: 'Plin',
   [PaymentType.CASH]: 'Efectivo',
 };
 

@@ -5,15 +5,10 @@ import {
   OrderUpdated,
   RegisterOrderComponent,
 } from '@orders/components/register-order/register-order.component';
-import { ContentOrder, OrderStatus, RequestOrder, UUID } from '@orders/interfaces/order.interface';
+import { ContentOrder, RequestOrder } from '@orders/interfaces/order.interface';
 import { OrderCartService } from '@orders/services/order-cart.service';
 import { ContentTable, Table } from '../../interfaces/table.interface';
 import { TableListItemComponent } from './table-list-item/table-list-item.component';
-
-interface StatusChange {
-  orderId: UUID;
-  newStatus: OrderStatus;
-}
 
 @Component({
   selector: 'app-table-list',
@@ -28,15 +23,14 @@ export class TableListComponent {
   readonly isLoading = input(false);
   readonly errorMessage = input<string | null>(null);
 
-  readonly statusChange = output<StatusChange>();
   readonly refresh = output<void>();
   readonly orderCreated = output<RequestOrder>();
   readonly orderUpdated = output<OrderUpdated>();
 
-  protected readonly orderStatus = OrderStatus;
-
   protected readonly selectedTable = signal<Table | null>(null);
   protected readonly isModifying = signal(false);
+  /** Se decide al abrir: si otra persona cierra el pedido, su detalle no se convierte en uno nuevo. */
+  protected readonly isNewOrder = signal(false);
   protected readonly selectedOrder = computed(() => {
     const table = this.selectedTable();
     return table ? (this.activeOrdersByTable().get(table.id) ?? null) : null;
@@ -45,6 +39,14 @@ export class TableListComponent {
   protected openTable(table: Table) {
     this.cart.setCurrentTable(table.id);
     this.isModifying.set(false);
+    this.isNewOrder.set(!this.activeOrdersByTable().has(table.id));
     this.selectedTable.set(table);
+  }
+
+  protected closeTable() {
+    const table = this.selectedTable();
+    // Los productos de un pedido guardado no deben quedar para el próximo cliente de la mesa
+    if (table && this.isModifying()) this.cart.takeCart(table.id);
+    this.selectedTable.set(null);
   }
 }

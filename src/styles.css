@@ -143,6 +143,7 @@
   --color-status-pending: oklch(0.7635 0.1426 86.78);
   --color-status-preparing: oklch(0.6391 0.1002 255.68);
   --color-status-ready: oklch(0.5923 0.0879 177.13);
+  --color-status-delivered: oklch(0.62 0.17 45);
   --color-status-paid: oklch(0.7419 0.1421 288.87);
   --color-status-completed: oklch(0.551 0.0267 264.33);
   --color-status-cancelled: oklch(0.6577 0.0706 336.05);

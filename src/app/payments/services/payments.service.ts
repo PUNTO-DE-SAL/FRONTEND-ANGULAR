@@ -5,9 +5,11 @@ import { catchError, Observable, of } from 'rxjs';
 import { environment } from '@environments/environment';
 import {
   ContentPayment,
-  CreateCashPaymentRequest,
+  CreateManualPaymentRequest,
+  DirectWallet,
   PaymentType,
   RESTPayment,
+  WalletQr,
 } from '../interfaces/payments.inteface';
 
 export interface PaymentFilters {
@@ -45,7 +47,16 @@ export class PaymentsService {
       .pipe(catchError(() => of(null)));
   }
 
-  createCashPayment(payment: CreateCashPaymentRequest): Observable<ContentPayment> {
+  /** Registra un cobro que el cajero ya recibió (efectivo o Yape o Plin directo). */
+  createManualPayment(payment: CreateManualPaymentRequest): Observable<ContentPayment> {
     return this.http.post<ContentPayment>(this.paymentsUrl, payment);
+  }
+
+  getWalletQr(type: DirectWallet): Observable<WalletQr> {
+    return this.http.get<WalletQr>(`${this.paymentsUrl}/wallet-qr/${type}`);
+  }
+
+  saveWalletQr(type: DirectWallet, image: string): Observable<WalletQr> {
+    return this.http.put<WalletQr>(`${this.paymentsUrl}/wallet-qr/${type}`, { image });
   }
 }

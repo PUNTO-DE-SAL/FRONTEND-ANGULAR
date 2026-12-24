@@ -1,9 +1,10 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom, merge } from 'rxjs';
 
 import { OrderUpdated } from '@orders/components/register-order/register-order.component';
-import { ContentOrder, OrderStatus, RequestOrder, UUID } from '@orders/interfaces/order.interface';
+import { ContentOrder, RequestOrder } from '@orders/interfaces/order.interface';
 import { OrderCartService } from '@orders/services/order-cart.service';
 import { OrderService } from '@orders/services/order.service';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
@@ -56,10 +57,10 @@ export class TablesPageComponent {
   protected readonly activeOrdersByTable = computed(
     () =>
       new Map(
-        valueOr<ContentOrder[]>(this.activeOrdersResource, []).map((order) => [
-          order.tableId,
-          order,
-        ]),
+        // Llegan del más nuevo al más antiguo: si una mesa tuviera varios, queda el más nuevo
+        [...valueOr<ContentOrder[]>(this.activeOrdersResource, [])]
+          .reverse()
+          .map((order) => [order.tableId, order]),
       ),
   );
 
@@ -75,12 +76,10 @@ export class TablesPageComponent {
   });
 
   constructor() {
-    // Cambios hechos por otros usuarios
+    // Cambios propios y de otros usuarios
     merge(this.orderSync.orderUpdates$, inject(TableSyncService).tableUpdates$)
       .pipe(takeUntilDestroyed())
-      .subscribe(({ remote }) => {
-        if (remote) this.refresh();
-      });
+      .subscribe(() => this.refresh());
   }
 
   protected onStatusFilter(status: TableStatus | null) {
@@ -98,7 +97,6 @@ export class TablesPageComponent {
     try {
       const { id, tableId } = await firstValueFrom(this.orderService.createOrder(order));
       this.orderSync.notifyOrderCreated(id, tableId);
-      this.refresh();
     } catch (error) {
       // El pedido no se guardó: la mesa recupera sus productos y el comentario
       this.cart.restoreCart(order.tableId, items, order.comment);
@@ -107,22 +105,17 @@ export class TablesPageComponent {
   }
 
   protected async onOrderUpdated({ id, order }: OrderUpdated) {
-    this.cart.takeCart(order.tableId);
+    const items = this.cart.takeCart(order.tableId);
     try {
       await firstValueFrom(this.orderService.updateOrder(id, order));
-      this.refresh();
     } catch (error) {
+      // Se conserva lo editado para reintentar, salvo que el pedido ya se haya cerrado (409)
+      if (!(error instanceof HttpErrorResponse && error.status === 409)) {
+        this.cart.restoreCart(order.tableId, items, order.comment);
+      }
       this.showError(error, 'Error al actualizar el pedido');
-    }
-  }
-
-  protected async onStatusChange(orderId: UUID, newStatus: OrderStatus) {
-    try {
-      await firstValueFrom(this.orderService.updateOrderStatus(orderId, newStatus));
-      this.orderSync.notifyStatusChange(orderId);
+    } finally {
       this.refresh();
-    } catch (error) {
-      this.showError(error, 'Error al actualizar el estado de la orden');
     }
   }
 

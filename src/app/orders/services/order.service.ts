@@ -5,6 +5,7 @@ import { map, Observable } from 'rxjs';
 import { environment } from '@environments/environment';
 import {
   ContentOrder,
+  OPEN_STATUSES,
   OrderStatus,
   RequestOrder,
   RESTOrder,
@@ -12,15 +13,7 @@ import {
 } from '../interfaces/order.interface';
 
 /** Estados que se muestran en la caja cuando no hay filtro: todos menos los cancelados. */
-const CASHIER_STATUSES = [
-  OrderStatus.COMPLETED,
-  OrderStatus.PENDING,
-  OrderStatus.PREPARING,
-  OrderStatus.READY,
-  OrderStatus.PAID,
-];
-
-const ACTIVE_STATUSES = [OrderStatus.PENDING, OrderStatus.PREPARING, OrderStatus.READY];
+const CASHIER_STATUSES = [...OPEN_STATUSES, OrderStatus.PAID];
 
 const NEWEST_FIRST = { sortField: 'createdAt', direction: 'DESC' };
 
@@ -50,13 +43,13 @@ export class OrderService {
     });
   }
 
-  /** Pedidos en curso de las mesas indicadas. */
+  /** Pedidos abiertos de las mesas indicadas, los más nuevos primero. */
   fetchActiveByTables(tableIds: number[]): Observable<ContentOrder[]> {
     return this.http
       .post<RESTOrder>(
         `${this.ordersUrl}/filter-by-tables-and-status`,
-        { tableIds, orderStatus: ACTIVE_STATUSES },
-        { params: { page: 1, limit: 8, direction: 'DESC' } },
+        { tableIds, orderStatus: OPEN_STATUSES },
+        { params: { page: 1, limit: 100, ...NEWEST_FIRST } },
       )
       .pipe(map(({ content }) => content ?? []));
   }
@@ -71,5 +64,13 @@ export class OrderService {
 
   updateOrderStatus(orderId: UUID, status: OrderStatus): Observable<unknown> {
     return this.http.patch(`${this.ordersUrl}/status`, { status, orderId });
+  }
+
+  cancelOrder(orderId: UUID, reason: string): Observable<unknown> {
+    return this.http.patch(`${this.ordersUrl}/status`, {
+      status: OrderStatus.CANCELLED,
+      orderId,
+      reason,
+    });
   }
 }

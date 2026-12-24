@@ -19,6 +19,8 @@ import { StatusBadgeComponent } from '@src/app/shared/components/status-badge/st
   templateUrl: './order-list-item.component.html',
 })
 export class OrderListItemComponent {
+  protected readonly orderStatus = OrderStatus;
+
   order = input.required<ContentOrder>();
   orderSelected = output<ContentOrder>();
 

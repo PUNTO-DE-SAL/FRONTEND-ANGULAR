@@ -42,23 +42,27 @@
 </div>
 
 @if (selectedTable(); as table) {
-  @if (selectedOrder() && !isModifying()) {
-    <app-order-view
-      [activeOrder]="selectedOrder()!"
-      [isAtm]="false"
-      textConfirm="Completar Pedido"
-      [changeStatusQuery]="orderStatus.COMPLETED"
-      (modify)="isModifying.set(true)"
-      (statusChange)="statusChange.emit($event)"
-      (closeModal)="selectedTable.set(null)"
-    />
-  } @else {
+  @if (isNewOrder()) {
     <app-register-order
       [selectedTable]="table"
-      [activeOrder]="selectedOrder()"
       (orderCreated)="orderCreated.emit($event)"
-      (orderUpdated)="orderUpdated.emit($event)"
-      (closeModal)="selectedTable.set(null)"
+      (closeModal)="closeTable()"
     />
+  } @else if (selectedOrder(); as order) {
+    @if (isModifying()) {
+      <app-register-order
+        [selectedTable]="table"
+        [activeOrder]="order"
+        (orderUpdated)="orderUpdated.emit($event)"
+        (closeModal)="closeTable()"
+      />
+    } @else {
+      <app-order-view
+        [activeOrder]="order"
+        [isAtm]="false"
+        (modify)="isModifying.set(true)"
+        (closeModal)="closeTable()"
+      />
+    }
   }
 }

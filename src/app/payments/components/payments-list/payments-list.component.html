@@ -5,7 +5,14 @@
     icon="fa-solid fa-credit-card"
     title="Pagos"
     subtitle="Gestiona y visualiza todos los pagos del sistema"
-  />
+  >
+    @if (canEditWalletQr()) {
+      <button type="button" class="pds-btn-secondary btn-sm" (click)="editingWalletQr.set(true)">
+        <span class="fa-solid fa-qrcode text-sm"></span>
+        QR de Yape y Plin
+      </button>
+    }
+  </app-page-header>
 
   <!-- ── KPI cards ────────────────────────────────────────────────── -->
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
@@ -164,4 +171,8 @@
 
 @if (voucherPayment(); as payment) {
   <app-create-voucher-modal [payment]="payment" (close)="voucherPayment.set(null)" />
+}
+
+@if (editingWalletQr()) {
+  <app-wallet-qr-modal (closed)="editingWalletQr.set(false)" />
 }

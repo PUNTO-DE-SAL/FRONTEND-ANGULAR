@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { Observable } from 'rxjs';
 
 import { environment } from '@environments/environment';
 import { OrderStatus, RESTOrder } from '@orders/interfaces/order.interface';
@@ -13,20 +13,11 @@ export class KitchenService {
   private readonly http = inject(HttpClient);
   private readonly ordersUrl = `${environment.API_URL}/orders`;
 
-  /** Pide los pedidos más recientes y los devuelve del más antiguo al más nuevo. */
+  /** Pedidos por atender, los más antiguos primero. */
   fetchActiveOrders(page: number): Observable<RESTOrder> {
-    return this.http
-      .post<RESTOrder>(`${this.ordersUrl}/filter-array-status`, KITCHEN_STATUSES, {
-        params: { page, limit: 6, sortField: 'createdAt', direction: 'DESC' },
-      })
-      .pipe(
-        map((response) => ({
-          ...response,
-          content: [...response.content].sort(
-            (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-          ),
-        })),
-      );
+    return this.http.post<RESTOrder>(`${this.ordersUrl}/filter-array-status`, KITCHEN_STATUSES, {
+      params: { page, limit: 50, sortField: 'createdAt', direction: 'ASC' },
+    });
   }
 
   serveProductOrder(served: ServedProductOrder): Observable<unknown> {

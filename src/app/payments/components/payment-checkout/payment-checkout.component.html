@@ -53,9 +53,9 @@
             <div class="pds-empty py-4">
               <span class="fa-solid fa-user-slash text-2xl"></span>
               <p class="text-sm">No hay cliente seleccionado</p>
-              @if (method() === PaymentType.CASH) {
+              @if (method() !== PaymentType.MOBILE_WALLET) {
                 <p class="text-sm text-text-muted">
-                  Opcional en efectivo; necesario para emitir comprobante
+                  Opcional; necesario para emitir comprobante
                 </p>
               }
             </div>
@@ -91,44 +91,45 @@
         <!-- Método de pago -->
         <div>
           <p class="pds-label mb-2">Método de pago</p>
-          <div class="grid grid-cols-2 gap-2">
-            <button
-              class="btn btn-sm flex-col gap-1 h-auto py-3
-                {{
-                method() === PaymentType.MOBILE_WALLET
-                  ? 'pds-btn-primary'
-                  : 'pds-btn-secondary'
-              }}"
-              (click)="method.set(PaymentType.MOBILE_WALLET)"
-              [disabled]="isProcessing()"
-            >
-              <span class="fa-solid fa-mobile-screen text-base"></span>
-              <span class="text-sm">Billetera Digital</span>
-            </button>
-            <button
-              class="btn btn-sm flex-col gap-1 h-auto py-3
-                {{
-                method() === PaymentType.CASH
-                  ? 'pds-btn-primary'
-                  : 'pds-btn-secondary'
-              }}"
-              (click)="method.set(PaymentType.CASH)"
-              [disabled]="isProcessing()"
-            >
-              <span class="fa-solid fa-cash-register text-base"></span>
-              <span class="text-sm">Efectivo</span>
-            </button>
+          <div class="grid gap-2 {{ methods.length === 3 ? 'grid-cols-3' : 'grid-cols-2' }}">
+            @for (option of methods; track option.type) {
+              <button
+                type="button"
+                class="flex-col justify-center gap-1 h-auto py-3 px-1
+                  {{ method() === option.type ? 'pds-btn-primary' : 'pds-btn-secondary' }}"
+                [attr.aria-pressed]="method() === option.type"
+                (click)="method.set(option.type); errorMessage.set('')"
+                [disabled]="isProcessing()"
+              >
+                @if (option.logo) {
+                  <img [src]="option.logo" alt="" class="w-6 h-6 object-contain" />
+                } @else {
+                  <span class="{{ option.icon }} text-base leading-6"></span>
+                }
+                <span class="text-sm">{{ option.label }}</span>
+              </button>
+            }
           </div>
         </div>
 
         <!-- Info del método -->
-        @if (method() === PaymentType.MOBILE_WALLET) {
+        @if (method() === PaymentType.YAPE || method() === PaymentType.PLIN) {
+          <div class="pds-alert-info">
+            <span class="fa-solid fa-mobile-screen shrink-0"></span>
+            <div class="text-sm">
+              <p class="font-semibold mb-0.5">{{ methodLabel() }} directo</p>
+              <p class="opacity-80">
+                El cliente paga a tu QR de {{ methodLabel() }}, sin pasarela. Tú confirmas que llegó.
+              </p>
+            </div>
+          </div>
+        } @else if (method() === PaymentType.MOBILE_WALLET) {
           <div class="pds-alert-info">
             <span class="fa-solid fa-qrcode shrink-0"></span>
             <div class="text-sm">
-              <p class="font-semibold mb-0.5">Pago con billetera móvil</p>
+              <p class="font-semibold mb-0.5">Pago con QR de Culqi</p>
               <p class="opacity-80">
-                Se generará un QR para Yape o Plin. Monto: S/ 6 – S/ 500.
+                Se confirma solo y Culqi cobra comisión. Monto: S/ 6 – S/ 500.
               </p>
             </div>
           </div>
@@ -170,7 +171,7 @@
                 class="w-8 h-8 object-contain"
               />
             </div>
-          } @else {
+          } @else if (method() === PaymentType.CASH) {
             <p class="text-sm text-text-muted text-center mb-2">
               Tarjetas aceptadas:
             </p>
@@ -225,9 +226,104 @@
           } @else if (method() === PaymentType.MOBILE_WALLET) {
             <span class="fa-solid fa-qrcode text-sm"></span>
             Generar QR
+          } @else if (method() !== PaymentType.CASH) {
+            <span class="fa-solid fa-qrcode text-sm"></span>
+            Mostrar QR de {{ methodLabel() }}
           } @else {
             <span class="fa-solid fa-money-bill-wave text-sm"></span>
             Pagar con Efectivo
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ── Modal: Yape o Plin al QR propio ──────────────────────────── -->
+@if (step() === 'direct') {
+  <div class="pds-modal-overlay z-60">
+    <div class="pds-modal max-w-md">
+      <div class="pds-modal-header">
+        <span class="fa-solid fa-mobile-screen text-brand text-lg shrink-0"></span>
+        <h3 class="pds-modal-title">Paga con {{ methodLabel() }}</h3>
+        <button
+          class="pds-modal-close"
+          (click)="closed.emit()"
+          [disabled]="isProcessing()"
+          aria-label="Cerrar"
+        >
+          <span class="fa-solid fa-xmark text-sm"></span>
+        </button>
+      </div>
+
+      <div class="pds-modal-body space-y-4">
+        <p class="text-center text-brand text-3xl font-bold font-mono">
+          S/ {{ paymentRequest().amount.toFixed(2) }}
+        </p>
+
+        @if (walletQr(); as image) {
+          <div class="flex justify-center">
+            <div class="bg-white p-3 rounded-xl shadow-lg">
+              <img
+                [src]="image"
+                [alt]="'QR de ' + methodLabel() + ' del negocio'"
+                class="w-56 h-56 sm:w-64 sm:h-64 object-contain"
+              />
+            </div>
+          </div>
+        } @else if (walletQrResource.isLoading()) {
+          <div class="flex justify-center py-8">
+            <span class="loading loading-spinner loading-lg text-brand"></span>
+          </div>
+        } @else if (walletQrResource.hasValue()) {
+          <div class="pds-alert-warning">
+            <span class="fa-solid fa-qrcode shrink-0"></span>
+            <span class="text-sm">
+              Aún no hay un QR de {{ methodLabel() }} cargado: usa el impreso en caja. El administrador
+              puede cargarlo en Pagos.
+            </span>
+          </div>
+        }
+        <app-load-error
+          [resource]="walletQrResource"
+          fallback="No se pudo cargar el QR; usa el impreso en caja"
+        />
+
+        <div class="pds-alert-info">
+          <span class="fa-solid fa-shield-halved shrink-0"></span>
+          <span class="text-sm">
+            Confirma solo cuando veas el abono en el celular del negocio. No te
+            guíes por la captura del cliente.
+          </span>
+        </div>
+
+        @if (errorMessage()) {
+          <div role="alert" class="pds-alert-error">
+            <span class="fa-solid fa-exclamation-triangle shrink-0"></span>
+            <span>{{ errorMessage() }}</span>
+          </div>
+        }
+      </div>
+
+      <div class="pds-modal-footer">
+        <button
+          class="pds-btn-secondary btn-sm"
+          (click)="cancelDirect()"
+          [disabled]="isProcessing()"
+        >
+          Volver
+        </button>
+        <button
+          class="pds-btn-primary btn-sm"
+          (click)="confirmDirect()"
+          [disabled]="isProcessing()"
+        >
+          @if (isProcessing()) {
+            <span class="loading loading-spinner loading-sm"></span>
+            Registrando...
+          } @else {
+            <span class="fa-solid fa-check text-sm"></span>
+            Ya recibí el pago
           }
         </button>
       </div>
@@ -444,8 +540,8 @@
   </div>
 }
 
-<!-- ── Modal: Pago en efectivo confirmado ─────────────────────── -->
-@if (cashPayment(); as payment) {
+<!-- ── Modal: Pago registrado por el cajero ─────────────────────── -->
+@if (manualPayment(); as payment) {
   <div class="pds-modal-overlay z-60">
     <div class="pds-modal max-w-md">
       <div class="pds-modal-body space-y-4 py-6">
@@ -454,12 +550,10 @@
           <div
             class="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-3"
           >
-            <span
-              class="fa-solid fa-money-bill-wave text-white text-2xl"
-            ></span>
+            <span class="fa-solid fa-check text-white text-2xl"></span>
           </div>
           <h3 class="pds-card-title text-xl mb-1">
-            ¡Pago en Efectivo Registrado!
+            ¡Pago Registrado!
           </h3>
           <p class="text-text-secondary text-sm">
             El pago ha sido registrado exitosamente
@@ -485,8 +579,7 @@
           <div class="flex justify-between text-sm">
             <span class="text-green-400">Método</span>
             <span class="text-green-400 font-semibold">
-              <span class="fa-solid fa-money-bill-wave mr-1 text-sm"></span
-              >Efectivo
+              {{ manualLabel() }}
             </span>
           </div>
           <div class="flex justify-between text-sm">

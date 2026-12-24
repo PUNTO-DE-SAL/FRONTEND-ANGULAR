@@ -42,6 +42,12 @@ export class AuthService {
   readonly authStatus   = this._status.asReadonly();
   readonly user         = this._user.asReadonly();
   readonly token        = this._tokens.asReadonly();
+  /** Igual que en las rutas, el administrador puede todo. */
+  hasRole(...roles: string[]): boolean {
+    const role = this._user()?.role?.toUpperCase() ?? '';
+    return role === 'ADMINISTRADOR' || roles.includes(role);
+  }
+
   /** Tipo de alerta de sesión activa ('none' = sin alerta) */
   readonly sessionAlert = this._sessionAlert.asReadonly();
 

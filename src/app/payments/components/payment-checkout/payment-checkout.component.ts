@@ -10,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom, timer } from 'rxjs';
 
 import { ClientSelectorComponent } from '@clients/components/client-selector/client-selector.component';
@@ -22,12 +22,15 @@ import {
   RESTCulqiOrder,
 } from '@shared/interfaces/culqi.interface';
 import { CulqiService } from '@shared/services/culqi.service';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { WebSocketService } from '@shared/services/websocket.service';
 import { errorMessage } from '@shared/utils/http-error.utils';
-import { ContentPayment, PaymentType } from '../../interfaces/payments.inteface';
+import { valueOr } from '@shared/utils/resource.utils';
+import { ContentPayment, DirectWallet, PaymentType, WalletQr } from '../../interfaces/payments.inteface';
 import { PaymentsService } from '../../services/payments.service';
+import { CULQI_ENABLED, PAYMENT_TYPE_LABELS } from '../../utils/payment-labels';
 
-/** Límites de Yape y Plin, en céntimos */
+/** Límites de Culqi para Yape y Plin, en céntimos */
 const WALLET_MIN = 600;
 const WALLET_MAX = 50_000;
 
@@ -39,7 +42,7 @@ const QR_ERRORS: Record<string, string> = {
 /** Cobro de un pedido. Se monta al empezar a cobrar, así siempre arranca limpio. */
 @Component({
   selector: 'app-payment-checkout',
-  imports: [DatePipe, ClientSelectorComponent],
+  imports: [DatePipe, ClientSelectorComponent, LoadErrorComponent],
   templateUrl: './payment-checkout.component.html',
 })
 export class PaymentCheckoutComponent {
@@ -54,13 +57,23 @@ export class PaymentCheckoutComponent {
 
   /** QR nuevo o con otro estado */
   readonly qrChange = output<RESTCulqiOrder>();
-  readonly cashPaid = output<ContentPayment>();
+  /** Cobro en efectivo o por Yape o Plin directo ya registrado */
+  readonly manualPaid = output<ContentPayment>();
   readonly closed = output<void>();
 
   protected readonly clientSelector = viewChild.required(ClientSelectorComponent);
 
   protected readonly PaymentType = PaymentType;
-  protected readonly method = signal(PaymentType.MOBILE_WALLET);
+  protected readonly methods = [
+    { type: PaymentType.YAPE, logo: '/assets/images/yape-app-logo.webp' },
+    { type: PaymentType.PLIN, logo: '/assets/images/plin-logo.webp' },
+    { type: PaymentType.MOBILE_WALLET, icon: 'fa-solid fa-qrcode' },
+    { type: PaymentType.CASH, icon: 'fa-solid fa-cash-register' },
+  ]
+    .filter(({ type }) => CULQI_ENABLED || type !== PaymentType.MOBILE_WALLET)
+    .map((method) => ({ ...method, label: PAYMENT_TYPE_LABELS[method.type] }));
+  protected readonly method = signal(PaymentType.YAPE);
+  protected readonly methodLabel = computed(() => PAYMENT_TYPE_LABELS[this.method()]);
   protected readonly client = signal<Client | null>(null);
   protected readonly isProcessing = signal(false);
   protected readonly errorMessage = signal('');
@@ -68,14 +81,28 @@ export class PaymentCheckoutComponent {
 
   protected readonly qr = linkedSignal(() => this.existingOrder());
   protected readonly qrError = computed(() => QR_ERRORS[this.qr()?.state.toLowerCase() ?? ''] ?? '');
-  protected readonly cashPayment = signal<ContentPayment | null>(null);
+  protected readonly manualPayment = signal<ContentPayment | null>(null);
+  protected readonly manualLabel = computed(
+    () => PAYMENT_TYPE_LABELS[this.manualPayment()?.paymentType ?? PaymentType.CASH],
+  );
+  /** App cuyo QR propio se muestra, a la espera de que el cajero confirme */
+  protected readonly directWallet = signal<DirectWallet | null>(null);
+  /** QR propio del negocio en esa app */
+  protected readonly walletQrResource = rxResource({
+    params: () => this.directWallet() ?? undefined,
+    stream: ({ params: type }) => this.paymentsService.getWalletQr(type),
+  });
+  protected readonly walletQr = computed(
+    () => valueOr<WalletQr>(this.walletQrResource, { image: null }).image,
+  );
   /** El cajero descartó el QR vigente para cobrar de otra forma */
   private readonly changingMethod = signal(false);
 
-  protected readonly step = computed<'cash-paid' | 'qr-paid' | 'qr' | 'method'>(() => {
-    if (this.cashPayment()) return 'cash-paid';
+  protected readonly step = computed<'manual-paid' | 'qr-paid' | 'direct' | 'qr' | 'method'>(() => {
+    if (this.manualPayment()) return 'manual-paid';
     const qr = this.qr();
     if (qr?.state.toLowerCase() === 'paid') return 'qr-paid';
+    if (this.directWallet()) return 'direct';
     return qr && !this.changingMethod() ? 'qr' : 'method';
   });
 
@@ -109,32 +136,52 @@ export class PaymentCheckoutComponent {
   protected async onPay() {
     if (this.isProcessing()) return;
     this.errorMessage.set('');
-    if (this.method() === PaymentType.CASH) await this.payWithCash();
-    else await this.payWithWallet();
+    const method = this.method();
+    switch (method) {
+      case PaymentType.CASH:
+        return this.registerPayment(PaymentType.CASH);
+      case PaymentType.YAPE:
+      case PaymentType.PLIN:
+        return this.directWallet.set(method);
+      case PaymentType.MOBILE_WALLET:
+        return this.payWithCulqi();
+    }
   }
 
-  private async payWithCash() {
+  protected async confirmDirect() {
+    const type = this.directWallet();
+    if (!type || this.isProcessing()) return;
+    this.errorMessage.set('');
+    await this.registerPayment(type);
+  }
+
+  protected cancelDirect() {
+    this.directWallet.set(null);
+    this.errorMessage.set('');
+  }
+
+  private async registerPayment(paymentType: PaymentType.CASH | DirectWallet) {
     const { id, tableId } = this.order();
     this.isProcessing.set(true);
     try {
       const payment = await firstValueFrom(
-        this.paymentsService.createCashPayment({
+        this.paymentsService.createManualPayment({
           orderId: id,
           customerId: this.client()?.id ?? null,
-          paymentType: PaymentType.CASH,
+          paymentType,
           description: `Order ${id} - Mesa ${tableId}`,
         }),
       );
-      this.cashPayment.set(payment);
-      this.cashPaid.emit(payment);
+      this.manualPayment.set(payment);
+      this.manualPaid.emit(payment);
     } catch (error) {
-      this.errorMessage.set(errorMessage(error, 'Error al crear pago en efectivo'));
+      this.errorMessage.set(errorMessage(error, 'No se pudo registrar el pago'));
     } finally {
       this.isProcessing.set(false);
     }
   }
 
-  private async payWithWallet() {
+  private async payWithCulqi() {
     const client = this.client();
     if (!client?.name || !client.lastname) {
       this.errorMessage.set('Selecciona un cliente para continuar con el pago');

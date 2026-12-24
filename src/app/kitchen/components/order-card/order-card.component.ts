@@ -11,6 +11,8 @@ export interface ServedProductOrder {
   quantity: number;
 }
 
+const isDone = ({ quantity, servedQuantity }: ProductOrder) => servedQuantity >= quantity;
+
 @Component({
   selector: 'app-order-card',
   imports: [DatePipe, TitleCasePipe, ConfirmReadyModalComponent],
@@ -22,12 +24,6 @@ export class OrderCardComponent {
   readonly servedProductOrder = output<ServedProductOrder>();
 
   protected readonly orderStatus = OrderStatus;
-  protected readonly allStatuses = [
-    { value: OrderStatus.PENDING, label: 'Pendiente', color: 'bg-status-pending' },
-    { value: OrderStatus.PREPARING, label: 'Preparando', color: 'bg-status-preparing' },
-    { value: OrderStatus.READY, label: 'Listo', color: 'bg-status-ready' },
-  ];
-
   protected readonly statusColor = computed(
     () => ORDER_STATUS_BADGE_CLASS[this.order().orderStatus] ?? '',
   );
@@ -36,9 +32,11 @@ export class OrderCardComponent {
   );
   protected readonly showConfirmModal = signal(false);
 
-  /** El servidor no garantiza el orden: sin fijarlo las filas saltan al marcar un plato. */
+  /** Lo que falta va primero; el resto por orden de pedido, para que las filas no salten al marcar. */
   protected readonly products = computed(() =>
-    [...this.order().productOrders].sort((a, b) => a.id - b.id),
+    [...this.order().productOrders].sort(
+      (a, b) => Number(isDone(a)) - Number(isDone(b)) || a.id - b.id,
+    ),
   );
 
   /** Unidades servidas por producto: se marcan al instante y el pedido recargado las corrige. */
@@ -67,14 +65,6 @@ export class OrderCardComponent {
       productOrderId: product.id,
       quantity,
     });
-  }
-
-  protected onStatusChange(status: OrderStatus) {
-    if (status === OrderStatus.READY) {
-      this.showConfirmModal.set(true);
-    } else {
-      this.changeStatus.emit(status);
-    }
   }
 
   protected confirmReady() {

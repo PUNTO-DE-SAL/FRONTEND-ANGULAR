@@ -9,8 +9,8 @@ export interface StatusChange {
   newStatus: OrderStatus;
 }
 
-const newestFirst = (a: ContentOrder, b: ContentOrder) =>
-  new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+const oldestFirst = (a: ContentOrder, b: ContentOrder) =>
+  new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
 
 @Component({
   selector: 'app-kitchen-order-list',
@@ -26,9 +26,9 @@ export class KitchenOrderListComponent {
   readonly statusChange = output<StatusChange>();
   readonly servedProductOrder = output<ServedProductOrder>();
 
-  /** Primero lo que falta preparar; al final lo que espera entrega. */
+  /** Primero lo que falta preparar, empezando por el más antiguo; al final lo que espera entrega. */
   protected readonly activeOrders = computed(() => {
-    const sorted = [...this.orders()].sort(newestFirst);
+    const sorted = [...this.orders()].sort(oldestFirst);
     return [
       ...sorted.filter(
         ({ orderStatus }) =>

@@ -58,12 +58,15 @@ export class OrderCartService {
     else this.setItems([...this.cartItems(), toItem(product, 1)]);
   }
 
-  /** Coloca una línea de un pedido ya guardado, reemplazando la que hubiera de ese producto. */
+  /** Coloca una línea de un pedido ya guardado; si se editó y no se pudo guardar, respeta esa cantidad. */
   setOrderedProduct(product: Product, quantity: number, servedQuantity: number, orderId: UUID) {
     if (quantity <= 0) return;
-    const item = { ...toItem(product, quantity), servedQuantity, orderId };
+    const current = this.find(product.id);
+    const wanted =
+      current?.orderId === orderId ? Math.max(current.quantity, servedQuantity) : quantity;
+    const item = { ...toItem(product, wanted), servedQuantity, orderId };
     this.setItems(
-      this.find(product.id)
+      current
         ? this.cartItems().map((current) => (current.product.id === product.id ? item : current))
         : [...this.cartItems(), item],
     );

@@ -1,13 +1,15 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, input, model, signal } from '@angular/core';
+import { Component, computed, inject, input, model, signal } from '@angular/core';
 
+import { AuthService } from '@auth/services/auth.service';
 import { KpiCardComponent } from '@shared/components/kpi-card/kpi-card.component';
 import { PageHeaderComponent } from '@shared/components/page-header/page-header.component';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 import { ContentPayment, PaymentType } from '../../interfaces/payments.inteface';
-import { PAYMENT_TYPE_LABELS, paymentState } from '../../utils/payment-labels';
+import { CULQI_ENABLED, PAYMENT_TYPE_LABELS, paymentState } from '../../utils/payment-labels';
 import { CreateVoucherModalComponent } from '../create-voucher-modal/create-voucher-modal.component';
 import { PaymentViewComponent } from '../payment-view/payment-view.component';
+import { WalletQrModalComponent } from '../wallet-qr-modal/wallet-qr-modal.component';
 import { PaymentListItemComponent } from './payment-list-item/payment-list-item.component';
 
 @Component({
@@ -19,6 +21,7 @@ import { PaymentListItemComponent } from './payment-list-item/payment-list-item.
     PaymentListItemComponent,
     PaymentViewComponent,
     CreateVoucherModalComponent,
+    WalletQrModalComponent,
     DecimalPipe,
   ],
   templateUrl: './payments-list.component.html',
@@ -54,9 +57,11 @@ export class PaymentsListComponent {
   ];
   protected readonly typeOptions = [
     { value: null, label: 'Todos' },
+    { value: PaymentType.YAPE, label: PAYMENT_TYPE_LABELS[PaymentType.YAPE] },
+    { value: PaymentType.PLIN, label: PAYMENT_TYPE_LABELS[PaymentType.PLIN] },
     { value: PaymentType.MOBILE_WALLET, label: PAYMENT_TYPE_LABELS[PaymentType.MOBILE_WALLET] },
     { value: PaymentType.CASH, label: PAYMENT_TYPE_LABELS[PaymentType.CASH] },
-  ];
+  ].filter(({ value }) => CULQI_ENABLED || value !== PaymentType.MOBILE_WALLET);
   protected readonly statusLabel = computed(
     () => this.statusOptions.find(({ value }) => value === this.status())?.label,
   );
@@ -66,4 +71,11 @@ export class PaymentsListComponent {
 
   protected readonly selectedPayment = signal<ContentPayment | null>(null);
   protected readonly voucherPayment = signal<ContentPayment | null>(null);
+
+  private readonly user = inject(AuthService).user;
+  /** El backend también lo restringe: estos QR deciden a qué cuenta llega el dinero */
+  protected readonly canEditWalletQr = computed(
+    () => this.user()?.role?.toUpperCase() === 'ADMINISTRADOR',
+  );
+  protected readonly editingWalletQr = signal(false);
 }

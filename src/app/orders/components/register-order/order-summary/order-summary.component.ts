@@ -58,9 +58,8 @@ export class OrderSummaryComponent {
   private readonly orderId = computed(() => this.activeOrder()?.id);
 
   protected readonly comment = linkedSignal(() =>
-    this.orderId()
-      ? (untracked(this.activeOrder)?.comment ?? '')
-      : this.cart.restoredComment(this.selectedTable().id),
+    this.cart.restoredComment(this.selectedTable().id) ||
+    (this.orderId() ? (untracked(this.activeOrder)?.comment ?? '') : ''),
   );
   protected readonly commentField = form(this.comment, (comment) => maxLength(comment, 200));
 

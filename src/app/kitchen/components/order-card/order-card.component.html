@@ -37,6 +37,11 @@
             [class.text-text-secondary]="!isServed(prod)"
           >
             {{ prod.quantity }}× {{ prod.productName | titlecase }}
+            @if (servedOf(prod) > 0 && !isServed(prod)) {
+              <span class="font-bold text-status-pending">
+                (faltan {{ prod.quantity - servedOf(prod) }})
+              </span>
+            }
           </span>
 
           @if (order().orderStatus === orderStatus.PREPARING) {
@@ -44,7 +49,7 @@
               <input
                 type="checkbox"
                 class="checkbox checkbox-sm shrink-0"
-                [attr.aria-label]="prod.productName + ' servido'"
+                [attr.aria-label]="prod.productName + ' preparado'"
                 [checked]="isServed(prod)"
                 (change)="serve(prod, isServed(prod) ? -1 : 1)"
               />
@@ -53,7 +58,7 @@
                 <button
                   type="button"
                   class="btn btn-circle btn-sm bg-surface-nav border-0 text-text-secondary hover:text-white hover:bg-border disabled:opacity-30"
-                  aria-label="Quitar uno servido"
+                  aria-label="Quitar uno preparado"
                   [disabled]="servedOf(prod) === 0"
                   (click)="serve(prod, -1)"
                 >
@@ -76,7 +81,7 @@
                 <button
                   type="button"
                   class="btn btn-circle btn-sm bg-surface-nav border-0 text-text-secondary hover:text-white hover:bg-border disabled:opacity-30"
-                  aria-label="Marcar uno servido"
+                  aria-label="Marcar uno preparado"
                   [disabled]="isServed(prod)"
                   (click)="serve(prod, 1)"
                 >
@@ -114,7 +119,7 @@
       @if (order().orderStatus === orderStatus.PENDING) {
         <button
           class="btn btn-sm flex-1 bg-status-to-preparation hover:opacity-90 text-white border-0 font-semibold gap-2 whitespace-nowrap"
-          (click)="onStatusChange(orderStatus.PREPARING)"
+          (click)="changeStatus.emit(orderStatus.PREPARING)"
         >
           <span class="fa-solid fa-play text-sm"></span>
           Iniciar
@@ -122,7 +127,7 @@
       } @else if (order().orderStatus === orderStatus.PREPARING) {
         <button
           class="btn btn-sm flex-1 bg-status-to-ready hover:opacity-90 text-white border-0 font-semibold gap-2 whitespace-nowrap"
-          (click)="onStatusChange(orderStatus.READY)"
+          (click)="showConfirmModal.set(true)"
         >
           <span class="fa-solid fa-check text-sm"></span>
           Marcar Listo
@@ -136,48 +141,6 @@
           Esperando entrega
         </button>
       }
-
-      <!-- Dropdown de opciones -->
-      <div class="dropdown dropdown-end dropdown-top">
-        <div
-          tabindex="0"
-          role="button"
-          class="btn btn-ghost btn-sm btn-circle text-text-muted hover:text-text-primary"
-        >
-          <span class="fa-solid fa-ellipsis-vertical text-sm"></span>
-        </div>
-
-        <ul
-          tabindex="-1"
-          class="dropdown-content menu bg-surface rounded-xl z-50 w-48 p-1.5 shadow-xl border border-border mb-1"
-        >
-          <li>
-            <span
-              class="menu-title text-sm text-text-muted px-2 py-1 cursor-default"
-            >
-              Cambiar estado
-            </span>
-          </li>
-          @for (status of allStatuses; track status.value) {
-            <li>
-              <a
-                class="text-sm rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-nav"
-                [class.bg-surface-nav]="status.value === order().orderStatus"
-                [class.text-text-primary]="status.value === order().orderStatus"
-                (click)="onStatusChange(status.value)"
-              >
-                <span class="badge {{ status.color }} badge-sm"></span>
-                {{ status.label }}
-                @if (status.value === order().orderStatus) {
-                  <span
-                    class="fa-solid fa-check text-sm text-brand ml-auto"
-                  ></span>
-                }
-              </a>
-            </li>
-          }
-        </ul>
-      </div>
     </div>
   </div>
 </div>

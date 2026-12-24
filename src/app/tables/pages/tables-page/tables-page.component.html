@@ -9,7 +9,6 @@
     [isLoading]="isLoading()"
     [errorMessage]="loadError()"
     [activeOrdersByTable]="activeOrdersByTable()"
-    (statusChange)="onStatusChange($event.orderId, $event.newStatus)"
     (orderCreated)="onOrderCreated($event)"
     (orderUpdated)="onOrderUpdated($event)"
     (refresh)="refresh()"

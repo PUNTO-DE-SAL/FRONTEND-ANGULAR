@@ -30,7 +30,7 @@
 
 <td class="pds-table-td-center cursor-pointer" (click)="viewDetails.emit(payment())">
   <div class="flex items-center justify-center gap-2">
-    @if (payment().paymentType === paymentType.MOBILE_WALLET) {
+    @if (payment().paymentType !== paymentType.CASH) {
       <div class="badge badge-outline gap-2 py-3 px-3">
         <i class="fa-solid fa-mobile-screen-button text-sm"></i>
         {{ typeLabel() }}

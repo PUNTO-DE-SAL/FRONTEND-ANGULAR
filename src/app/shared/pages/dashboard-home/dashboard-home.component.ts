@@ -6,7 +6,7 @@ import { debounceTime, interval, merge, tap } from 'rxjs';
 
 import { DashboardService, DashboardStats } from '../../services/dashboard.service';
 import { WebSocketService } from '../../services/websocket.service';
-import { ContentOrder, OrderStatus } from '@src/app/orders/interfaces/order.interface';
+import { ContentOrder, OPEN_STATUSES, OrderStatus } from '@src/app/orders/interfaces/order.interface';
 import { TableStatus } from '@src/app/tables/interfaces/table.interface';
 import { valueOr } from '../../utils/resource.utils';
 import { StatusBadgeComponent } from '../../components/status-badge/status-badge.component';
@@ -68,16 +68,13 @@ export default class DashboardHomeComponent {
     return Math.round((s.occupiedTables / s.totalTables) * 100);
   });
 
-  /** Mini-badges de pedidos activos (PENDING/PREPARING/READY) para la KPI card */
-  activeBadges = computed(() => {
-    const s = this.stats();
-    if (!s) return [];
-    return [
-      { status: OrderStatus.PENDING,   count: s.ordersByStatus[OrderStatus.PENDING]   ?? 0 },
-      { status: OrderStatus.PREPARING, count: s.ordersByStatus[OrderStatus.PREPARING] ?? 0 },
-      { status: OrderStatus.READY,     count: s.ordersByStatus[OrderStatus.READY]     ?? 0 },
-    ].filter(b => b.count > 0);
-  });
+  /** Mini-badges con el estado de los pedidos activos */
+  activeBadges = computed(() =>
+    OPEN_STATUSES.map((status) => ({
+      status,
+      count: this.stats()?.activeOrders.filter((o) => o.orderStatus === status).length ?? 0,
+    })).filter((b) => b.count > 0),
+  );
 
   /** Breakdown de estados para el día */
   statusBreakdown = computed(() => {
@@ -87,8 +84,8 @@ export default class DashboardHomeComponent {
       { status: OrderStatus.PENDING,   label: 'Pendiente',   count: s.ordersByStatus[OrderStatus.PENDING]   ?? 0 },
       { status: OrderStatus.PREPARING, label: 'Preparando',  count: s.ordersByStatus[OrderStatus.PREPARING] ?? 0 },
       { status: OrderStatus.READY,     label: 'Listo',       count: s.ordersByStatus[OrderStatus.READY]     ?? 0 },
+      { status: OrderStatus.DELIVERED, label: 'Entregado',   count: s.ordersByStatus[OrderStatus.DELIVERED] ?? 0 },
       { status: OrderStatus.PAID,      label: 'Pagado',      count: s.ordersByStatus[OrderStatus.PAID]      ?? 0 },
-      { status: OrderStatus.COMPLETED, label: 'Completado',  count: s.ordersByStatus[OrderStatus.COMPLETED] ?? 0 },
       { status: OrderStatus.CANCELLED, label: 'Cancelado',   count: s.ordersByStatus[OrderStatus.CANCELLED] ?? 0 },
     ].filter(b => b.count > 0);
   });

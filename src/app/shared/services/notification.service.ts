@@ -74,6 +74,16 @@ export class NotificationService {
           });
           break;
 
+        case 'ORDER_UPDATED':
+          this.add({
+            type:     'info',
+            icon:     'fa-solid fa-pen-to-square',
+            title:    'Pedido modificado',
+            message:  `Mesa ${ev.tableId}`,
+            duration: DURATION.normal,
+          });
+          break;
+
         case 'ORDER_STATUS_CHANGED':
           this._orderStatusNotif(ev.tableId, ev.orderStatus);
           break;
@@ -82,7 +92,7 @@ export class NotificationService {
           this.add({
             type:     'info',
             icon:     'fa-solid fa-bowl-food',
-            title:    'Producto servido',
+            title:    'Plato preparado',
             message:  `Mesa ${ev.tableId}`,
             duration: DURATION.short,
           });
@@ -101,8 +111,8 @@ export class NotificationService {
         this.add({ type: 'success', icon: 'fa-solid fa-circle-check', title: '¡Pedido listo!',   message: `${table} — listo para servir`, duration: DURATION.long  }); break;
       case 'PAID':
         this.add({ type: 'success', icon: 'fa-solid fa-credit-card',  title: 'Pago recibido',    message: table, duration: DURATION.normal }); break;
-      case 'COMPLETED':
-        this.add({ type: 'success', icon: 'fa-solid fa-check-double', title: 'Orden completada', message: table, duration: DURATION.short  }); break;
+      case 'DELIVERED':
+        this.add({ type: 'success', icon: 'fa-solid fa-bell-concierge', title: 'Pedido entregado', message: `${table} — por cobrar`, duration: DURATION.short  }); break;
       case 'CANCELLED':
         this.add({ type: 'error',   icon: 'fa-solid fa-ban',          title: 'Orden cancelada',  message: table, duration: DURATION.normal }); break;
     }

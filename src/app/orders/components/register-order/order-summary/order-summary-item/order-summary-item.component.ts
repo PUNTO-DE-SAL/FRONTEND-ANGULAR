@@ -14,6 +14,6 @@ export class OrderSummaryItemComponent {
   readonly removeItem = output<void>();
 
   protected readonly served = computed(() => this.cartItem().servedQuantity ?? 0);
-  /** Unidades que todavía no se sirvieron y se pueden quitar. */
+  /** Unidades que cocina todavía no preparó y se pueden quitar. */
   protected readonly pending = computed(() => this.cartItem().quantity - this.served());
 }

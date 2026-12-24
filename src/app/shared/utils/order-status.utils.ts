@@ -6,7 +6,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   [OrderStatus.PREPARING]: 'Preparando',
   [OrderStatus.READY]:     'Listo',
   [OrderStatus.PAID]:      'Pagado',
-  [OrderStatus.COMPLETED]: 'Completado',
+  [OrderStatus.DELIVERED]: 'Entregado',
   [OrderStatus.CANCELLED]: 'Cancelado',
 };
 
@@ -16,7 +16,7 @@ export const ORDER_STATUS_BADGE_CLASS: Record<OrderStatus, string> = {
   [OrderStatus.PREPARING]: 'bg-status-preparing text-status-text-preparing',
   [OrderStatus.READY]:     'bg-status-ready     text-status-text-ready',
   [OrderStatus.PAID]:      'bg-status-paid      text-white',
-  [OrderStatus.COMPLETED]: 'bg-status-completed text-gray-300',
+  [OrderStatus.DELIVERED]: 'bg-status-delivered text-white',
   [OrderStatus.CANCELLED]: 'bg-status-cancelled text-white',
 };
 
@@ -26,7 +26,7 @@ export const ORDER_STATUS_BORDER_CLASS: Record<OrderStatus, string> = {
   [OrderStatus.PREPARING]: 'border-status-preparing',
   [OrderStatus.READY]:     'border-status-ready',
   [OrderStatus.PAID]:      'border-status-paid',
-  [OrderStatus.COMPLETED]: 'border-status-completed',
+  [OrderStatus.DELIVERED]: 'border-status-delivered',
   [OrderStatus.CANCELLED]: 'border-status-cancelled',
 };
 
@@ -36,7 +36,7 @@ export const ORDER_STATUS_GRADIENT_CLASS: Record<OrderStatus, string> = {
   [OrderStatus.PREPARING]: 'bg-gradient-to-r from-status-preparing to-transparent',
   [OrderStatus.READY]:     'bg-gradient-to-r from-status-ready     to-transparent',
   [OrderStatus.PAID]:      'bg-gradient-to-r from-status-paid      to-transparent',
-  [OrderStatus.COMPLETED]: 'bg-gradient-to-r from-status-completed to-transparent',
+  [OrderStatus.DELIVERED]: 'bg-gradient-to-r from-status-delivered to-transparent',
   [OrderStatus.CANCELLED]: 'bg-gradient-to-r from-status-cancelled to-transparent',
 };
 
@@ -46,6 +46,6 @@ export const ORDER_STATUS_BG_CLASS: Record<OrderStatus, string> = {
   [OrderStatus.PREPARING]: 'bg-status-preparing',
   [OrderStatus.READY]:     'bg-status-ready',
   [OrderStatus.PAID]:      'bg-status-paid',
-  [OrderStatus.COMPLETED]: 'bg-status-completed',
+  [OrderStatus.DELIVERED]: 'bg-status-delivered',
   [OrderStatus.CANCELLED]: 'bg-status-cancelled',
 };

@@ -48,6 +48,11 @@
       class="flex sm:flex-col justify-between sm:justify-start items-start sm:items-end gap-2 sm:gap-1 shrink-0 w-full sm:w-auto"
     >
       <app-status-badge [status]="order().orderStatus" />
+      @if (order().orderStatus === orderStatus.DELIVERED) {
+        <span class="text-sm font-bold text-status-delivered whitespace-nowrap">
+          Por cobrar S/ {{ order().totalPrice.toFixed(2) }}
+        </span>
+      }
 
       <div class="flex items-center gap-1 text-text-secondary">
         <span class="fa-solid fa-clock text-sm"></span>

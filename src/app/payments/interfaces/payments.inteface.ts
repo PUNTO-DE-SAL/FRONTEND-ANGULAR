@@ -91,14 +91,27 @@ export enum PaymentStatus {
 }
 
 export enum PaymentType {
+  /** QR de Culqi: se confirma solo, con comisión */
   MOBILE_WALLET = 'MOBILE_WALLET',
+  /** Al QR propio del negocio: los confirma el cajero */
+  YAPE = 'YAPE',
+  PLIN = 'PLIN',
   CASH = 'CASH',
 }
 
-/** El monto, el estado y las fechas los define el backend a partir del pedido. */
-export interface CreateCashPaymentRequest {
+/** Métodos que se cobran con el QR propio */
+export type DirectWallet = PaymentType.YAPE | PaymentType.PLIN;
+
+/** Cobro que ya recibió el cajero. El monto, el estado y las fechas los define el backend a partir del pedido. */
+export interface CreateManualPaymentRequest {
   orderId: string;
   customerId: number | null;
-  paymentType: PaymentType.CASH;
+  paymentType: PaymentType.CASH | DirectWallet;
   description: string;
+}
+
+/** QR propio de Yape o de Plin */
+export interface WalletQr {
+  /** Data URL, o `null` si todavía no se cargó */
+  image: string | null;
 }

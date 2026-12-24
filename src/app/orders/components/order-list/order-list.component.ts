@@ -1,18 +1,11 @@
 import { Component, input, output, linkedSignal } from '@angular/core';
 import {
   ContentOrder,
-  OrderStatus,
-  UUID,
 } from '../../interfaces/order.interface';
 import { OrderListItemComponent } from './order-list-item/order-list-item.component';
 import { OrderViewComponent } from '../order-view/order-view.component';
 import { PaginationComponent } from '@src/app/shared/components/pagination/pagination.component';
 import { ListStateComponent } from '@src/app/shared/components/list-state/list-state.component';
-
-interface StatusChange {
-  orderId: UUID;
-  newStatus: OrderStatus;
-}
 
 @Component({
   selector: 'app-order-list',
@@ -37,12 +30,6 @@ export class OrderListComponent {
       return orders.find((order) => order.id === selected.id) ?? selected;
     },
   });
-  statusChange  = output<StatusChange>();
-  orderStatus   = OrderStatus;
-
-  onChangeStatus(orderId: UUID, newStatus: OrderStatus) {
-    this.statusChange.emit({ orderId, newStatus });
-  }
 
   openViewOrder(order: ContentOrder)  { this.selectedOrder.set(order); }
   closeViewOrder()                    { this.selectedOrder.set(null);  }
