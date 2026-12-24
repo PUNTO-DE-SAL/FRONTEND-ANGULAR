@@ -112,24 +112,7 @@
 
       <!-- Totales -->
       <section class="flex justify-end">
-        <div class="w-full sm:w-72 space-y-2 text-sm">
-          <div class="flex justify-between text-text-secondary">
-            <span>Subtotal</span>
-            <span class="font-mono">S/ {{ breakdown().subtotal.toFixed(2) }}</span>
-          </div>
-          <div class="flex justify-between text-text-secondary">
-            <span>IGV (18%)</span>
-            <span class="font-mono">S/ {{ breakdown().igv.toFixed(2) }}</span>
-          </div>
-          <div
-            class="flex justify-between font-bold text-base text-text-primary border-t border-border pt-2 mt-1"
-          >
-            <span>Total</span>
-            <span class="font-mono text-brand"
-              >S/ {{ total().toFixed(2) }}</span
-            >
-          </div>
-        </div>
+        <app-igv-breakdown class="block w-full sm:w-72" [total]="total()" />
       </section>
 
       <!-- Botones de acción -->

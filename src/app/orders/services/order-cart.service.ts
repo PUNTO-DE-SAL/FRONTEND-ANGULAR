@@ -2,7 +2,7 @@ import { computed, Service, signal } from '@angular/core';
 
 import { Product } from '@products/interfaces/product.type';
 import { UUID } from '../interfaces/order.interface';
-import { orderTotal, splitIgv } from '../utils/order-pricing';
+import { orderTotal } from '../utils/order-pricing';
 
 export interface CartItem {
   product: Product;
@@ -29,7 +29,7 @@ export class OrderCartService {
     this.cartItems().reduce((total, { quantity }) => total + quantity, 0),
   );
 
-  /** Los precios incluyen IGV: subtotal e impuesto son un desglose del total. */
+  /** Los precios ya incluyen IGV. */
   readonly total = computed(() =>
     orderTotal(
       this.cartItems().map(({ product, quantity }) => ({
@@ -39,8 +39,6 @@ export class OrderCartService {
       })),
     ),
   );
-  readonly subtotal = computed(() => splitIgv(this.total()).subtotal);
-  readonly tax = computed(() => splitIgv(this.total()).igv);
 
   /** Mesas con productos elegidos y todavía sin guardar. */
   readonly pendingTables = computed(
