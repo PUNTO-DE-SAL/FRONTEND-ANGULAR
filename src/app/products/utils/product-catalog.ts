@@ -1,12 +1,14 @@
 import { computed, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 
-import { debouncedSignal, valueOr } from '@shared/utils/resource.utils';
+import { valueOr } from '@shared/utils/resource.utils';
+import { matchesSearch } from '@shared/utils/search.utils';
 import { Product, ProductType } from '../interfaces/product.type';
 import { ProductService } from '../services/product.service';
 
 /**
  * Categorías y productos de la categoría elegida (o de la búsqueda por nombre).
+ * Se cargan todos de una vez: cambiar de categoría o buscar no espera al servidor.
  * Vuelve a cargar cuando algún producto cambia. Requiere contexto de inyección.
  */
 export function injectProductCatalog() {
@@ -23,16 +25,31 @@ export function injectProductCatalog() {
   });
 
   const searchText = signal('');
-  const search = debouncedSignal(searchText, 500);
 
   const productsResource = rxResource({
-    params: () => {
-      const categoryId = category()?.id;
-      if (!categoryId) return undefined;
-      return { categoryId, search: search().trim(), version: productService.version() };
-    },
-    stream: ({ params: { categoryId, search } }) =>
-      search ? productService.searchByName(search) : productService.fetchProductsByTypeId(categoryId),
+    params: () => productService.version(),
+    stream: () => productService.fetchCatalog(),
+  });
+
+  /** Al recargar se conserva la lista anterior para que la pantalla no parpadee. */
+  const allProducts = linkedSignal<
+    { loaded: Product[] | undefined; loading: boolean },
+    Product[] | undefined
+  >({
+    source: () => ({
+      loaded: valueOr<Product[] | undefined>(productsResource, undefined),
+      loading: productsResource.isLoading(),
+    }),
+    computation: ({ loaded, loading }, previous) =>
+      loaded ?? (loading ? previous?.value : undefined),
+  });
+
+  const products = computed(() => {
+    const all = allProducts() ?? [];
+    const search = searchText().trim();
+    return search
+      ? all.filter(({ name }) => matchesSearch(name, search))
+      : all.filter(({ productTypeId }) => productTypeId === category()?.id);
   });
 
   return {
@@ -41,7 +58,13 @@ export function injectProductCatalog() {
     category,
     searchText,
     productsResource,
-    products: computed(() => valueOr<Product[]>(productsResource, [])),
-    isLoading: computed(() => categoriesResource.isLoading() || productsResource.isLoading()),
+    products,
+    /** Hay productos que mostrar, aunque se estén actualizando. */
+    isReady: computed(() => categoriesResource.hasValue() && allProducts() !== undefined),
+    isLoading: computed(
+      () =>
+        categoriesResource.isLoading() ||
+        (productsResource.isLoading() && allProducts() === undefined),
+    ),
   };
 }
