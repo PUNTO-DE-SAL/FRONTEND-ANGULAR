@@ -26,7 +26,7 @@ export class ProductService {
   private readonly http = inject(HttpClient);
   private readonly productsUrl = `${environment.API_URL}/products`;
 
-  /** Evita repetir la petición al cambiar de categoría; se vacía con cada cambio de productos. */
+  /** Evita repetir la petición al abrir cada pedido; se vacía con cada cambio de productos. */
   private readonly cache = new Map<string, { value: unknown; expiresAt: number }>();
 
   private readonly changes = signal(0);
@@ -85,13 +85,6 @@ export class ProductService {
     return this.http.post<Product[]>(`${this.productsUrl}/find-by-ids`, ids);
   }
 
-  searchByName(name: string): Observable<Product[]> {
-    return this.http.get<Product[]>(
-      `${this.productsUrl}/name-contains/${encodeURIComponent(name)}`,
-      { params: ALL },
-    );
-  }
-
   fetchProductsType(): Observable<ProductType[]> {
     return this.cached(
       'types',
@@ -101,13 +94,9 @@ export class ProductService {
     );
   }
 
-  fetchProductsByTypeId(productTypeId: number): Observable<Product[]> {
-    return this.cached(
-      `type-${productTypeId}`,
-      this.http
-        .get<RESTProduct>(`${this.productsUrl}/by-product-type/${productTypeId}`, { params: ALL })
-        .pipe(map(({ content }) => ProductMapper.mapRestProductsToProductArray(content))),
-    );
+  /** Todos los productos para elegir o buscar sin más peticiones; el stock puede estar atrasado. */
+  fetchCatalog(): Observable<Product[]> {
+    return this.cached('catalog', this.fetchAllProducts());
   }
 
   private cached<T>(key: string, request$: Observable<T>): Observable<T> {
