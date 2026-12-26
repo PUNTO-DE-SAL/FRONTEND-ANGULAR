@@ -1,5 +1,5 @@
 import { LowerCasePipe, TitleCasePipe } from '@angular/common';
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import {
   PartialProductUpdate,
   Product,
@@ -52,40 +52,18 @@ export class OrderProductItemComponent {
     this.product().available ? 'text-status-ready' : 'text-status-cancelled'
   );
 
-  /**
-   * Prioridad de imagen:
-   * 1. imageUrl del backend (S3: products/{slug}.webp)
-   * 2. Asset local como respaldo (assets/products/{slug}.webp)
-   */
-  getProductImageSrc(): string {
-    if (this.product().imageUrl) return this.product().imageUrl!;
-    const name = this.product().name ?? '';
-    if (!name) return 'assets/products/placeholder.webp';
-    return `assets/products/${this.slugify(name)}.webp`;
-  }
+  /** La foto de S3 no cargó: queda el ícono de la categoría hasta que llegue otra dirección. */
+  protected readonly imageFailed = linkedSignal({
+    source: () => this.product().imageUrl,
+    computation: () => false,
+  });
 
-  onImgError(ev: Event): void {
-    const img = ev.target as HTMLImageElement;
-    // Si S3 falla, intentar con el asset local
-    const local = `assets/products/${this.slugify(this.product().name ?? '')}.webp`;
-    if (img.src !== window.location.origin + '/' + local) {
-      img.src = local;
-    } else {
-      img.src = 'assets/products/placeholder.webp';
-    }
-  }
+  protected readonly showDescription = signal(false);
 
-  private slugify(name: string): string {
-    return name
-      .toLowerCase()
-      .trim()
-      .replace(/[áàäâ]/g, 'a')
-      .replace(/[éèëê]/g, 'e')
-      .replace(/[íìïî]/g, 'i')
-      .replace(/[óòöô]/g, 'o')
-      .replace(/[úùüû]/g, 'u')
-      .replace(/[^a-z0-9ñ]+/g, '-')
-      .replace(/^-+|-+$/g, '');
+  /** Tocar la tarjeta agrega el producto; tocar la descripción, no. */
+  protected toggleDescription(event: Event) {
+    event.stopPropagation();
+    this.showDescription.update((shown) => !shown);
   }
 
   onSubmitProductStatus(toggle: HTMLInputElement) {
