@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
-import { form, FormField, FormRoot } from '@angular/forms/signals';
+import { form, FormField, FormRoot, validate } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 
 import { FieldErrorComponent } from '@shared/components/field-error/field-error.component';
@@ -23,6 +23,10 @@ export class ClientFormInlineComponent {
 
   readonly initialData = input<CreateClientRequest | null>(null);
   readonly editClientId = input<number>();
+  /** Documento que ya se consultó, para no repetir la consulta. */
+  readonly consulted = input<string | null>(null);
+  /** En pagos, un DNI o RUC solo se acepta si se consultó. */
+  readonly requireLookup = input(false);
 
   readonly saved = output<Client>();
   readonly cancel = output<void>();
@@ -33,29 +37,48 @@ export class ClientFormInlineComponent {
     linkedSignal<CreateClientRequest>(() => ({ ...EMPTY_FORM, ...this.initialData() })),
     (path) => {
       notBlank(path.name, 'El nombre es requerido');
+      validate(path.documentNumber, ({ value }) =>
+        this.requireLookup() && value().trim() && value().trim() !== this.consultedDocument()
+          ? { kind: 'lookup', message: 'Consulta el documento, o bórralo para usar solo el nombre' }
+          : null,
+      );
     },
     { submission: { action: () => this.save() } },
   );
 
   protected readonly isLookingUp = signal(false);
   protected readonly lookupError = signal<string | null>(null);
-  /** El aviso de "datos cargados" también aplica si ya llegaron consultados. */
-  protected readonly lookupDone = linkedSignal(() => !!this.initialData()?.name);
+  private readonly consultedDocument = linkedSignal(() => this.consulted());
+  protected readonly document = computed(() => this.clientForm.documentNumber().value().trim());
+  protected readonly isConsulted = computed(
+    () => !!this.document() && this.document() === this.consultedDocument(),
+  );
 
   protected async lookupDocument() {
     const { value } = this.clientForm();
+    const document = this.document();
     this.isLookingUp.set(true);
     this.lookupError.set(null);
 
     try {
       const found = await firstValueFrom(
-        this.clientService.lookupDocument(value().documentNumber.trim()),
+        this.clientService.lookupNewDocument(document, this.editClientId()),
       );
-      // La consulta no trae contacto: se conserva lo que ya se escribió
-      value.update(({ phone, email }) => ({ ...found, phone, email }));
-      this.lookupDone.set(true);
+      // Lo que la consulta no trae (contacto, a veces la dirección) se conserva
+      value.update((current) => ({
+        name: found.name || current.name,
+        lastname: found.lastname || current.lastname,
+        documentNumber: document,
+        phone: current.phone,
+        email: current.email,
+        department: found.department || current.department,
+        province: found.province || current.province,
+        district: found.district || current.district,
+        completeAddress: found.completeAddress || current.completeAddress,
+      }));
+      this.consultedDocument.set(document);
     } catch (error) {
-      this.lookupError.set(errorMessage(error, 'Error al consultar el documento. Intenta nuevamente.'));
+      this.lookupError.set(errorMessage(error, 'No se pudo consultar el documento. Revisa que el número sea correcto.'));
     } finally {
       this.isLookingUp.set(false);
     }

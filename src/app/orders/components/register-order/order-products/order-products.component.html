@@ -26,14 +26,14 @@
 
   @if (catalog.isLoading()) {
     <app-skeleton variant="products" [count]="9" label="Cargando productos..." />
-  } @else if (catalog.productsResource.hasValue()) {
+  } @else if (catalog.isReady()) {
     <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
       @for (product of catalog.products(); track product.id) {
         <app-order-product-item
           (click)="onProductClick(product)"
           [product]="product"
           [isKitchen]="false"
-          class="cursor-pointer transition-all duration-200 hover:scale-[0.96] hover:shadow-lg hover:-translate-y-1 transform animate-fade-in"
+          class="cursor-pointer transition-transform duration-150 hover:scale-[0.98] active:scale-95"
         />
       }
     </div>

@@ -37,6 +37,11 @@ export class ClientMapper {
     };
   }
 
+  /** Tiene un DNI o RUC que nadie consultó: en pagos hay que consultarlo antes de usarlo. */
+  static needsLookup(client: Client): boolean {
+    return !!client.documentNumber && !client.documentVerified;
+  }
+
   static getFullName(client: Client): string {
     return `${client.name ?? ''} ${client.lastname ?? ''}`.trim();
   }

@@ -6,13 +6,13 @@ import { TestBed } from '@angular/core/testing';
 import { CreateVoucherModalComponent } from './create-voucher-modal.component';
 
 describe('CreateVoucherModalComponent', () => {
-  const setup = async (settings: object = { enabled: true, problem: null }) => {
+  const setup = async (settings: object = { enabled: true, problem: null }, customer?: object) => {
     TestBed.configureTestingModule({
       providers: [provideZonelessChangeDetection(), provideHttpClient(withXhr()), provideHttpClientTesting()],
     });
     const fixture = TestBed.createComponent(CreateVoucherModalComponent);
     fixture.componentRef.setInput('payment', {
-      id: 9, amount: 1000, state: 'paid', paymentType: 'CASH', order: { productOrders: [] },
+      id: 9, amount: 1000, state: 'paid', paymentType: 'CASH', order: { productOrders: [] }, customer,
     });
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
@@ -71,5 +71,15 @@ describe('CreateVoucherModalComponent', () => {
     const { element, submit } = await setup({ enabled: false, problem: 'No está activada' });
     expect(submit.disabled).toBe(true);
     expect(element.textContent).toContain('No está activada');
+  });
+
+  it('pide consultar el DNI del cliente antes de emitir', async () => {
+    const customer = { id: 7, name: 'Rosa', documentNumber: '70000001', documentVerified: false };
+    const { element, submit } = await setup(undefined, customer);
+    expect(submit.disabled).toBe(true);
+    expect(element.textContent).toContain('Falta consultar el documento 70000001');
+    TestBed.resetTestingModule();
+    const other = await setup(undefined, { ...customer, documentVerified: true });
+    expect(other.submit.disabled).toBe(false);
   });
 });

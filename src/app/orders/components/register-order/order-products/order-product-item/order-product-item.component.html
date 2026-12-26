@@ -1,27 +1,15 @@
 <div
-  class="pds-card overflow-hidden group flex flex-col h-full hover:shadow-md hover:border-border transition-all duration-200"
+  class="pds-card overflow-hidden group flex flex-col h-full hover:border-border transition-colors duration-150"
   [class.opacity-50]="!isProductAvailable() && !isKitchen()"
   [class.cursor-pointer]="isProductAvailable() || isKitchen()"
   [class.cursor-not-allowed]="!isProductAvailable() && !isKitchen()"
 >
-  <!-- Área visual: imagen real con gradiente como fondo de carga -->
+  <!-- Área visual: foto con gradiente como fondo de carga -->
   <div
     class="relative w-full pt-[62%] shrink-0 overflow-hidden"
     [style.background]="'linear-gradient(135deg, ' + visual().gradient + ')'"
   >
-    <!-- Imagen del producto desde assets/products/ -->
-    <img
-      class="absolute inset-0 w-full h-full object-cover transition-all duration-300 group-hover:scale-105"
-      [class.group-hover:opacity-20]="
-        !isKitchen() && isProductAvailable() && product().description
-      "
-      [src]="getProductImageSrc()"
-      [alt]="product().name"
-      (error)="onImgError($event)"
-      loading="lazy"
-    />
-
-    <!-- Ícono de categoría: visible mientras carga o si hay error -->
+    <!-- Ícono de categoría: visible mientras carga la foto o si no hay -->
     <div
       class="absolute inset-0 flex items-center justify-center pointer-events-none"
     >
@@ -31,32 +19,31 @@
       ></span>
     </div>
 
+    <!-- Foto del producto (S3), encima del ícono -->
+    @if (product().imageUrl && !imageFailed()) {
+      <img
+        class="absolute inset-0 w-full h-full object-cover"
+        [src]="product().imageUrl"
+        [alt]="product().name"
+        (error)="imageFailed.set(true)"
+        loading="lazy"
+        decoding="async"
+      />
+    }
+
     <!-- Badge de precio -->
     <div class="absolute bottom-2 right-2 z-10">
       <span
-        class="text-sm font-bold font-mono px-2 py-0.5 rounded-md bg-background/80 backdrop-blur-sm border border-border/40 text-text-primary"
+        class="text-sm font-bold font-mono px-2 py-0.5 rounded-md bg-background/90 border border-border/40 text-text-primary"
       >
         S/. {{ product().price.toFixed(2) }}
       </span>
     </div>
 
-    <!-- Overlay de descripción al hover -->
-    @if (!isKitchen() && isProductAvailable() && product().description) {
-      <div
-        class="absolute inset-0 flex items-center justify-center p-3 z-10 bg-background/85 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-250"
-      >
-        <p
-          class="text-center text-text-primary text-[11px] leading-snug line-clamp-4"
-        >
-          {{ product().description }}
-        </p>
-      </div>
-    }
-
     <!-- Overlay de no disponible -->
     @if (!isProductAvailable() && !isKitchen()) {
       <div
-        class="absolute inset-0 bg-background/80 backdrop-blur-sm flex flex-col items-center justify-center gap-1 z-20"
+        class="absolute inset-0 bg-background/80 flex flex-col items-center justify-center gap-1 z-20"
       >
         <span class="fa-solid fa-ban text-xl text-status-cancelled"></span>
         <span
@@ -64,6 +51,33 @@
           >No disponible</span
         >
       </div>
+    }
+
+    <!-- Descripción: se abre tocando el ícono, sin agregar el producto -->
+    @if (product().description; as description) {
+      @if (showDescription()) {
+        <div
+          [id]="'descripcion-' + product().id"
+          class="absolute inset-0 z-20 overflow-y-auto custom-scrollbar bg-background p-3 pr-10 text-xs leading-snug text-text-primary cursor-pointer"
+          (click)="toggleDescription($event)"
+        >
+          {{ description }}
+        </div>
+      }
+      <button
+        type="button"
+        class="absolute top-0 right-0 z-30 w-10 h-10 flex items-center justify-center cursor-pointer"
+        [attr.aria-label]="(showDescription() ? 'Ocultar' : 'Ver') + ' la descripción de ' + product().name"
+        [attr.aria-expanded]="showDescription()"
+        [attr.aria-controls]="showDescription() ? 'descripcion-' + product().id : null"
+        (click)="toggleDescription($event)"
+      >
+        <span
+          class="w-6 h-6 rounded-full bg-background/90 border border-border/40 flex items-center justify-center text-xs text-text-primary"
+        >
+          <span class="fa-solid {{ showDescription() ? 'fa-xmark' : 'fa-info' }}"></span>
+        </span>
+      </button>
     }
   </div>
 

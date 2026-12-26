@@ -11,20 +11,27 @@
           {{ getClientFullName(client()) }}
         </h4>
         <div class="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm">
-          <div class="pds-info-row">
-            <span class="fa-solid fa-id-card text-text-muted"></span>
-            <span class="text-text-secondary">{{
-              client().documentNumber
-            }}</span>
-          </div>
-          <div class="pds-info-row">
-            <span class="fa-solid fa-envelope text-text-muted"></span>
-            <span class="text-text-secondary">{{ client().email }}</span>
-          </div>
-          <div class="pds-info-row">
-            <span class="fa-solid fa-phone text-text-muted"></span>
-            <span class="text-text-secondary">{{ client().phone }}</span>
-          </div>
+          @if (client().documentNumber) {
+            <div class="pds-info-row">
+              <span class="fa-solid fa-id-card text-text-muted"></span>
+              <span class="text-text-secondary">{{ client().documentNumber }}</span>
+              @if (!client().documentVerified) {
+                <span class="text-text-muted">(sin consultar)</span>
+              }
+            </div>
+          }
+          @if (client().email) {
+            <div class="pds-info-row">
+              <span class="fa-solid fa-envelope text-text-muted"></span>
+              <span class="text-text-secondary">{{ client().email }}</span>
+            </div>
+          }
+          @if (client().phone) {
+            <div class="pds-info-row">
+              <span class="fa-solid fa-phone text-text-muted"></span>
+              <span class="text-text-secondary">{{ client().phone }}</span>
+            </div>
+          }
         </div>
       </div>
       @if (selectedClient()?.id === client().id) {

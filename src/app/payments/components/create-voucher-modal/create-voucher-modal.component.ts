@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { ClientSelectorComponent } from '@clients/components/client-selector/client-selector.component';
 import { Client } from '@clients/interfaces/client.interface';
+import { ClientMapper } from '@clients/mapper/client.mapper';
 import { errorMessage } from '@shared/utils/http-error.utils';
 import { valueOr } from '@shared/utils/resource.utils';
 import { BillingSettings, Voucher, VoucherType } from '@vouchers/interfaces/voucher.interface';
@@ -36,6 +37,11 @@ export class CreateVoucherModalComponent {
   /** Reemplaza al cliente del pago */
   readonly selectedClient = signal<Client | null>(null);
   protected readonly client = computed(() => this.selectedClient() ?? this.payment().customer ?? null);
+
+  protected readonly needsLookup = computed(() => {
+    const client = this.client();
+    return !!client && ClientMapper.needsLookup(client);
+  });
 
   readonly isProcessing = signal(false);
   readonly issued = signal<Voucher | null>(null);
