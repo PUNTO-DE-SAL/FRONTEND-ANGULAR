@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { AuthService } from '@auth/services/auth.service';
 import { InactivityService } from '@shared/services/inactivity.service';
+import { ServerWakeService } from '@shared/services/server-wake.service';
 import { errorMessage } from '@shared/utils/http-error.utils';
 import { environment } from '@environments/environment';
 
@@ -19,6 +20,9 @@ export class LoginPageComponent {
   private readonly inactivity = inject(InactivityService);
   private readonly router = inject(Router);
 
+  private readonly wake = inject(ServerWakeService);
+
+  protected readonly waking = this.wake.waking;
   protected readonly companyName = environment.companyName;
   protected readonly showPassword = signal(false);
 
@@ -43,6 +47,11 @@ export class LoginPageComponent {
       },
     },
   );
+
+  constructor() {
+    // Lo despierta al abrir la pantalla: arranca mientras se escriben los datos
+    this.wake.whenReady().subscribe();
+  }
 
   protected togglePasswordVisibility() {
     this.showPassword.update((visible) => !visible);

@@ -27,6 +27,9 @@
       </div>
     </header>
 
+    <!-- En escritorio queda por encima de las ventanas; en móvil estas ocupan toda la pantalla -->
+    <app-connection-banner class="lg:relative lg:z-[9998]" />
+
     <!-- Contenido de la página -->
     <main class="flex-1 overflow-y-auto custom-dropdown-scrollbar">
       @if (navigating()) {

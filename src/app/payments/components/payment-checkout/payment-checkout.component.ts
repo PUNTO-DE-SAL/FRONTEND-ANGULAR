@@ -28,8 +28,9 @@ import {
 } from '@shared/interfaces/culqi.interface';
 import { CulqiService } from '@shared/services/culqi.service';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
+import { OrderSyncService } from '@shared/services/order-sync.service';
 import { WebSocketService } from '@shared/services/websocket.service';
-import { errorMessage } from '@shared/utils/http-error.utils';
+import { errorMessage, UnconfirmedWriteError } from '@shared/utils/http-error.utils';
 import { valueOr } from '@shared/utils/resource.utils';
 import { ContentPayment, DirectWallet, PaymentType, WalletQr } from '../../interfaces/payments.inteface';
 import { PaymentsService } from '../../services/payments.service';
@@ -57,6 +58,7 @@ export class PaymentCheckoutComponent {
   private readonly paymentsService = inject(PaymentsService);
   private readonly billingSettings = inject(BillingSettingsService);
   private readonly shiftService = inject(ShiftService);
+  private readonly orderSync = inject(OrderSyncService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly order = input.required<ContentOrder>();
@@ -211,6 +213,8 @@ export class PaymentCheckoutComponent {
       this.manualPaid.emit(payment);
     } catch (error) {
       this.errorMessage.set(errorMessage(error, 'No se pudo registrar el pago'));
+      // Pudo quedar registrado: al recargar, el pedido saldrá pagado
+      if (error instanceof UnconfirmedWriteError) this.orderSync.notifyStatusChange(id);
     } finally {
       this.isProcessing.set(false);
     }

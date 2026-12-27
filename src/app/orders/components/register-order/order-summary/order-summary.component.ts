@@ -59,10 +59,12 @@ export class OrderSummaryComponent {
   /** Recargar el mismo pedido no debe pisar lo que se está editando: solo importa cuál es. */
   private readonly orderId = computed(() => this.activeOrder()?.id);
 
-  protected readonly comment = linkedSignal(() =>
-    this.cart.restoredComment(this.selectedTable().id) ||
-    (this.orderId() ? (untracked(this.activeOrder)?.comment ?? '') : ''),
-  );
+  /** Depende de la mesa y el pedido, no del comentario guardado: si cambia no debe pisar lo escrito. */
+  protected readonly comment = linkedSignal(() => {
+    const tableId = this.selectedTable().id;
+    const saved = this.orderId() ? (untracked(this.activeOrder)?.comment ?? '') : '';
+    return untracked(() => this.cart.restoredComment(tableId)) || saved;
+  });
   protected readonly commentField = form(this.comment, (comment) => maxLength(comment, 200));
 
   protected readonly orderedProducts = rxResource<Product[], ContentOrder | undefined>({

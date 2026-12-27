@@ -2,20 +2,21 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { KpiCardComponent } from '@shared/components/kpi-card/kpi-card.component';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { PaginationService } from '@shared/components/pagination/pagination.service';
 import { OrderSyncService } from '@shared/services/order-sync.service';
 import { errorMessage } from '@shared/utils/http-error.utils';
-import { debouncedSignal, valueOr } from '@shared/utils/resource.utils';
+import { debouncedSignal, lastValue } from '@shared/utils/resource.utils';
 import { OrderStatusComponent } from '../../components/order-header-status/order-header-status.component';
 import { OrderListComponent } from '../../components/order-list/order-list.component';
-import { OrderStatus, RESTOrder } from '../../interfaces/order.interface';
+import { OrderStatus } from '../../interfaces/order.interface';
 import { OrderService } from '../../services/order.service';
 import { DateFilterComponent } from '@shared/components/date-filter/date-filter.component';
 import { ANY_DATE, DateRange } from '@shared/utils/date-range.utils';
 
 @Component({
   selector: 'app-orders-page',
-  imports: [DateFilterComponent, OrderListComponent, OrderStatusComponent, KpiCardComponent],
+  imports: [LoadErrorComponent, DateFilterComponent, OrderListComponent, OrderStatusComponent, KpiCardComponent],
   templateUrl: './orders-page.component.html',
 })
 export default class OrdersPageComponent {
@@ -39,7 +40,13 @@ export default class OrdersPageComponent {
       this.orderService.fetchOrders(filters, { page, limit: 5 }),
   });
 
-  private readonly result = computed(() => valueOr<RESTOrder | null>(this.orderResource, null));
+  private readonly result = lastValue(this.orderResource, () => [
+    this.currentPage(),
+    this.status(),
+    this.searchedTable(),
+    this.dates(),
+  ]);
+  protected readonly hasOrders = computed(() => this.result() !== undefined);
   protected readonly orders = computed(() => this.result()?.content ?? []);
   protected readonly totalPages = computed(() => this.result()?.totalPages ?? 0);
   protected readonly totalOrders = computed(() => this.result()?.totalElements ?? 0);

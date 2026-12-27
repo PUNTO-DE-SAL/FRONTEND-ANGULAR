@@ -125,14 +125,4 @@ export default class DashboardHomeComponent {
       .join(', ')
       + (order.productOrders?.length > 3 ? ` +${order.productOrders.length - 3}` : '');
   }
-
-  /** Quick links con ícono, label, ruta y color */
-  readonly quickLinks = [
-    { icon: 'fa-solid fa-table',        label: 'Mesas',       route: '/tables',    color: 'text-table-available' },
-    { icon: 'fa-solid fa-receipt',      label: 'Pedidos',     route: '/orders',    color: 'text-status-preparing' },
-    { icon: 'fa-solid fa-utensils',     label: 'Cocina',      route: '/kitchen',   color: 'text-status-to-preparation' },
-    { icon: 'fa-solid fa-credit-card',  label: 'Pagos',       route: '/payments',  color: 'text-brand' },
-    { icon: 'fa-solid fa-file-invoice', label: 'Comprobantes',route: '/vouchers',  color: 'text-status-paid' },
-    { icon: 'fa-solid fa-warehouse',    label: 'Inventario',  route: '/inventory', color: 'text-status-ready' },
-  ] as const;
 }
