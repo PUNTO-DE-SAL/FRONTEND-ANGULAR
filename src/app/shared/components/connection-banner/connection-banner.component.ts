@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 
+import { ServerWakeService } from '@shared/services/server-wake.service';
 import { WebSocketService } from '@shared/services/websocket.service';
 
 /** Franja que se ve mientras falta la conexión con el servidor. */
@@ -9,7 +10,15 @@ import { WebSocketService } from '@shared/services/websocket.service';
   imports: [DatePipe],
   host: { class: 'block shrink-0 empty:hidden' },
   template: `
-    @if (offlineSince(); as since) {
+    @if (waking()) {
+      <div
+        role="status"
+        class="flex items-center justify-center gap-2 px-4 py-2 bg-status-pending text-status-text-pending text-sm font-semibold"
+      >
+        <span class="loading loading-spinner loading-xs shrink-0" aria-hidden="true"></span>
+        <span>El sistema se está iniciando. Puede tardar unos 20 segundos.</span>
+      </div>
+    } @else if (offlineSince(); as since) {
       <div
         role="alert"
         class="flex items-center justify-center gap-2 px-4 py-2 bg-status-pending text-status-text-pending text-sm font-semibold"
@@ -24,5 +33,6 @@ import { WebSocketService } from '@shared/services/websocket.service';
   `,
 })
 export class ConnectionBannerComponent {
+  protected readonly waking = inject(ServerWakeService).waking;
   protected readonly offlineSince = inject(WebSocketService).offlineSince;
 }

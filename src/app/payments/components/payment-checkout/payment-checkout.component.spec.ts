@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { EMPTY } from 'rxjs';
 
+import { ServerWakeService } from '@shared/services/server-wake.service';
 import { OrderSyncService } from '@shared/services/order-sync.service';
 import { connectionInterceptor } from '@shared/components/interceptors/connection.interceptor';
 import { WebSocketService } from '@shared/services/websocket.service';
@@ -26,6 +27,7 @@ describe('PaymentCheckoutComponent: Yape y Plin directos', () => {
         provideRouter([]),
         { provide: BillingSettingsService, useValue: { settings: signal(billing) } },
         { provide: WebSocketService, useValue: { culqiEvents$: EMPTY } },
+        { provide: ServerWakeService, useValue: { ready: () => true } },
         { provide: OrderSyncService, useValue: { notifyStatusChange } },
       ],
     });

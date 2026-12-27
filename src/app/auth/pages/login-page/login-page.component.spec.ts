@@ -2,10 +2,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 
 import { AuthService } from '@auth/services/auth.service';
 import { InactivityService } from '@shared/services/inactivity.service';
+import { ServerWakeService } from '@shared/services/server-wake.service';
 import { LoginPageComponent } from './login-page.component';
 
 describe('LoginPageComponent', () => {
@@ -17,6 +18,7 @@ describe('LoginPageComponent', () => {
         provideZonelessChangeDetection(),
         { provide: AuthService, useValue: { login } },
         { provide: InactivityService, useValue: { start: vi.fn() } },
+        { provide: ServerWakeService, useValue: { waking: () => false, whenReady: () => NEVER } },
         { provide: Router, useValue: { navigateByUrl } },
       ],
     });
