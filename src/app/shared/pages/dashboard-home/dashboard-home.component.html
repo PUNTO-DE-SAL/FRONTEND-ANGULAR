@@ -367,31 +367,6 @@
         </div>
       </div>
     }
-
-    <!-- ── Accesos rápidos ────────────────────────────────────── -->
-    <div class="pds-card">
-      <div class="pds-card-header">
-        <h2 class="pds-card-title flex items-center gap-2">
-          <span class="fa-solid fa-bolt text-brand"></span>
-          Accesos rápidos
-        </h2>
-      </div>
-      <div
-        class="pds-card-body grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"
-      >
-        @for (link of quickLinks; track link.route) {
-          <a
-            [routerLink]="link.route"
-            class="pds-info-panel flex flex-col items-center justify-center gap-2 py-4 text-center hover:bg-surface-nav cursor-pointer transition-all hover:scale-[0.97] active:scale-95"
-          >
-            <span class="{{ link.icon }} text-2xl {{ link.color }}"></span>
-            <span class="text-xs font-medium text-text-secondary">{{
-              link.label
-            }}</span>
-          </a>
-        }
-      </div>
-    </div>
   }
   <!-- end @if(stats) -->
 </main>
