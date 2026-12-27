@@ -120,28 +120,29 @@
 
     <!-- Barra de sesión -->
     @if (authService.authStatus() === 'authenticated') {
-      @let secs = authService.tokenSecondsLeft();
-      @if (secs !== null) {
-        <div class="px-3 py-1.5">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-[10px] text-text-muted">Sesión</span>
-            <span class="text-[10px] font-mono"
-                  [class.text-text-muted]="secs > 120"
-                  [class.text-status-pending]="secs <= 120 && secs > 60"
-                  [class.text-status-cancelled]="secs <= 60">
-              {{ formatTokenCountdown(secs) }}
-            </span>
-          </div>
-          <div class="h-0.5 w-full bg-border rounded-full overflow-hidden">
-            <div class="h-full rounded-full transition-[width] duration-1000 ease-linear"
-                 [style.width.%]="getTokenPercent(secs)"
-                 [class.bg-brand]="secs > 120"
-                 [class.bg-status-pending]="secs <= 120 && secs > 60"
-                 [class.bg-status-cancelled]="secs <= 60">
-            </div>
+      @let secs = sessionSecondsLeft();
+      <div
+        class="px-3 py-1.5"
+        title="Se cierra tras {{ awayMinutes }} minutos sin tener el sistema a la vista"
+      >
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[10px] text-text-muted">Sesión</span>
+          <span class="text-[10px] font-mono"
+                [class.text-text-muted]="secs > 120"
+                [class.text-status-pending]="secs <= 120 && secs > 60"
+                [class.text-status-cancelled]="secs <= 60">
+            {{ formatCountdown(secs) }}
+          </span>
+        </div>
+        <div class="h-0.5 w-full bg-border rounded-full overflow-hidden">
+          <div class="h-full rounded-full transition-[width] duration-1000 ease-linear"
+               [style.width.%]="sessionPercent(secs)"
+               [class.bg-brand]="secs > 120"
+               [class.bg-status-pending]="secs <= 120 && secs > 60"
+               [class.bg-status-cancelled]="secs <= 60">
           </div>
         </div>
-      }
+      </div>
     }
 
     <!-- Logout / Login -->

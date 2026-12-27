@@ -2,6 +2,7 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { LowerCasePipe } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '@auth/services/auth.service';
+import { AWAY_TIMEOUT_MINUTES, InactivityService } from '@shared/services/inactivity.service';
 import { ThemeService } from '@shared/services/theme.service';
 import { WebSocketService, WsConnectionStatus } from '@shared/services/websocket.service';
 import { environment } from '@environments/environment';
@@ -35,6 +36,9 @@ export class SidebarComponent {
   wsService    = inject(WebSocketService);
   authService  = inject(AuthService);
   private router = inject(Router);
+
+  protected readonly sessionSecondsLeft = inject(InactivityService).secondsLeft;
+  protected readonly awayMinutes = AWAY_TIMEOUT_MINUTES;
   envs = environment;
 
   protected readonly connectionLabel = computed(() => CONNECTION_LABELS[this.wsService.connectionStatus()]);
@@ -68,14 +72,14 @@ export class SidebarComponent {
 
   close() { this.closed.emit(); }
 
-  formatTokenCountdown(secs: number): string {
+  formatCountdown(secs: number): string {
     const m = Math.floor(secs / 60);
     const s = secs % 60;
     return `${m}:${s.toString().padStart(2, '0')}`;
   }
 
-  getTokenPercent(secs: number): number {
-    return Math.min(100, Math.round((secs / 300) * 100));
+  sessionPercent(secs: number): number {
+    return Math.round((secs / (AWAY_TIMEOUT_MINUTES * 60)) * 100);
   }
 
   onLogout() {
