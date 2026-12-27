@@ -13,6 +13,8 @@ const order = (id: string, revision: number, ...productOrders: object[]) =>
   ({ id, revision, productOrders }) as unknown as ContentOrder;
 const products = new Map([6, 7, 8].map((id) => [id, product(id)]));
 
+afterEach(() => sessionStorage.clear());
+
 describe('OrderCartService: pedido guardado', () => {
   const setup = () => {
     const cart = TestBed.inject(OrderCartService);
@@ -68,5 +70,79 @@ describe('OrderCartService: pedido guardado', () => {
     cart.loadOrder(order('pedido-3', 0, line(6, 1)), new Map([[6, product(6, 25, 'ENTRADAS')]]));
     cart.addProduct(product(6, 25, 'ENTRADAS'));
     expect(cart.total()).toBe(20);
+  });
+});
+
+describe('OrderCartService: cortes de conexión', () => {
+  const setup = () => {
+    const cart = TestBed.inject(OrderCartService);
+    cart.setCurrentTable(1);
+    return cart;
+  };
+  const withPlate = () => {
+    const cart = setup();
+    cart.addProduct(product(6));
+    return cart;
+  };
+  /** Como recargar la página: el servicio nace de nuevo con lo guardado. */
+  const reloadPage = () => {
+    TestBed.tick();
+    TestBed.resetTestingModule();
+    return setup();
+  };
+  const sent = { tableId: 1, comment: 'sin sal' };
+
+  it('el pedido a medio armar sobrevive a recargar la página, también durante el envío', () => {
+    withPlate().startSending(sent, true);
+    const cart = reloadPage();
+    expect(cart.cartItems()[0].product.id).toBe(6);
+    expect(cart.restoredComment(1)).toBe('sin sal');
+    expect(cart.sendingTables().size).toBe(0);
+    expect(cart.confirmSent(1, order('nuevo', 0, line(6, 1)))).toBe(true);
+    expect(reloadPage().cartItems()).toEqual([]);
+  });
+
+  it('no recupera lo de otro día ni datos dañados', () => {
+    withPlate();
+    TestBed.tick();
+    const stored = JSON.parse(sessionStorage.getItem('pds-carts')!);
+    TestBed.resetTestingModule();
+    sessionStorage.setItem('pds-carts', JSON.stringify({ ...stored, savedAt: Date.now() - 86_400_000 }));
+    expect(setup().cartItems()).toEqual([]);
+
+    TestBed.resetTestingModule();
+    sessionStorage.setItem('pds-carts', '{"savedAt":9999999999999,"carts":5}');
+    expect(setup().cartItems()).toEqual([]);
+  });
+
+  it('solo da por guardado el pedido que coincide con el enviado sin respuesta', () => {
+    const cart = withPlate();
+    const same = order('nuevo', 0, line(6, 1));
+    expect(cart.confirmSent(1, same)).toBe(false); // Todavía no se envió
+
+    cart.startSending(sent, true);
+    expect(cart.confirmSent(1, same)).toBe(false); // Falta la respuesta
+    cart.finishSending(1, false);
+    expect(cart.confirmSent(1, order('de otro', 0, line(6, 3)))).toBe(false);
+    expect(cart.cartItems().length).toBe(1);
+    expect(cart.confirmSent(1, same)).toBe(true);
+    expect(cart.cartItems()).toEqual([]);
+  });
+
+  it('si el servidor lo rechazó, un pedido igual de otra persona no vacía el carrito', () => {
+    const cart = withPlate();
+    cart.startSending(sent, true);
+    cart.finishSending(1, true);
+    expect(cart.confirmSent(1, order('de otro', 0, line(6, 1)))).toBe(false);
+  });
+
+  it('lo editado de un pedido cerrado no pasa al siguiente cliente', () => {
+    const cart = setup();
+    cart.loadOrder(order('pedido-1', 0, line(6, 2)), products);
+    cart.discardEdited(1);
+    expect(cart.cartItems()).toEqual([]);
+    cart.addProduct(product(7));
+    cart.discardEdited(1);
+    expect(cart.cartItems().length).toBe(1);
   });
 });

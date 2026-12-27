@@ -1,4 +1,4 @@
-import { computed, Service, signal } from '@angular/core';
+import { computed, effect, Service, signal } from '@angular/core';
 
 import { Product } from '@products/interfaces/product.type';
 import { ContentOrder, UUID } from '../interfaces/order.interface';
@@ -14,12 +14,31 @@ export interface CartItem {
   revision?: number;
 }
 
-/** Pedido en preparación de cada mesa; cambiar de mesa no pierde lo elegido en las demás. */
+interface StoredCarts {
+  savedAt: number;
+  carts: [tableId: number, items: CartItem[]][];
+  comments: [tableId: number, comment: string][];
+  unconfirmed: number[];
+}
+
+const STORAGE_KEY = 'pds-carts';
+/** Lo que quedó de ayer no debe aparecer en una mesa de hoy. */
+const STORAGE_TTL_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Pedido en preparación de cada mesa; cambiar de mesa no pierde lo elegido en las demás.
+ * Sobrevive a recargar la página. Es de cada pestaña: dos abiertas no se pisan.
+ */
 @Service()
 export class OrderCartService {
   private readonly cartsByTable = signal<ReadonlyMap<number, CartItem[]>>(new Map());
   /** Comentario de un pedido que no se pudo guardar; dura lo que duren sus productos. */
-  private readonly commentsByTable = new Map<number, string>();
+  private readonly commentsByTable = signal<ReadonlyMap<number, string>>(new Map());
+  /** Mesas cuyo pedido nuevo se envió y no se sabe si llegó. */
+  private readonly unconfirmed = signal<ReadonlySet<number>>(new Set());
+  private readonly sending = signal<ReadonlySet<number>>(new Set());
+  /** Mesas con un pedido enviándose: hasta la respuesta no se pueden tocar. */
+  readonly sendingTables = this.sending.asReadonly();
   private readonly currentTableId = signal<number | null>(null);
 
   readonly cartItems = computed(() => {
@@ -47,6 +66,11 @@ export class OrderCartService {
     () =>
       new Set([...this.cartsByTable()].filter(([, items]) => items.length > 0).map(([id]) => id)),
   );
+
+  constructor() {
+    this.restoreFromStorage();
+    effect(() => this.saveToStorage());
+  }
 
   setCurrentTable(tableId: number) {
     this.currentTableId.set(tableId);
@@ -108,7 +132,37 @@ export class OrderCartService {
 
   restoreCart(tableId: number, items: CartItem[], comment: string) {
     this.setItems(items, tableId);
-    this.commentsByTable.set(tableId, comment);
+    this.commentsByTable.update((comments) => new Map(comments).set(tableId, comment));
+  }
+
+  /** El carrito queda guardado hasta la respuesta: recargar la página a mitad del envío no lo pierde. */
+  startSending({ tableId, comment }: { tableId: number; comment: string }, isNew: boolean) {
+    this.restoreCart(tableId, this.cartsByTable().get(tableId) ?? [], comment);
+    if (isNew) this.unconfirmed.update((tables) => new Set(tables).add(tableId));
+    this.sending.update((tables) => new Set(tables).add(tableId));
+  }
+
+  /** `answered`: el servidor respondió, aunque fuera para rechazarlo. */
+  finishSending(tableId: number, answered: boolean) {
+    this.sending.update((tables) => without(tables, tableId));
+    if (answered) this.unconfirmed.update((tables) => without(tables, tableId));
+  }
+
+  /** Vacía el carrito si `order` es el pedido que se envió sin recibir respuesta. */
+  confirmSent(tableId: number, order: ContentOrder): boolean {
+    if (!this.unconfirmed().has(tableId) || this.sending().has(tableId)) return false;
+    const items = this.cartsByTable().get(tableId) ?? [];
+    const saved = new Map(order.productOrders.map((line) => [line.productId, line.quantity]));
+    const isSame =
+      items.length === saved.size &&
+      items.every(({ product, quantity }) => saved.get(product.id) === quantity);
+    if (isSame) this.takeCart(tableId);
+    return isSame;
+  }
+
+  /** Lo editado de un pedido guardado no debe pasar a un pedido nuevo de la misma mesa. */
+  discardEdited(tableId: number) {
+    if (this.cartsByTable().get(tableId)?.some(({ orderId }) => orderId)) this.takeCart(tableId);
   }
 
   /** Tras un choque con los cambios de otra persona solo se conservan los productos agregados. */
@@ -117,7 +171,7 @@ export class OrderCartService {
   }
 
   restoredComment(tableId: number): string {
-    return this.commentsByTable.get(tableId) ?? '';
+    return this.commentsByTable().get(tableId) ?? '';
   }
 
   private find(productId: number): CartItem | undefined {
@@ -126,9 +180,48 @@ export class OrderCartService {
 
   private setItems(items: CartItem[], tableId = this.currentTableId()) {
     if (tableId === null) return;
-    if (items.length === 0) this.commentsByTable.delete(tableId);
+    if (items.length === 0) {
+      this.commentsByTable.update(
+        (comments) => new Map([...comments].filter(([id]) => id !== tableId)),
+      );
+      this.unconfirmed.update((tables) => without(tables, tableId));
+    }
     this.cartsByTable.update((carts) => new Map(carts).set(tableId, items));
   }
+
+  private saveToStorage() {
+    const stored: StoredCarts = {
+      savedAt: Date.now(),
+      carts: [...this.cartsByTable()].filter(([, items]) => items.length > 0),
+      comments: [...this.commentsByTable()],
+      unconfirmed: [...this.unconfirmed()],
+    };
+    try {
+      if (stored.carts.length > 0) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+      else sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Sin espacio o bloqueado: el carrito sigue en memoria
+    }
+  }
+
+  private restoreFromStorage() {
+    try {
+      const stored: StoredCarts | null = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null');
+      if (!stored || Date.now() - stored.savedAt > STORAGE_TTL_MS) return;
+      const carts = new Map(stored.carts);
+      const comments = new Map(stored.comments);
+      const unconfirmed = new Set(stored.unconfirmed);
+      this.cartsByTable.set(carts);
+      this.commentsByTable.set(comments);
+      this.unconfirmed.set(unconfirmed);
+    } catch {
+      // Dañado o de una versión anterior: se empieza de cero
+    }
+  }
+}
+
+function without(tables: ReadonlySet<number>, tableId: number): ReadonlySet<number> {
+  return new Set([...tables].filter((id) => id !== tableId));
 }
 
 function toItem(product: Product, quantity: number): CartItem {

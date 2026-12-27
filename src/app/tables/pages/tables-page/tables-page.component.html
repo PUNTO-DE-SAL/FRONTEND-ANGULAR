@@ -5,10 +5,13 @@
     [canCreate]="canManage()" (create)="editing.set('new')" />
 
   <!-- Grid de mesas -->
+  @if (isReady()) {
+    <app-load-error class="mt-4" [resource]="failedResource()" [stale]="true" />
+  }
   <app-table-list
     [tables]="tables()"
     [isLoading]="isLoading()"
-    [errorMessage]="loadError()"
+    [errorMessage]="isReady() ? null : loadError()"
     [activeOrdersByTable]="activeOrdersByTable()"
     (orderCreated)="onOrderCreated($event)"
     (orderUpdated)="onOrderUpdated($event)"

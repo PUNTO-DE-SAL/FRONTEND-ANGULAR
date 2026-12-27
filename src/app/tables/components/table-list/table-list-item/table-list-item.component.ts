@@ -30,6 +30,10 @@ export class TableListItemComponent {
     this.orderCartService.pendingTables().has(this.table().id)
   );
 
+  protected readonly isSending = computed(() =>
+    this.orderCartService.sendingTables().has(this.table().id)
+  );
+
   onTableClick() {
     this.tableSelected.emit(this.table());
   }
