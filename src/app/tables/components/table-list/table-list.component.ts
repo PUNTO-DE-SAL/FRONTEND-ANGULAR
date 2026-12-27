@@ -40,16 +40,21 @@ export class TableListComponent {
   });
 
   protected openTable(table: Table) {
+    if (this.cart.sendingTables().has(table.id)) return;
     this.cart.setCurrentTable(table.id);
     this.isModifying.set(false);
     this.isNewOrder.set(!this.activeOrdersByTable().has(table.id));
+    if (this.isNewOrder()) this.cart.discardEdited(table.id);
     this.selectedTable.set(table);
   }
 
   protected closeTable() {
     const table = this.selectedTable();
     // Los productos de un pedido guardado no deben quedar para el próximo cliente de la mesa
-    if (table && this.isModifying()) this.cart.takeCart(table.id);
+    // (si se está enviando, se vacía al recibir la respuesta)
+    if (table && this.isModifying() && !this.cart.sendingTables().has(table.id)) {
+      this.cart.takeCart(table.id);
+    }
     this.selectedTable.set(null);
   }
 }

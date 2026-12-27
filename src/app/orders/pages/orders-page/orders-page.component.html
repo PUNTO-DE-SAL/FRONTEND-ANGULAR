@@ -50,13 +50,16 @@
   </div>
 
   <!-- Lista de pedidos -->
+  @if (hasOrders()) {
+    <app-load-error class="mb-4" [resource]="orderResource" [stale]="true" />
+  }
   <app-order-list
     [totalPages]="totalPages()"
     [currentPage]="currentPage()"
     [orders]="orders()"
     [isEmpty]="orders().length === 0"
-    [isLoading]="orderResource.status() === 'loading'"
-    [errorMessage]="loadError()"
+    [isLoading]="!hasOrders() && orderResource.isLoading()"
+    [errorMessage]="hasOrders() ? null : loadError()"
     (retry)="orderResource.reload()"
   />
 

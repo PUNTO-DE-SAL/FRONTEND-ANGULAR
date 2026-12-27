@@ -5,18 +5,19 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { KitchenNavComponent } from '@kitchen/components/kitchen-nav/kitchen-nav.component';
 import { KitchenOrderListComponent } from '@kitchen/components/order-list/kitchen-order-list.component';
 import { KitchenService } from '@kitchen/services/kitchen.service';
-import { OrderStatus, RESTOrder, UUID } from '@orders/interfaces/order.interface';
+import { OrderStatus, UUID } from '@orders/interfaces/order.interface';
 import { OrderService } from '@orders/services/order.service';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { PaginationService } from '@shared/components/pagination/pagination.service';
 import { NotificationService } from '@shared/services/notification.service';
 import { OrderSyncService } from '@shared/services/order-sync.service';
 import { errorMessage } from '@shared/utils/http-error.utils';
-import { debouncedSignal, valueOr } from '@shared/utils/resource.utils';
+import { debouncedSignal, lastValue } from '@shared/utils/resource.utils';
 import { ServedProductOrder } from '../../components/order-card/order-card.component';
 
 @Component({
   selector: 'app-kitchen-page',
-  imports: [KitchenOrderListComponent, KitchenNavComponent],
+  imports: [LoadErrorComponent, KitchenOrderListComponent, KitchenNavComponent],
   templateUrl: './kitchen-page.component.html',
 })
 export default class KitchenPageComponent {
@@ -38,7 +39,12 @@ export default class KitchenPageComponent {
         : this.kitchenService.fetchActiveOrders(page),
   });
 
-  private readonly result = computed(() => valueOr<RESTOrder | null>(this.ordersResource, null));
+  private readonly result = lastValue(this.ordersResource, () => [
+    this.currentPage(),
+    this.searchedTable(),
+  ]);
+  /** Con los pedidos ya en pantalla, un fallo no los quita: cocina sigue trabajando con ellos. */
+  protected readonly hasOrders = computed(() => this.result() !== undefined);
   protected readonly orders = computed(() => this.result()?.content ?? []);
   protected readonly totalPages = computed(() => this.result()?.totalPages ?? 0);
   protected readonly loadError = computed(() => {

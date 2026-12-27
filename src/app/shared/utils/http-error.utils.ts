@@ -2,6 +2,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 const OFFLINE_MESSAGE = 'No hay conexión con el servidor. Revisa la red e inténtalo de nuevo.';
 
+/** Se envió un cambio y no llegó respuesta: pudo guardarse o no. */
+export class UnconfirmedWriteError extends Error {
+  constructor() {
+    super('Sin respuesta del servidor: no sabemos si se guardó. Revísalo antes de repetir.');
+  }
+}
+
 /** Mensaje que envía el backend, el del `Error` ya traducido por un servicio o `fallback`. */
 export function errorMessage(error: unknown, fallback: string): string {
   if (error instanceof HttpErrorResponse) {

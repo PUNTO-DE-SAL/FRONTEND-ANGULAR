@@ -9,7 +9,7 @@ import { RESTChangeStatusCulqiOrder } from '../interfaces/culqi.interface';
 
 // ── Event types ───────────────────────────────────────────────────
 
-export type WsConnectionStatus = 'connecting' | 'connected' | 'disconnected' | 'error';
+export type WsConnectionStatus = 'connecting' | 'connected' | 'disconnected';
 
 export interface WsOrderEvent {
   type: 'ORDER_CREATED' | 'ORDER_UPDATED' | 'ORDER_STATUS_CHANGED' | 'PRODUCT_SERVED';
@@ -64,6 +64,8 @@ export class WebSocketService {
   private subscriptions: StompSubscription[] = [];
 
   readonly connectionStatus = signal<WsConnectionStatus>('disconnected');
+  /** Desde cuándo falta la conexión con la sesión abierta; `null` si no falta. */
+  readonly offlineSince = signal<Date | null>(null);
 
   // ── Streams públicos (son eventos, no estado) ──────────────────
   readonly orderEvents$   = new Subject<WsOrderEvent>();
@@ -74,7 +76,6 @@ export class WebSocketService {
   readonly separacionEvents$ = new Subject<WsSeparacionEvent>();
   /** La conexión volvió tras un corte: los avisos de mientras se perdieron y hay que recargar. */
   readonly reconnected$ = new Subject<void>();
-  private wasConnected = false;
 
   constructor() {
     // El servidor exige sesión: conectar al iniciarla y cortar al cerrarla
@@ -96,11 +97,11 @@ export class WebSocketService {
      * Usar @stomp/stompjs Client moderno (no el CompatClient deprecado).
      * webSocketFactory retorna un SockJS que maneja fallbacks automáticamente.
      */
-    this.client = new Client({
+    const client: Client = new Client({
       webSocketFactory: () => new SockJS(`${environment.WS_URL}/api/ws`),
 
       // También corre en cada reconexión, así siempre viaja un token vigente
-      beforeConnect: async (client) => {
+      beforeConnect: async () => {
         if (this.auth.isAccessTokenExpiringSoon()) {
           try {
             const renewed = await firstValueFrom(this.auth.refreshAccessToken());
@@ -115,23 +116,30 @@ export class WebSocketService {
       },
 
       onConnect: () => {
+        const wasOffline = this.offlineSince() !== null;
         this.connectionStatus.set('connected');
+        this.offlineSince.set(null);
         this._subscribe();
-        if (this.wasConnected) this.reconnected$.next();
-        this.wasConnected = true;
+        if (wasOffline) this.reconnected$.next();
       },
 
       onStompError: (frame) => {
         console.error('STOMP error:', frame.headers['message']);
-        this.connectionStatus.set('error');
       },
 
-      onDisconnect: () => this.connectionStatus.set('disconnected'),
-
-      onWebSocketError: (evt) => {
-        console.warn('WebSocket error:', evt);
-        this.connectionStatus.set('error');
+      // Único aviso de SockJS: llega al cortarse, si faltan señales del servidor y en cada intento fallido
+      onWebSocketClose: () => {
+        // Al cerrar sesión se corta a propósito, y puede avisar cuando ya se abrió otra
+        if (this.client !== client || !client.active) return;
+        this.connectionStatus.set('disconnected');
+        this.offlineSince.update((since) => since ?? new Date());
       },
+
+      // El servidor da señales cada 10 s: si faltan dos seguidas la conexión se da por perdida.
+      // Las del cliente sobran: el navegador las retrasa en segundo plano
+      heartbeatIncoming: 10_000,
+      heartbeatOutgoing: 0,
+      connectionTimeout: 10_000,
 
       // Reconexión automática cada 5 segundos
       reconnectDelay: 5000,
@@ -140,12 +148,13 @@ export class WebSocketService {
       debug: environment.production ? () => {} : (msg) => console.debug('[WS]', msg),
     });
 
-    this.client.activate();
+    this.client = client;
+    client.activate();
   }
 
   private disconnect(): void {
     this.client?.deactivate();
-    this.wasConnected = false;
+    this.offlineSince.set(null);
     this.subscriptions = [];
     this.connectionStatus.set('disconnected');
   }

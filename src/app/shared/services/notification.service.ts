@@ -37,6 +37,12 @@ export class NotificationService {
     this._listenTables();
     this._listenProducts();
     this._listenStock();
+    this.ws.reconnected$.pipe(takeUntilDestroyed()).subscribe(() =>
+      this.add({
+        type: 'success', icon: 'fa-solid fa-wifi', title: 'Conexión recuperada',
+        message: 'La información se está actualizando', duration: DURATION.normal,
+      }),
+    );
   }
 
   // ── API pública ──────────────────────────────────────────────────
@@ -62,6 +68,10 @@ export class NotificationService {
   /** Aviso de que una acción de este usuario falló. */
   showError(title: string, message: string): void {
     this.add({ type: 'error', icon: 'fa-solid fa-circle-exclamation', title, message, duration: DURATION.long });
+  }
+
+  showSuccess(title: string, message: string): void {
+    this.add({ type: 'success', icon: 'fa-solid fa-circle-check', title, message, duration: DURATION.long });
   }
 
   // ── Escuchas de WebSocket (solo eventos remotos) ─────────────────

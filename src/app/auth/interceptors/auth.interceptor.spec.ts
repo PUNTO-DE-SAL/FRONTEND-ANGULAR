@@ -106,4 +106,15 @@ describe('authInterceptor', () => {
             .flush({ tokens: { accessToken: token(300, 'c'), refreshToken: '' }, user: {} });
         expect(auth.getRefreshToken()).toBe('refresh');
     });
+
+    it.each([[0, true], [503, true], [401, false]])('check-status con %i: conserva la sesión = %s', (status, kept) => {
+        start(token(300));
+        let result: boolean | undefined;
+        auth.checkStatus().subscribe((ok) => (result = ok));
+        const call = backend.expectOne((r) => r.url.endsWith('/auth/check-status'));
+        if (status === 0) call.error(new ProgressEvent('error'));
+        else call.flush({}, { status, statusText: 'x' });
+        expect(result).toBe(kept);
+        expect(!!auth.getAccessToken()).toBe(kept);
+    });
 });

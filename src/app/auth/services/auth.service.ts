@@ -29,6 +29,11 @@ function parseTokenExpiry(token: string): number | null {
   }
 }
 
+/** Sin red o con el servidor caído: no dice nada sobre la sesión. */
+function isServerUnavailable({ status }: HttpErrorResponse): boolean {
+  return status === 0 || status >= 500;
+}
+
 @Service()
 export class AuthService {
   private http   = inject(HttpClient);
@@ -131,7 +136,8 @@ export class AuthService {
 
   /**
    * Valida el token con el backend.
-   * Solo limpia el estado si falla — NO navega (puede llamarse desde guards).
+   * Solo limpia el estado si el servidor lo rechaza — NO navega (puede llamarse desde guards).
+   * Sin conexión se conserva la sesión guardada.
    */
   checkStatus(): Observable<boolean> {
     const token = this.getAccessToken();
@@ -149,7 +155,8 @@ export class AuthService {
               .get<AuthResponse>(`${BASE}/auth/check-status`)
               .pipe(map(resp => this._handleSuccess(resp)))
           : of(false)),
-        catchError(() => {
+        catchError((err: HttpErrorResponse) => {
+          if (isServerUnavailable(err)) return of(true);
           this._clearAuthState();
           return of(false);
         })
@@ -190,7 +197,7 @@ export class AuthService {
         }),
         catchError((err: HttpErrorResponse) => {
           // Sin red o con el servidor caído la sesión sigue siendo válida
-          if (err.status === 0 || err.status >= 500) return throwError(() => err);
+          if (isServerUnavailable(err)) return throwError(() => err);
           this._clearAuthState();  // Solo limpia — el interceptor maneja la navegación
           return of(false);
         }),

@@ -13,10 +13,13 @@
 
   <!-- Lista de órdenes KDS — ocupa todo el espacio restante -->
   <main class="flex-1 overflow-y-auto min-h-0">
+    @if (hasOrders()) {
+      <app-load-error class="px-3 sm:px-6 pt-4" [resource]="ordersResource" [stale]="true" />
+    }
     <app-kitchen-order-list
       [orders]="orders()"
-      [isLoading]="ordersResource.status() === 'loading'"
-      [errorMessage]="loadError()"
+      [isLoading]="!hasOrders() && ordersResource.isLoading()"
+      [errorMessage]="hasOrders() ? null : loadError()"
       (retry)="ordersResource.reload()"
       (statusChange)="onStatusChange($event.orderId, $event.newStatus)"
       (servedProductOrder)="onServeProduct($event)"

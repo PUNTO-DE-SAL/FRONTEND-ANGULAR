@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom, merge } from 'rxjs';
 
@@ -8,22 +8,24 @@ import { OrderUpdated } from '@orders/components/register-order/register-order.c
 import { ContentOrder, RequestOrder } from '@orders/interfaces/order.interface';
 import { OrderCartService } from '@orders/services/order-cart.service';
 import { OrderService } from '@orders/services/order.service';
+import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 import { PaginationService } from '@shared/components/pagination/pagination.service';
 import { NotificationService } from '@shared/services/notification.service';
 import { OrderSyncService } from '@shared/services/order-sync.service';
 import { TableSyncService } from '@shared/services/table-sync.service';
-import { errorMessage } from '@shared/utils/http-error.utils';
-import { valueOr } from '@shared/utils/resource.utils';
+import { errorMessage, UnconfirmedWriteError } from '@shared/utils/http-error.utils';
+import { lastValue } from '@shared/utils/resource.utils';
 import { TableFormModalComponent } from '../../components/table-form-modal/table-form-modal.component';
 import { TableHeaderStatusComponent } from '../../components/table-header-status/table-header-status.component';
 import { TableListComponent } from '../../components/table-list/table-list.component';
-import { ContentTable, RESTTable, TableStatus } from '../../interfaces/table.interface';
+import { ContentTable, TableStatus } from '../../interfaces/table.interface';
 import { TableService } from '../../services/table.service';
 
 @Component({
   selector: 'app-tables-page',
   imports: [
+    LoadErrorComponent,
     TableListComponent,
     TableHeaderStatusComponent,
     TableFormModalComponent,
@@ -51,7 +53,10 @@ export class TablesPageComponent {
     stream: ({ params: { page, status } }) => this.tableService.fetchTables(page, status),
   });
 
-  private readonly result = computed(() => valueOr<RESTTable | null>(this.tablesResource, null));
+  private readonly result = lastValue(this.tablesResource, () => [
+    this.currentPage(),
+    this.status(),
+  ]);
   protected readonly tables = computed(() => this.result()?.content ?? []);
   protected readonly totalPages = computed(() => this.result()?.totalPages ?? 0);
 
@@ -65,21 +70,31 @@ export class TablesPageComponent {
     stream: ({ params }) => this.orderService.fetchActiveByTables(params),
   });
 
+  private readonly activeOrders = lastValue(this.activeOrdersResource, () => this.tableIds());
+
   protected readonly activeOrdersByTable = computed(
     () =>
       new Map(
         // Llegan del más nuevo al más antiguo: si una mesa tuviera varios, queda el más nuevo
-        [...valueOr<ContentOrder[]>(this.activeOrdersResource, [])]
+        [...(this.activeOrders() ?? [])]
           .reverse()
           .flatMap((order) => (order.tableId === null ? [] : [[order.tableId, order] as const])),
       ),
   );
 
   /** Sin los pedidos en curso una mesa ocupada parecería libre: se espera a tener ambos. */
+  protected readonly isReady = computed(
+    () =>
+      this.result() !== undefined &&
+      (this.tableIds().length === 0 || this.activeOrders() !== undefined),
+  );
   protected readonly isLoading = computed(
     () =>
-      this.tablesResource.status() === 'loading' ||
-      this.activeOrdersResource.status() === 'loading',
+      !this.isReady() &&
+      (this.tablesResource.isLoading() || this.activeOrdersResource.isLoading()),
+  );
+  protected readonly failedResource = computed(() =>
+    this.tablesResource.error() ? this.tablesResource : this.activeOrdersResource,
   );
   protected readonly loadError = computed(() => {
     const error = this.tablesResource.error() ?? this.activeOrdersResource.error();
@@ -91,6 +106,17 @@ export class TablesPageComponent {
     merge(this.orderSync.orderUpdates$, inject(TableSyncService).tableUpdates$)
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.refresh());
+
+    // Un pedido enviado sin respuesta que ya figura en su mesa sí se guardó
+    effect(() => {
+      const orders = this.activeOrdersByTable();
+      untracked(() => orders.forEach((order, tableId) => this.confirmSent(tableId, order)));
+    });
+  }
+
+  private confirmSent(tableId: number, order: ContentOrder) {
+    if (!this.cart.confirmSent(tableId, order)) return;
+    this.notifications.showSuccess('El pedido sí se guardó', `Mesa ${order.tableNumber}`);
   }
 
   protected onStatusFilter(status: TableStatus | null) {
@@ -118,30 +144,34 @@ export class TablesPageComponent {
   }
 
   protected async onOrderCreated(order: RequestOrder) {
-    const items = this.cart.takeCart(order.tableId);
+    this.cart.startSending(order, true);
     try {
       const { id, tableId } = await firstValueFrom(this.orderService.createOrder(order));
+      this.cart.finishSending(order.tableId, true);
+      this.cart.takeCart(order.tableId);
       this.orderSync.notifyOrderCreated(id, tableId);
     } catch (error) {
-      // El pedido no se guardó: la mesa recupera sus productos y el comentario
-      this.cart.restoreCart(order.tableId, items, order.comment);
+      // La mesa conserva sus productos y el comentario
+      this.cart.finishSending(order.tableId, !(error instanceof UnconfirmedWriteError));
       this.showError(error, 'Error al crear el pedido');
+      // Pudo guardarse, o abrirlo otra persona
+      this.refresh();
     }
   }
 
   protected async onOrderUpdated({ id, order }: OrderUpdated) {
-    const items = this.cart.takeCart(order.tableId);
+    this.cart.startSending(order, false);
     try {
       await firstValueFrom(this.orderService.updateOrder(id, order));
+      this.cart.takeCart(order.tableId);
     } catch (error) {
       // Con 409 otra persona cambió o cerró el pedido: lo editado ya no vale, solo lo agregado
       if (error instanceof HttpErrorResponse && error.status === 409) {
-        this.cart.restoreAdded(order.tableId, items);
-      } else {
-        this.cart.restoreCart(order.tableId, items, order.comment);
+        this.cart.restoreAdded(order.tableId, this.cart.takeCart(order.tableId));
       }
       this.showError(error, 'Error al actualizar el pedido');
     } finally {
+      this.cart.finishSending(order.tableId, true);
       this.refresh();
     }
   }
