@@ -1,10 +1,11 @@
 import { DOCUMENT } from '@angular/common';
-import { DestroyRef, inject, Service } from '@angular/core';
+import { DestroyRef, inject, Service, signal } from '@angular/core';
 
 import { AuthService } from '@auth/services/auth.service';
 
 /** Tiempo sin tener el sistema a la vista tras el que se cierra la sesión */
-const AWAY_TIMEOUT_MS = 10 * 60 * 1000;
+export const AWAY_TIMEOUT_MINUTES = 10;
+const AWAY_TIMEOUT_MS = AWAY_TIMEOUT_MINUTES * 60 * 1000;
 const TICK_MS = 1000;
 /** Espera entre intentos de renovación si no hay conexión */
 const RENEW_RETRY_MS = 15_000;
@@ -16,6 +17,10 @@ const LAST_SEEN_KEY = 'pds-last-seen';
 export class InactivityService {
   private readonly doc = inject(DOCUMENT);
   private readonly authService = inject(AuthService);
+
+  private readonly _secondsLeft = signal(AWAY_TIMEOUT_MS / 1000);
+  /** Segundos hasta cerrar la sesión: solo baja sin el sistema a la vista y al volver se reinicia. */
+  readonly secondsLeft = this._secondsLeft.asReadonly();
 
   private nextRenewal = 0;
   private tracking?: AbortController;
@@ -30,6 +35,7 @@ export class InactivityService {
 
     // Tras volver a iniciar sesión no debe contar el tiempo anterior
     this.markSeen();
+    this.updateSecondsLeft();
     this.nextRenewal = 0;
     this.tracking = new AbortController();
     const { signal: aborted } = this.tracking;
@@ -53,10 +59,10 @@ export class InactivityService {
       this.authService.expireByInactivity();
       return;
     }
-    if (this.doc.visibilityState !== 'visible') return;
-
-    this.markSeen();
-    this.renewToken();
+    const visible = this.doc.visibilityState === 'visible';
+    if (visible) this.markSeen();
+    this.updateSecondsLeft();
+    if (visible) this.renewToken();
   }
 
   private renewToken(): void {
@@ -73,6 +79,11 @@ export class InactivityService {
       },
       error: () => {}, // Sin conexión: se reintenta
     });
+  }
+
+  /** Cuenta desde la última vez a la vista en cualquier pestaña. */
+  private updateSecondsLeft(): void {
+    this._secondsLeft.set(Math.ceil((AWAY_TIMEOUT_MS - (Date.now() - this.lastSeen())) / 1000));
   }
 
   private markSeen(): void {

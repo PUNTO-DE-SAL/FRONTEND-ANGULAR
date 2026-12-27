@@ -68,6 +68,31 @@ describe('InactivityService', () => {
     expect(auth.expireByInactivity).not.toHaveBeenCalled();
   });
 
+  it('el contador no baja mientras la página está a la vista', () => {
+    vi.advanceTimersByTime(20 * MINUTE);
+    expect(service.secondsLeft()).toBe(600);
+  });
+
+  it('el contador baja al dejar de ver la página y se reinicia al volver', () => {
+    doc.visibilityState = 'hidden';
+    vi.advanceTimersByTime(4 * MINUTE);
+    expect(service.secondsLeft()).toBe(360);
+
+    doc.visibilityState = 'visible';
+    doc.dispatchEvent(new Event('visibilitychange'));
+    expect(service.secondsLeft()).toBe(600);
+    vi.advanceTimersByTime(MINUTE);
+    expect(service.secondsLeft()).toBe(600);
+  });
+
+  it('el contador vuelve a empezar completo en la siguiente sesión', () => {
+    doc.visibilityState = 'hidden';
+    vi.advanceTimersByTime(10 * MINUTE);
+    doc.visibilityState = 'visible';
+    service.start();
+    expect(service.secondsLeft()).toBe(600);
+  });
+
   it('cierra la sesión si el equipo estuvo suspendido', () => {
     vi.setSystemTime(Date.now() + 30 * MINUTE);
     doc.dispatchEvent(new Event('visibilitychange'));

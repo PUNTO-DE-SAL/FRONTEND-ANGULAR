@@ -1,9 +1,8 @@
-import { computed, inject, Service, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { inject, Service, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import {
-  catchError, finalize, interval, map, Observable, of, shareReplay, switchMap, throwError,
+  catchError, finalize, map, Observable, of, shareReplay, switchMap, throwError,
 } from 'rxjs';
 
 import { User } from '../interfaces/user.interfaces';
@@ -55,16 +54,6 @@ export class AuthService {
 
   /** Tipo de alerta de sesión activa ('none' = sin alerta) */
   readonly sessionAlert = this._sessionAlert.asReadonly();
-
-  /** Segundos restantes hasta que expire el access token. null = sin token. */
-  readonly tokenSecondsLeft = computed(() => {
-    const token = this._tokens()?.accessToken;
-    const expiry = token ? parseTokenExpiry(token) : null;
-    return expiry === null ? null : Math.max(0, Math.floor((expiry - this.now()) / 1000));
-  });
-  private readonly now = toSignal(interval(1000).pipe(map(() => Date.now())), {
-    initialValue: Date.now(),
-  });
 
   constructor() {
     this._initFromStorage();
