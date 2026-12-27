@@ -1,4 +1,4 @@
-import { debounced, Resource, Signal } from '@angular/core';
+import { computed, debounced, linkedSignal, Resource, Signal } from '@angular/core';
 
 /**
  * Valor de un recurso o `fallback` si todavía no lo tiene.
@@ -6,6 +6,32 @@ import { debounced, Resource, Signal } from '@angular/core';
  */
 export function valueOr<T>(resource: Resource<T | undefined>, fallback: T): T {
   return resource.hasValue() ? (resource.value() as T) : fallback;
+}
+
+/**
+ * Último valor cargado: se conserva mientras se recarga y si la recarga falla.
+ * `key` identifica lo que se pidió (página, filtros): si cambia, lo anterior ya no sirve.
+ */
+export function lastValue<T>(
+  resource: Resource<T | undefined>,
+  key: () => unknown,
+): Signal<T | undefined> {
+  const kept = linkedSignal<Kept<T>, Kept<T>>({
+    source: () => ({
+      key: JSON.stringify(key()),
+      value: valueOr<T | undefined>(resource, undefined),
+    }),
+    computation: (current, previous) =>
+      current.value === undefined && previous?.value.key === current.key
+        ? previous.value
+        : current,
+  });
+  return computed(() => kept().value);
+}
+
+interface Kept<T> {
+  key: string;
+  value: T | undefined;
 }
 
 /** Sigue a `source` cuando deja de cambiar durante `ms` milisegundos. */
