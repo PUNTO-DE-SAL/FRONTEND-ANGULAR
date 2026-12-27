@@ -31,6 +31,13 @@
       </div>
     }
 
+    @if (waking()) {
+      <div role="status" class="flex items-center gap-2 text-sm text-text-secondary animate-fade-in">
+        <span class="loading loading-spinner loading-xs shrink-0" aria-hidden="true"></span>
+        <span>El sistema se está iniciando. Puede tardar unos 20 segundos.</span>
+      </div>
+    }
+
     <!-- Usuario -->
     <div class="relative">
       <span class="fa-solid fa-user absolute left-4 top-1/2 -translate-y-1/2 text-text-muted text-sm pointer-events-none"></span>
