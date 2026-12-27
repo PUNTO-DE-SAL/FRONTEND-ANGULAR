@@ -1,34 +1,29 @@
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ActivationState, Client, IFrame } from '@stomp/stompjs';
 
 import { AuthService, AuthStatus } from '@auth/services/auth.service';
 import { WebSocketService } from './websocket.service';
 
-interface FakeClient {
-  active: boolean;
-  onConnect(): void;
-  onWebSocketClose(): void;
-}
-const clients = vi.hoisted(() => [] as FakeClient[]);
-
-vi.mock('@stomp/stompjs', () => ({
-  Client: class {
-    active = false;
-    constructor(config: object) {
-      Object.assign(this, config);
-      clients.push(this as unknown as FakeClient);
-    }
-    activate() { this.active = true; }
-    deactivate() { this.active = false; }
-    subscribe() { return { unsubscribe: () => {} }; }
-  },
-}));
-
 describe('WebSocketService: aviso de conexión', () => {
   const status = signal<AuthStatus>('authenticated');
+  const clients: Client[] = [];
+
+  // Sin vi.mock: no reemplaza la librería si otra prueba del mismo proceso ya la cargó
+  beforeEach(() => {
+    clients.length = 0;
+    vi.spyOn(Client.prototype, 'activate').mockImplementation(function (this: Client) {
+      this.state = ActivationState.ACTIVE;
+      clients.push(this);
+    });
+    vi.spyOn(Client.prototype, 'deactivate').mockImplementation(async function (this: Client) {
+      this.state = ActivationState.INACTIVE;
+    });
+    vi.spyOn(Client.prototype, 'subscribe').mockReturnValue({ id: '', unsubscribe: () => {} });
+  });
+  afterEach(() => vi.restoreAllMocks());
 
   const setup = () => {
-    clients.length = 0;
     status.set('authenticated');
     TestBed.configureTestingModule({
       providers: [
@@ -40,7 +35,15 @@ describe('WebSocketService: aviso de conexión', () => {
     const reconnected = vi.fn();
     ws.reconnected$.subscribe(reconnected);
     TestBed.tick();
-    return { ws, reconnected, client: clients[0] };
+    const client = clients[0];
+    return {
+      ws,
+      reconnected,
+      client: {
+        onConnect: () => client.onConnect({} as IFrame),
+        onWebSocketClose: () => client.onWebSocketClose({}),
+      },
+    };
   };
 
   it('al cortarse avisa desde cuándo y al volver pide recargar', () => {
