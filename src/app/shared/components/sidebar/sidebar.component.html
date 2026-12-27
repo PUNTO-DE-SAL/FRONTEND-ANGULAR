@@ -26,11 +26,10 @@
           wsService.connectionStatus() === 'connecting'
         "
         [class.bg-status-cancelled]="
-          wsService.connectionStatus() === 'error' ||
           wsService.connectionStatus() === 'disconnected'
         "
         [class.animate-pulse]="wsService.connectionStatus() === 'connecting'"
-        [title]="'WebSocket: ' + wsService.connectionStatus()"
+        [title]="connectionLabel()"
       ></span>
     </div>
     <div class="min-w-0">
@@ -44,15 +43,10 @@
           wsService.connectionStatus() === 'connecting'
         "
         [class.text-status-cancelled]="
-          wsService.connectionStatus() === 'error' ||
           wsService.connectionStatus() === 'disconnected'
         "
       >
-        {{
-          wsService.connectionStatus() === "connected"
-            ? "Tiempo real activo"
-            : wsService.connectionStatus()
-        }}
+        {{ connectionLabel() }}
       </p>
     </div>
   </div>

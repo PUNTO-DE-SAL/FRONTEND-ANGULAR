@@ -1,5 +1,6 @@
 import { Component, inject, input, output, signal } from '@angular/core';
 
+import { ConnectionBannerComponent } from '@shared/components/connection-banner/connection-banner.component';
 import { Table } from '@src/app/tables/interfaces/table.interface';
 import { ContentOrder, RequestOrder, UUID } from '../../interfaces/order.interface';
 import { OrderCartService } from '../../services/order-cart.service';
@@ -13,7 +14,7 @@ export interface OrderUpdated {
 
 @Component({
   selector: 'app-register-order',
-  imports: [OrderProductsComponent, OrderSummaryComponent],
+  imports: [ConnectionBannerComponent, OrderProductsComponent, OrderSummaryComponent],
   templateUrl: './register-order.component.html',
 })
 export class RegisterOrderComponent {

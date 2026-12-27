@@ -3,8 +3,14 @@ import { LowerCasePipe } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '@auth/services/auth.service';
 import { ThemeService } from '@shared/services/theme.service';
-import { WebSocketService } from '@shared/services/websocket.service';
+import { WebSocketService, WsConnectionStatus } from '@shared/services/websocket.service';
 import { environment } from '@environments/environment';
+
+const CONNECTION_LABELS: Record<WsConnectionStatus, string> = {
+  connecting: 'Conectando...',
+  connected: 'Tiempo real activo',
+  disconnected: 'Sin conexión',
+};
 
 interface NavLink {
   icon: string;
@@ -30,6 +36,8 @@ export class SidebarComponent {
   authService  = inject(AuthService);
   private router = inject(Router);
   envs = environment;
+
+  protected readonly connectionLabel = computed(() => CONNECTION_LABELS[this.wsService.connectionStatus()]);
 
   readonly currentUser = this.authService.user;
 

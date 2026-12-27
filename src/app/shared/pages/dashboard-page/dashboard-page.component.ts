@@ -5,11 +5,12 @@ import { SessionWarningComponent } from '@shared/components/session-warning/sess
 import { SidebarComponent } from '@shared/components/sidebar/sidebar.component';
 import { NavigationProgressService } from '@shared/services/navigation-progress.service';
 import { environment } from '@environments/environment';
+import { ConnectionBannerComponent } from '@shared/components/connection-banner/connection-banner.component';
 import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [SkeletonComponent, RouterOutlet, SidebarComponent, NotificationsComponent, SessionWarningComponent],
+  imports: [ConnectionBannerComponent, SkeletonComponent, RouterOutlet, SidebarComponent, NotificationsComponent, SessionWarningComponent],
   templateUrl: './dashboard-page.component.html',
 })
 export default class DashboardPageComponent {
