@@ -1,6 +1,7 @@
 import { Service, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { catchError, map, Observable, switchMap, throwError } from 'rxjs';
+import { UnconfirmedWriteError } from '@shared/utils/http-error.utils';
 import { environment } from '@src/environments/environment';
 import {
   Client,
@@ -126,6 +127,7 @@ export class ClientService {
       .delete(`${this.baseUrl}/customers/${id}`, { responseType: 'text' })
       .pipe(
         catchError((error) => {
+          if (error instanceof UnconfirmedWriteError) return throwError(() => error);
           const message =
             error.status === 409
               ? 'El cliente tiene registros asociados y no puede eliminarse'

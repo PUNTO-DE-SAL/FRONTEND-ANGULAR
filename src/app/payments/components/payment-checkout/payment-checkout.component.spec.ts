@@ -1,10 +1,12 @@
-import { provideHttpClient, withXhr } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { EMPTY } from 'rxjs';
 
+import { OrderSyncService } from '@shared/services/order-sync.service';
+import { connectionInterceptor } from '@shared/components/interceptors/connection.interceptor';
 import { WebSocketService } from '@shared/services/websocket.service';
 import { BillingSettingsService } from '@vouchers/services/billing-settings.service';
 import { PaymentCheckoutComponent } from './payment-checkout.component';
@@ -12,15 +14,19 @@ import { PaymentCheckoutComponent } from './payment-checkout.component';
 const QR = 'data:image/png;base64,iVBORw0KGgo=';
 
 describe('PaymentCheckoutComponent: Yape y Plin directos', () => {
+  const notifyStatusChange = vi.fn();
+  beforeEach(() => notifyStatusChange.mockClear());
+
   const setup = async (image: string | null, billing: object | null = null) => {
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
-        provideHttpClient(withXhr()),
+        provideHttpClient(withXhr(), withInterceptors([connectionInterceptor])),
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: BillingSettingsService, useValue: { settings: signal(billing) } },
         { provide: WebSocketService, useValue: { culqiEvents$: EMPTY } },
+        { provide: OrderSyncService, useValue: { notifyStatusChange } },
       ],
     });
     const fixture = TestBed.createComponent(PaymentCheckoutComponent);
@@ -144,5 +150,14 @@ describe('PaymentCheckoutComponent: Yape y Plin directos', () => {
       expect(pay.disabled).toBe(shift === null);
       expect(element.textContent?.includes('No hay un turno de caja abierto')).toBe(shift === null);
     }
+  });
+
+  it('sin respuesta no sabe si se cobró: lo avisa y vuelve a cargar el pedido', async () => {
+    const { http, element, click, showQr } = await setup(QR);
+    await showQr('YAPE', 'Yape');
+    await click('Ya recibí el pago');
+    http.expectOne((r) => r.method === 'POST').error(new ProgressEvent('timeout'));
+    await vi.waitFor(() => expect(element.textContent).toContain('no sabemos si se guardó'));
+    expect(notifyStatusChange).toHaveBeenCalledWith('pedido-1');
   });
 });
