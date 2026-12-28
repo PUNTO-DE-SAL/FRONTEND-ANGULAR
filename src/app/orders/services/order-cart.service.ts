@@ -50,7 +50,12 @@ export class OrderCartService {
     this.cartItems().reduce((total, { quantity }) => total + quantity, 0),
   );
 
-  /** Los precios ya incluyen IGV. */
+  /** Suma de todas las líneas, sin descontar las entradas incluidas. */
+  readonly linesTotal = computed(() =>
+    this.cartItems().reduce((sum, { subtotal }) => sum + subtotal, 0),
+  );
+
+  /** Lo que se cobra. */
   readonly total = computed(() =>
     orderTotal(
       this.cartItems().map(({ product, quantity }) => ({
