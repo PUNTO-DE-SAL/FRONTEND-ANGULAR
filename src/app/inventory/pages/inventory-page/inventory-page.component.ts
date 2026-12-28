@@ -13,7 +13,7 @@ import {
 } from '../../interfaces/inventory.interface';
 import { Product, ProductType } from '@src/app/products/interfaces/product.type';
 import { errorMessage } from '@shared/utils/http-error.utils';
-import { valueOr } from '@shared/utils/resource.utils';
+import { isFirstLoad, valueOr } from '@shared/utils/resource.utils';
 import { ListStateComponent } from '@src/app/shared/components/list-state/list-state.component';
 import { PageHeaderComponent } from '@src/app/shared/components/page-header/page-header.component';
 import { KpiCardComponent } from '@src/app/shared/components/kpi-card/kpi-card.component';
@@ -160,10 +160,8 @@ export class InventoryPageComponent {
     return allItems.slice(startIndex, endIndex);
   });
 
-  /** Solo la primera carga: al recargar se sigue mostrando la lista anterior. */
   isLoading = computed(() =>
-    (this.inventoryResource.isLoading() && !this.inventoryResource.hasValue()) ||
-    (this.productsResource.isLoading()  && !this.productsResource.hasValue())
+    isFirstLoad(this.inventoryResource) || isFirstLoad(this.productsResource)
   );
 
   loadError = computed(() => {

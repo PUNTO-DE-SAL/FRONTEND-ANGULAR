@@ -20,7 +20,7 @@
                   iconColor="text-red-400" iconBg="bg-red-500/10" />
   </div>
 
-  @if (pensionistasResource.isLoading()) {
+  @if (isLoading()) {
     <app-skeleton label="Cargando pensionistas..." />
   } @else if (pensionistasResource.error()) {
     <app-load-error [resource]="pensionistasResource" fallback="No se pudieron cargar los pensionistas." />

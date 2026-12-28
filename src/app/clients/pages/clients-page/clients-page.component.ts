@@ -7,7 +7,7 @@ import { PageHeaderComponent } from '@shared/components/page-header/page-header.
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 import { PaginationService } from '@shared/components/pagination/pagination.service';
 import { errorMessage } from '@shared/utils/http-error.utils';
-import { debouncedSignal, valueOr } from '@shared/utils/resource.utils';
+import { debouncedSignal, isFirstLoad, valueOr } from '@shared/utils/resource.utils';
 import { ClientFormModalComponent } from '../../components/client-form-modal/client-form-modal.component';
 import { Client, RESTClient } from '../../interfaces/client.interface';
 import { ClientMapper } from '../../mapper/client.mapper';
@@ -43,7 +43,7 @@ export class ClientsPageComponent {
   protected readonly clients = computed(() => this.page()?.content ?? []);
   protected readonly totalPages = computed(() => this.page()?.totalPages ?? 1);
 
-  protected readonly isLoading = this.clientsResource.isLoading;
+  protected readonly isLoading = computed(() => isFirstLoad(this.clientsResource));
   protected readonly loadError = computed(() => {
     const error = this.clientsResource.error();
     return error ? errorMessage(error, 'Error al cargar los clientes.') : null;
@@ -98,6 +98,8 @@ export class ClientsPageComponent {
     try {
       await firstValueFrom(this.clientService.deleteClient(client.id));
       this.clientToDelete.set(null);
+      // Era el único de la página: quedarse mostraría una lista vacía
+      if (this.clients().length === 1) this.paginationService.resetPage();
       this.clientsResource.reload();
     } catch (error) {
       this.deleteError.set(errorMessage(error, 'Error al eliminar el cliente.'));
