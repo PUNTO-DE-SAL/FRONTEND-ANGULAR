@@ -13,7 +13,4 @@ export class BillingSettingsService {
 
   /** `null` mientras no se conozca */
   readonly settings = computed(() => valueOr<BillingSettings | null>(this.resource, null));
-
-  /** En porcentaje; `null` mientras no se conozca, para no mostrar un desglose equivocado. */
-  readonly igvRate = computed(() => this.settings()?.igvRate ?? null);
 }

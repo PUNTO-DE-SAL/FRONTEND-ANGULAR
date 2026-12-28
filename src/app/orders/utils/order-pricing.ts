@@ -48,9 +48,3 @@ export function orderTotal(lines: PricedLine[]): number {
     lines.reduce((sum, line, i) => sum + line.unitPrice * charged[i], 0),
   );
 }
-
-/** Los precios de la carta ya incluyen IGV: se desglosa, no se suma. `rate` va en porcentaje. */
-export function splitIgv(total: number, rate: number): { subtotal: number; igv: number } {
-  const subtotal = roundMoney(total / (1 + rate / 100));
-  return { subtotal, igv: roundMoney(total - subtotal) };
-}

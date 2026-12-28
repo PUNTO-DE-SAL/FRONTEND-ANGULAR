@@ -1,4 +1,4 @@
-import { chargedQuantities, orderTotal, splitIgv } from './order-pricing';
+import { chargedQuantities, orderTotal } from './order-pricing';
 
 const line = (typeName: string, quantity: number, unitPrice: number) => ({
   typeName,
@@ -21,14 +21,11 @@ describe('order-pricing', () => {
     expect(orderTotal(lines)).toBe(20);
   });
 
-  it('siempre cobra bebidas y carta', () => {
-    expect(orderTotal([line('BEBIDAS', 2, 3.5), line('CARTA', 1, 12)])).toBe(19);
+  it('incluye una sola entrada por cada segundo', () => {
+    expect(orderTotal([line('ENTRADAS', 3, 5), line('SEGUNDOS', 1, 10)])).toBe(20);
   });
 
-  it('desglosa el IGV sin aumentar el total', () => {
-    const { subtotal, igv } = splitIgv(11.8, 18);
-    expect(subtotal).toBe(10);
-    expect(igv).toBe(1.8);
-    expect(splitIgv(11.05, 10.5)).toEqual({ subtotal: 10, igv: 1.05 });
+  it('siempre cobra bebidas y carta', () => {
+    expect(orderTotal([line('BEBIDAS', 2, 3.5), line('CARTA', 1, 12)])).toBe(19);
   });
 });
