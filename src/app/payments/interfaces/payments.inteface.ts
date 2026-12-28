@@ -52,6 +52,7 @@ export interface Order {
   tableId: number | null;
   tableNumber: string | null;
   customerName?: string | null;
+  separacionId?: number | null;
   totalItems: number;
   totalPrice: number;
   updatedAt: Date;

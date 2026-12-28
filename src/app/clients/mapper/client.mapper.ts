@@ -42,6 +42,12 @@ export class ClientMapper {
     return !!client.documentNumber && !client.documentVerified;
   }
 
+  /** El teléfono se escribe sin +51 y se guarda con él. */
+  static toPhone(phone: string): string {
+    const number = phone.trim();
+    return !number || number.startsWith('+51') ? number : `+51${number}`;
+  }
+
   static getFullName(client: Client): string {
     return `${client.name ?? ''} ${client.lastname ?? ''}`.trim();
   }

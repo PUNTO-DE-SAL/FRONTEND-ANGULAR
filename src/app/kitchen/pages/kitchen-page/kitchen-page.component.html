@@ -3,27 +3,41 @@
   <!-- Header / Nav de cocina -->
   <app-kitchen-nav
     [orders]="orders()"
-    [currentPage]="currentPage()"
-    [totalPages]="totalPages()"
-    [isLoading]="ordersResource.isLoading()"
-    [tableNumber]="tableNumber()"
-    (tableNumberChange)="onTableSearch($event)"
+    [pendingSeparaciones]="pendingSeparaciones()"
+    [isLoading]="ordersResource.isLoading() || separacionesResource.isLoading()"
+    [(view)]="view"
+    [(tableNumber)]="tableNumber"
     (refresh)="onRefresh()"
   />
 
   <!-- Lista de órdenes KDS — ocupa todo el espacio restante -->
   <main class="flex-1 overflow-y-auto min-h-0">
-    @if (hasOrders()) {
-      <app-load-error class="px-3 sm:px-6 pt-4" [resource]="ordersResource" [stale]="true" />
+    @if (view() === "orders") {
+      @if (hasOrders()) {
+        <app-load-error class="px-3 sm:px-6 pt-4" [resource]="ordersResource" [stale]="true" />
+      }
+      <app-kitchen-order-list
+        [orders]="visibleOrders()"
+        [isLoading]="!hasOrders() && ordersResource.isLoading()"
+        [errorMessage]="hasOrders() ? null : loadError()"
+        [emptyMessage]="tableNumber() === null ? 'Todas las órdenes han sido completadas' : 'La mesa ' + tableNumber() + ' no tiene nada en cocina'"
+        (retry)="ordersResource.reload()"
+        (statusChange)="onStatusChange($event.orderId, $event.newStatus)"
+        (servedProductOrder)="onServeProduct($event)"
+      />
+    } @else {
+      @if (hasSeparaciones()) {
+        <app-load-error class="px-3 sm:px-6 pt-4" [resource]="separacionesResource" [stale]="true" />
+      }
+      <app-kitchen-separacion-list
+        [separaciones]="separaciones()"
+        [busy]="busy()"
+        [isLoading]="!hasSeparaciones() && separacionesResource.isLoading()"
+        [errorMessage]="hasSeparaciones() ? null : separacionesError()"
+        (retry)="separacionesResource.reload()"
+        (ready)="onSeparacionReady($event)"
+      />
     }
-    <app-kitchen-order-list
-      [orders]="orders()"
-      [isLoading]="!hasOrders() && ordersResource.isLoading()"
-      [errorMessage]="hasOrders() ? null : loadError()"
-      (retry)="ordersResource.reload()"
-      (statusChange)="onStatusChange($event.orderId, $event.newStatus)"
-      (servedProductOrder)="onServeProduct($event)"
-    />
   </main>
 
 </div>

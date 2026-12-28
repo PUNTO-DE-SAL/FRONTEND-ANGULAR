@@ -18,6 +18,8 @@ export interface WsOrderEvent {
   tableNumber: string | null;
   /** A nombre de quién está, si no tiene mesa. */
   customerName?: string | null;
+  /** Separación que cobra; sin ella ni mesa, es para llevar. */
+  separacionId?: number | null;
   orderStatus: string;
   timestamp: string;
 }

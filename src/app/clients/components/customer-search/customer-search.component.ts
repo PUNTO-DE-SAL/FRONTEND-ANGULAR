@@ -1,20 +1,25 @@
-import { Component, computed, inject, linkedSignal, model, output, signal } from '@angular/core';
+import { Component, computed, inject, model, output, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { FormValueControl } from '@angular/forms/signals';
+import { form, FormField, FormValueControl, submit } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 
 import { Client } from '@clients/interfaces/client.interface';
 import { ClientService } from '@clients/service/client.service';
-import { errorMessage } from '@shared/utils/http-error.utils';
+import { ClientMapper } from '@clients/mapper/client.mapper';
+import { FieldErrorComponent } from '@shared/components/field-error/field-error.component';
+import { notBlank } from '@shared/utils/form-rules.utils';
+import { serverError } from '@shared/utils/http-error.utils';
 import { debouncedSignal, valueOr } from '@shared/utils/resource.utils';
 
-export type CustomerOption = Pick<Client, 'id' | 'name'>;
+export type CustomerOption = Pick<Client, 'id' | 'name'> & Partial<Pick<Client, 'lastname'>>;
 
 const MIN_LENGTH = 2;
+const EMPTY_CUSTOMER = { name: '', lastname: '', phone: '', documentNumber: '' };
 
 /** Campo de formulario para buscar un cliente por nombre o crearlo en el momento. */
 @Component({
   selector: 'app-customer-search',
+  imports: [FormField, FieldErrorComponent],
   host: { class: 'block' },
   templateUrl: './customer-search.component.html',
 })
@@ -40,11 +45,13 @@ export class CustomerSearchComponent implements FormValueControl<CustomerOption 
     () => this.customerName().length >= MIN_LENGTH && this.term().length >= MIN_LENGTH,
   );
 
+  /** Alta en el momento: sin consultar el documento, que se paga; se pide al cobrar. */
   protected readonly creating = signal(false);
-  protected readonly createError = linkedSignal<string, string | null>({
-    source: this.query,
-    computation: () => null,
-  });
+  protected readonly newCustomer = form(
+    signal(EMPTY_CUSTOMER),
+    (path) => notBlank(path.name, 'El nombre es requerido'),
+    { submission: { action: () => this.save() } },
+  );
 
   protected onQuery(event: Event) {
     this.query.set((event.target as HTMLInputElement).value);
@@ -55,15 +62,32 @@ export class CustomerSearchComponent implements FormValueControl<CustomerOption 
     this.query.set('');
   }
 
-  protected async create() {
-    if (this.creating() || !this.canCreate()) return;
+  protected startCreating() {
+    this.newCustomer().reset({ ...EMPTY_CUSTOMER, name: this.customerName() });
     this.creating.set(true);
+  }
+
+  /** Va dentro de otro formulario: Enter crea al cliente sin enviar el de afuera. */
+  protected create(event?: Event) {
+    event?.preventDefault();
+    return submit(this.newCustomer);
+  }
+
+  private async save() {
+    const { name, lastname, phone, documentNumber } = this.newCustomer().value();
     try {
-      this.select(await firstValueFrom(this.clientService.quickCreate(this.customerName())));
-    } catch (error) {
-      this.createError.set(errorMessage(error, 'Error al crear el cliente.'));
-    } finally {
+      const customer = await firstValueFrom(
+        this.clientService.quickCreate(name.trim(), {
+          lastname: lastname.trim(),
+          phone: ClientMapper.toPhone(phone),
+          documentNumber: documentNumber.trim(),
+        }),
+      );
       this.creating.set(false);
+      this.select(customer);
+      return null;
+    } catch (error) {
+      return serverError(error, 'Error al crear el cliente.');
     }
   }
 }

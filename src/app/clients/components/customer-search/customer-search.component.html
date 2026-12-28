@@ -2,7 +2,7 @@
   @if (value(); as customer) {
     <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-brand/10 border border-brand/30">
       <i class="fa-solid fa-user text-brand text-sm shrink-0"></i>
-      <span class="flex-1 min-w-0 truncate font-ui text-sm text-text-primary">{{ customer.name }}</span>
+      <span class="flex-1 min-w-0 truncate font-ui text-sm text-text-primary">{{ customer.name }} {{ customer.lastname }}</span>
       <button
         type="button"
         aria-label="Quitar cliente"
@@ -11,6 +11,81 @@
       >
         <i class="fa-solid fa-xmark text-sm"></i>
       </button>
+    </div>
+  } @else if (creating()) {
+    <div role="group" aria-label="Nuevo cliente" class="p-3 space-y-3 rounded-xl bg-background-secondary border border-brand/30">
+      <p class="font-ui text-sm font-medium text-text-primary">Nuevo cliente</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <label class="block text-sm font-ui text-text-secondary">
+          Nombre <span class="text-red-400">*</span>
+          <input
+            type="text"
+            autocomplete="off"
+            class="input input-md w-full mt-1 bg-background border-border text-text-primary focus:border-brand"
+            placeholder="Nombre"
+            [formField]="newCustomer.name"
+            (keydown.enter)="create($event)"
+          />
+          <app-field-error [state]="newCustomer.name()" />
+        </label>
+        <label class="block text-sm font-ui text-text-secondary">
+          Apellido <span class="text-text-muted">(opcional)</span>
+          <input
+            type="text"
+            autocomplete="off"
+            class="input input-md w-full mt-1 bg-background border-border text-text-primary focus:border-brand"
+            placeholder="Apellido"
+            [formField]="newCustomer.lastname"
+            (keydown.enter)="create($event)"
+          />
+        </label>
+        <label class="block text-sm font-ui text-text-secondary">
+          Teléfono <span class="text-text-muted">(opcional)</span>
+          <input
+            type="text"
+            autocomplete="off"
+            inputmode="numeric"
+            class="input input-md w-full mt-1 bg-background border-border text-text-primary focus:border-brand"
+            placeholder="987654321"
+            [formField]="newCustomer.phone"
+            (keydown.enter)="create($event)"
+          />
+        </label>
+        <label class="block text-sm font-ui text-text-secondary">
+          DNI o RUC <span class="text-text-muted">(opcional)</span>
+          <input
+            type="text"
+            autocomplete="off"
+            inputmode="numeric"
+            class="input input-md w-full mt-1 bg-background border-border text-text-primary focus:border-brand"
+            placeholder="12345678"
+            [formField]="newCustomer.documentNumber"
+            (keydown.enter)="create($event)"
+          />
+        </label>
+      </div>
+      <app-field-error [state]="newCustomer()" />
+      <div class="flex justify-end gap-2">
+        <button
+          type="button"
+          class="btn btn-sm btn-ghost text-text-secondary font-ui"
+          [disabled]="newCustomer().submitting()"
+          (click)="creating.set(false)"
+        >
+          Volver
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm bg-brand text-white border-none hover:bg-brand/80 font-ui"
+          [disabled]="newCustomer().submitting()"
+          (click)="create()"
+        >
+          @if (newCustomer().submitting()) {
+            <span class="loading loading-spinner loading-xs"></span>
+          }
+          Crear cliente
+        </button>
+      </div>
     </div>
   } @else {
     <input
@@ -51,21 +126,13 @@
           <button
             type="button"
             class="w-full px-3 py-2.5 text-left flex items-center gap-2 hover:bg-background-secondary transition-colors border-t border-border text-brand"
-            [disabled]="creating()"
-            (click)="create()"
+            (click)="startCreating()"
           >
-            @if (creating()) {
-              <span class="loading loading-spinner loading-xs"></span>
-            } @else {
-              <i class="fa-solid fa-plus text-sm shrink-0"></i>
-            }
-            <span class="font-ui text-sm">Crear "{{ query() }}"</span>
+            <i class="fa-solid fa-plus text-sm shrink-0"></i>
+            <span class="font-ui text-sm">Crear cliente "{{ query().trim() }}"</span>
           </button>
         } @else if (results.hasValue() && !customers().length) {
           <p class="px-3 py-2.5 text-sm text-text-muted">Sin resultados. Escribe un nombre para crearlo.</p>
-        }
-        @if (createError()) {
-          <p role="alert" class="px-3 pb-2.5 text-sm text-status-cancelled">{{ createError() }}</p>
         }
       </div>
     }

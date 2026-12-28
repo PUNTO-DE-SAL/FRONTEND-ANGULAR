@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, input, output, signal, viewChildren } from '@angular/core';
 import { form, FormField, FormRoot, required, validate } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 
@@ -15,6 +15,7 @@ import { serverError } from '@shared/utils/http-error.utils';
 import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { orderTotal } from '@orders/utils/order-pricing';
 import { ProductsType } from '@products/interfaces/product.type';
+import { groupByType } from '@separaciones/utils/product-groups';
 
 interface ItemCart {
   producto: ProductoParaSeparacion;
@@ -78,6 +79,11 @@ export class NuevaSeparacionModalComponent {
     { submission: { action: () => this.save() } },
   );
 
+  /** Por tipo; dentro de cada uno, primero lo disponible y en orden alfabético. */
+  protected readonly groups = computed(() => groupByType(this.productosParaModal()));
+
+  private readonly sections = viewChildren<ElementRef<HTMLElement>>('section');
+
   protected readonly mode = computed(() => this.data().mode);
   protected readonly cart = computed(() => this.data().cart);
   private readonly quantities = computed(
@@ -116,6 +122,10 @@ export class NuevaSeparacionModalComponent {
       })),
     );
   });
+
+  protected goTo(index: number) {
+    this.sections()[index]?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   protected setMode(mode: SeparacionForm['mode']) {
     this.data.update((data) => ({ ...data, mode }));

@@ -7,7 +7,7 @@
     [empty]="activeOrders().length === 0"
     emptyIcon="clipboard-check"
     emptyTitle="No hay órdenes activas"
-    emptyMessage="Todas las órdenes han sido completadas"
+    [emptyMessage]="emptyMessage()"
     skeleton="cards"
     loadingMessage="Cargando órdenes..."
   >

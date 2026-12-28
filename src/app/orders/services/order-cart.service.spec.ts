@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { Product } from '@products/interfaces/product.type';
 import { ContentOrder } from '../interfaces/order.interface';
-import { OrderCartService } from './order-cart.service';
+import { OrderCartService, TAKEAWAY_CART } from './order-cart.service';
 
 const product = (id: number, price = 10, productTypeName = 'SEGUNDOS') =>
   ({ id, name: `Plato ${id}`, price, productTypeName }) as unknown as Product;
@@ -144,5 +144,16 @@ describe('OrderCartService: cortes de conexión', () => {
     cart.addProduct(product(7));
     cart.discardEdited(1);
     expect(cart.cartItems().length).toBe(1);
+  });
+
+  it('el pedido para llevar conserva su nombre hasta confirmarse', () => {
+    const cart = setup();
+    cart.setCurrentTable(TAKEAWAY_CART);
+    cart.addProduct(product(6));
+    cart.startSending({ tableId: TAKEAWAY_CART, comment: '', customerName: 'Ana' }, true);
+    const reloaded = reloadPage();
+    expect(reloaded.takeawayName()).toBe('Ana');
+    expect(reloaded.confirmSent(TAKEAWAY_CART, order('nuevo', 0, line(6, 1)))).toBe(true);
+    expect(reloaded.takeawayName()).toBe('');
   });
 });

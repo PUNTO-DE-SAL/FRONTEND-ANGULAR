@@ -22,7 +22,7 @@
             Orden {{ order().id }}
           </h3>
           <p class="text-sm sm:text-sm text-text-secondary mt-0.5">
-            <span class="fa-solid text-text-secondary mr-1" [class]="order().separacionId ? 'fa-bookmark' : 'fa-table'"></span>
+            <span class="fa-solid text-text-secondary mr-1" [class]="order() | orderPlaceIcon"></span>
             {{ order() | orderPlace }}
           </p>
         </div>

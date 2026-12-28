@@ -24,7 +24,7 @@ import { SkeletonComponent } from '@shared/components/skeleton/skeleton.componen
 export class OrderProductsComponent {
   private readonly cart = inject(OrderCartService);
 
-  readonly selectedTable = input.required<Table>();
+  readonly selectedTable = input.required<Table | null>();
   readonly closeModal = output<void>();
 
   protected readonly catalog = injectProductCatalog();

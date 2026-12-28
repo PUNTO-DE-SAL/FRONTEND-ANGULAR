@@ -205,9 +205,9 @@
         <p class="pds-alert-info text-sm">
           <span class="fa-solid fa-circle-info shrink-0"></span>
           @if (inKitchen()) {
-            En cocina. Se podrá cobrar cuando se entregue en la mesa.
+            En cocina. Se podrá cobrar cuando se entregue{{ activeOrder().tableId ? ' en la mesa' : ' al cliente' }}.
           } @else if (activeOrder().orderStatus === orderStatus.READY) {
-            Listo en cocina: falta llevarlo a la mesa.
+            Listo en cocina: falta {{ activeOrder().tableId ? 'llevarlo a la mesa' : 'entregarlo al cliente' }}.
           } @else {
             Entregado: falta cobrarlo en caja.
           }

@@ -7,6 +7,7 @@ import { notBlank } from '@shared/utils/form-rules.utils';
 import { errorMessage, serverError } from '@shared/utils/http-error.utils';
 import { ClientService } from '../../service/client.service';
 import { Client, CreateClientRequest } from '../../interfaces/client.interface';
+import { ClientMapper } from '../../mapper/client.mapper';
 
 const EMPTY_FORM: CreateClientRequest = {
   name: '', lastname: '', phone: '', documentNumber: '',
@@ -86,8 +87,7 @@ export class ClientFormInlineComponent {
 
   private async save() {
     const value = this.clientForm().value();
-    const phone = value.phone.trim();
-    const data = { ...value, phone: !phone || phone.startsWith('+51') ? phone : `+51${phone}` };
+    const data = { ...value, phone: ClientMapper.toPhone(value.phone) };
     const id = this.editClientId();
 
     try {

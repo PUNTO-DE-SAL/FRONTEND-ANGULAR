@@ -48,12 +48,6 @@ export class OrderService {
     });
   }
 
-  fetchByTableNumber(number: number, options: PageOptions): Observable<RESTOrder> {
-    return this.http.get<RESTOrder>(`${this.ordersUrl}/by-table-number/${number}`, {
-      params: { ...options, ...NEWEST_FIRST },
-    });
-  }
-
   /** Pedidos abiertos de las mesas indicadas, los más nuevos primero. */
   fetchActiveByTables(tableIds: number[]): Observable<ContentOrder[]> {
     return this.http
@@ -62,6 +56,15 @@ export class OrderService {
         { tableIds, orderStatus: OPEN_STATUSES },
         { params: { page: 1, limit: 100, ...NEWEST_FIRST } },
       )
+      .pipe(map(({ content }) => content ?? []));
+  }
+
+  /** Pedidos para llevar sin cerrar, los más nuevos primero. */
+  fetchOpenTakeaway(): Observable<ContentOrder[]> {
+    return this.http
+      .get<RESTOrder>(this.ordersUrl, {
+        params: { page: 1, limit: 100, ...NEWEST_FIRST, takeaway: true, status: OPEN_STATUSES.join() },
+      })
       .pipe(map(({ content }) => content ?? []));
   }
 

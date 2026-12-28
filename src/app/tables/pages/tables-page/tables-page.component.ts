@@ -6,8 +6,9 @@ import { firstValueFrom, merge } from 'rxjs';
 import { AuthService } from '@auth/services/auth.service';
 import { OrderUpdated } from '@orders/components/register-order/register-order.component';
 import { ContentOrder, RequestOrder } from '@orders/interfaces/order.interface';
-import { OrderCartService } from '@orders/services/order-cart.service';
+import { CartKey, cartKey, OrderCartService, TAKEAWAY_CART } from '@orders/services/order-cart.service';
 import { OrderService } from '@orders/services/order.service';
+import { orderPlace } from '@orders/utils/order-place.pipe';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 import { PaginationService } from '@shared/components/pagination/pagination.service';
@@ -19,6 +20,7 @@ import { lastValue } from '@shared/utils/resource.utils';
 import { TableFormModalComponent } from '../../components/table-form-modal/table-form-modal.component';
 import { TableHeaderStatusComponent } from '../../components/table-header-status/table-header-status.component';
 import { TableListComponent } from '../../components/table-list/table-list.component';
+import { TakeawayOrdersComponent } from '../../components/takeaway-orders/takeaway-orders.component';
 import { ContentTable, TableStatus } from '../../interfaces/table.interface';
 import { TableService } from '../../services/table.service';
 
@@ -27,6 +29,7 @@ import { TableService } from '../../services/table.service';
   imports: [
     LoadErrorComponent,
     TableListComponent,
+    TakeawayOrdersComponent,
     TableHeaderStatusComponent,
     TableFormModalComponent,
     PaginationComponent,
@@ -82,6 +85,11 @@ export class TablesPageComponent {
       ),
   );
 
+  protected readonly takeawayResource = rxResource({
+    stream: () => this.orderService.fetchOpenTakeaway(),
+  });
+  protected readonly takeawayOrders = lastValue(this.takeawayResource, () => 'para-llevar');
+
   /** Sin los pedidos en curso una mesa ocupada parecería libre: se espera a tener ambos. */
   protected readonly isReady = computed(
     () =>
@@ -112,11 +120,19 @@ export class TablesPageComponent {
       const orders = this.activeOrdersByTable();
       untracked(() => orders.forEach((order, tableId) => this.confirmSent(tableId, order)));
     });
+    effect(() => {
+      const orders = this.takeawayOrders() ?? [];
+      untracked(() => {
+        const name = this.cart.takeawayName().toLowerCase();
+        const sent = orders.find(({ customerName }) => customerName?.toLowerCase() === name);
+        if (sent) this.confirmSent(TAKEAWAY_CART, sent);
+      });
+    });
   }
 
-  private confirmSent(tableId: number, order: ContentOrder) {
+  private confirmSent(tableId: CartKey, order: ContentOrder) {
     if (!this.cart.confirmSent(tableId, order)) return;
-    this.notifications.showSuccess('El pedido sí se guardó', `Mesa ${order.tableNumber}`);
+    this.notifications.showSuccess('El pedido sí se guardó', orderPlace(order));
   }
 
   protected onStatusFilter(status: TableStatus | null) {
@@ -127,6 +143,7 @@ export class TablesPageComponent {
   protected refresh() {
     this.tablesResource.reload();
     this.activeOrdersResource.reload();
+    this.takeawayResource.reload();
   }
 
   protected onTableSaved() {
@@ -144,15 +161,16 @@ export class TablesPageComponent {
   }
 
   protected async onOrderCreated(order: RequestOrder) {
-    this.cart.startSending(order, true);
+    const key = cartKey(order);
+    this.cart.startSending({ ...order, tableId: key }, true);
     try {
       const { id, tableId } = await firstValueFrom(this.orderService.createOrder(order));
-      this.cart.finishSending(order.tableId, true);
-      this.cart.takeCart(order.tableId);
+      this.cart.finishSending(key, true);
+      this.cart.takeCart(key);
       this.orderSync.notifyOrderCreated(id, tableId);
     } catch (error) {
       // La mesa conserva sus productos y el comentario
-      this.cart.finishSending(order.tableId, !(error instanceof UnconfirmedWriteError));
+      this.cart.finishSending(key, !(error instanceof UnconfirmedWriteError));
       this.showError(error, 'Error al crear el pedido');
       // Pudo guardarse, o abrirlo otra persona
       this.refresh();
@@ -160,18 +178,19 @@ export class TablesPageComponent {
   }
 
   protected async onOrderUpdated({ id, order }: OrderUpdated) {
-    this.cart.startSending(order, false);
+    const key = cartKey(order, id);
+    this.cart.startSending({ ...order, tableId: key }, false);
     try {
       await firstValueFrom(this.orderService.updateOrder(id, order));
-      this.cart.takeCart(order.tableId);
+      this.cart.takeCart(key);
     } catch (error) {
       // Con 409 otra persona cambió o cerró el pedido: lo editado ya no vale, solo lo agregado
       if (error instanceof HttpErrorResponse && error.status === 409) {
-        this.cart.restoreAdded(order.tableId, this.cart.takeCart(order.tableId));
+        this.cart.restoreAdded(key, this.cart.takeCart(key));
       }
       this.showError(error, 'Error al actualizar el pedido');
     } finally {
-      this.cart.finishSending(order.tableId, true);
+      this.cart.finishSending(key, true);
       this.refresh();
     }
   }
