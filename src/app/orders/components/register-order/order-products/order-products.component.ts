@@ -1,4 +1,4 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 
 import { SearchProductInputComponent } from '@products/components/search-product-input/search-product-input.component';
 import { Product } from '@products/interfaces/product.type';
@@ -28,6 +28,11 @@ export class OrderProductsComponent {
   readonly closeModal = output<void>();
 
   protected readonly catalog = injectProductCatalog();
+
+  /** Primero los disponibles; dentro de cada grupo se conserva el orden del catálogo. */
+  protected readonly products = computed(() =>
+    [...this.catalog.products()].sort((a, b) => Number(b.available) - Number(a.available)),
+  );
 
   protected onProductClick(product: Product) {
     if (product.available) this.cart.addProduct(product);
