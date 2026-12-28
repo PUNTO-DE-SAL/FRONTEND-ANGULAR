@@ -80,7 +80,7 @@ export class AddProductPageComponent {
   }
 
   protected goBack() {
-    this.router.navigate(['/inventory']);
+    this.router.navigate(['/inventory/list'], { queryParamsHandling: 'preserve' });
   }
 
   private async save() {
@@ -112,6 +112,7 @@ export class AddProductPageComponent {
         // El producto ya existe: repetir el alta fallaría, así que la foto se reintenta al editarlo
         this.router.navigate(['/inventory/edit-product', created.id], {
           queryParams: { photoFailed: true },
+          queryParamsHandling: 'merge',
         });
         return;
       }

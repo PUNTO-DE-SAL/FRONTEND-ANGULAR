@@ -96,7 +96,10 @@ describe('AddProductPageComponent', () => {
     expect((upload.request.body as FormData).get('file')).toBeInstanceOf(Blob);
     upload.flush('error', { status: 500, statusText: 'Error' });
     await settle();
-    expect(navigate).toHaveBeenCalledWith(['/inventory/edit-product', 9], { queryParams: { photoFailed: true } });
+    expect(navigate).toHaveBeenCalledWith(['/inventory/edit-product', 9], {
+      queryParams: { photoFailed: true },
+      queryParamsHandling: 'merge',
+    });
   });
 
   it('se puede reintentar sin cambiar nada cuando el servidor falla', async () => {
