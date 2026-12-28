@@ -13,12 +13,14 @@ import { WalletQrModalComponent } from '../wallet-qr-modal/wallet-qr-modal.compo
 import { PaymentListItemComponent } from './payment-list-item/payment-list-item.component';
 import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { DateFilterComponent } from '@shared/components/date-filter/date-filter.component';
+import { CloseOnSelectDirective } from '@shared/directives/close-on-select.directive';
 import { ANY_DATE } from '@shared/utils/date-range.utils';
 import { SearchInputComponent } from '@tables/components/search-input/search-input.component';
 
 @Component({
   selector: 'app-payments-list',
   imports: [
+    CloseOnSelectDirective,
     DateFilterComponent,
     SearchInputComponent,
     SkeletonComponent,

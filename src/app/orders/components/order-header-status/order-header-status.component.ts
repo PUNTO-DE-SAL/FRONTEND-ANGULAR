@@ -1,4 +1,5 @@
 import { Component, computed, model } from '@angular/core';
+import { CloseOnSelectDirective } from '@shared/directives/close-on-select.directive';
 import { OrderStatus } from '@src/app/orders/interfaces/order.interface';
 import { SearchInputComponent } from '@src/app/tables/components/search-input/search-input.component';
 
@@ -11,7 +12,7 @@ interface StatusFilter {
 
 @Component({
   selector: 'app-order-header-status',
-  imports: [SearchInputComponent],
+  imports: [CloseOnSelectDirective, SearchInputComponent],
   templateUrl: './order-header-status.component.html',
 })
 export class OrderStatusComponent {

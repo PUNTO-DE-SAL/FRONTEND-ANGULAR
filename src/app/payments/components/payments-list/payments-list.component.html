@@ -74,7 +74,7 @@
           <span class="flex-1 text-left">{{ statusLabel() }}</span>
           <span class="fa-solid fa-chevron-down text-text-muted text-xs shrink-0"></span>
         </div>
-        <ul tabindex="-1" class="dropdown-content menu bg-surface border border-border rounded-xl z-50 w-52 p-1.5 shadow-xl mt-1">
+        <ul tabindex="-1" appCloseOnSelect class="dropdown-content menu bg-surface border border-border rounded-xl z-50 w-52 p-1.5 shadow-xl mt-1">
           @for (option of statusOptions; track option.value) {
             <li>
               <a class="text-sm rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-nav"
@@ -97,7 +97,7 @@
           <span class="flex-1 text-left">{{ typeLabel() }}</span>
           <span class="fa-solid fa-chevron-down text-text-muted text-xs shrink-0"></span>
         </div>
-        <ul tabindex="-1" class="dropdown-content menu bg-surface border border-border rounded-xl z-50 w-52 p-1.5 shadow-xl mt-1">
+        <ul tabindex="-1" appCloseOnSelect class="dropdown-content menu bg-surface border border-border rounded-xl z-50 w-52 p-1.5 shadow-xl mt-1">
           @for (option of typeOptions; track option.value) {
             <li>
               <a class="text-sm rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-nav"
