@@ -28,7 +28,7 @@
     <app-skeleton variant="products" [count]="9" label="Cargando productos..." />
   } @else if (catalog.isReady()) {
     <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-      @for (product of catalog.products(); track product.id) {
+      @for (product of products(); track product.id) {
         <app-order-product-item
           (click)="onProductClick(product)"
           [product]="product"
@@ -38,7 +38,7 @@
       }
     </div>
 
-    @if (catalog.products().length === 0) {
+    @if (products().length === 0) {
       <div class="pds-empty">
         <div class="pds-empty-icon">
           <span class="fa-solid fa-box-open"></span>
