@@ -21,6 +21,8 @@ export interface ProductForm {
   quantity: number | null;
   /** Solo bebidas y descartables. */
   minStock: number | null;
+  /** Solo platos: se vende sin descontar insumos. */
+  withoutRecipe: boolean;
   /** Solo platos. */
   recipe: RecipeItem[];
 }
@@ -32,6 +34,7 @@ export const EMPTY_PRODUCT: ProductForm = {
   typeId: '',
   quantity: null,
   minStock: 0,
+  withoutRecipe: false,
   recipe: [],
 };
 
@@ -63,10 +66,10 @@ export function productSchema(ownStock: () => boolean) {
     validate(path.minStock, ({ value }) =>
       ownStock() ? minimumStockError(value(), true) : null,
     );
-    validate(path.recipe, ({ value }) =>
-      ownStock() || value().length
+    validate(path.recipe, ({ value, valueOf }) =>
+      ownStock() || valueOf(path.withoutRecipe) || value().length
         ? null
-        : { kind: 'recipe', message: 'Debe agregar al menos un ingrediente a la receta' },
+        : { kind: 'recipe', message: 'Agrega al menos un ingrediente o marca que se vende sin receta' },
     );
   });
 }

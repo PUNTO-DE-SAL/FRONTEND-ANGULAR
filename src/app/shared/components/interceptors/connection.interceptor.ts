@@ -9,7 +9,7 @@ import { UnconfirmedWriteError } from '@shared/utils/http-error.utils';
 const TIMEOUT_MS = 15_000;
 /** Dependen de otro servicio, suben una imagen o suman muchas ventas. */
 const SLOW_TIMEOUT_MS = 60_000;
-const SLOW = ['/vouchers', '/factiliza/', '/payments/culqi/', '/payments/wallet-qr/', '/reports'];
+const SLOW = ['/vouchers', '/factiliza/', '/payments/culqi/', '/payments/wallet-qr/', '/reports', '/image'];
 /** Consultas que viajan por POST: repetirlas no cambia nada. */
 const READS = ['/orders/filter-', '/products/find-by-ids'];
 /** Sin respuesta, o respondió el intermediario porque el servidor no lo hizo. */

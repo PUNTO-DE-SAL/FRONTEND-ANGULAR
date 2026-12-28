@@ -40,6 +40,8 @@ export interface Product {
   productTypeId: number;
   productTypeName: string;
   imageUrl?: string;
+  /** Se vende sin descontar insumos, aunque conserve su receta. */
+  withoutRecipe?: boolean;
   /** Stock actual para bebidas/descartables (null para platos). */
   stock?: number | null;
   minStock?: number | null;
@@ -64,6 +66,8 @@ export interface RestProductContent {
   active: boolean;
   available: boolean;
   imageUrl?: string;
+  /** Se vende sin descontar insumos, aunque conserve su receta. */
+  withoutRecipe?: boolean;
   stock?: number | null;
   minStock?: number | null;
 }
@@ -80,6 +84,7 @@ export interface ProductRequest {
   description: string;
   productTypeId: number;
   /** Solo platos. */
+  withoutRecipe?: boolean;
   recipe?: RecipeItemRequest[];
   /** Solo bebidas y descartables. */
   initialQuantity?: number;

@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { FieldTree, FormField } from '@angular/forms/signals';
 
 import { ProductType } from '@products/interfaces/product.type';
@@ -15,6 +15,4 @@ export class ProductFieldsComponent {
   readonly fields = input.required<FieldTree<ProductForm>>();
   readonly productTypes = input.required<ProductType[]>();
   readonly categoryChangeWarning = input<string | null>(null);
-
-  readonly typeChange = output<void>();
 }

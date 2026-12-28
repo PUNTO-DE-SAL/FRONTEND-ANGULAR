@@ -138,6 +138,7 @@ export class InventoryPageComponent {
           description: prod.description,
           productTypeId: prod.productTypeId,
           productTypeName: prod.productTypeName,
+          withoutRecipe: prod.withoutRecipe,
           quantity: prod.stock ?? undefined,  // stock directo del backend (para bebidas/descartables)
           minStock: prod.active ? (prod.minStock ?? undefined) : undefined,
         });
@@ -304,7 +305,7 @@ export class InventoryPageComponent {
       if ((t.includes('BEBIDA') || t.includes('DESCARTABLE')) && item.quantity != null) {
         return { value: item.quantity.toString(), label: 'und' };
       }
-      return { value: '—', label: 'por receta' };
+      return { value: '—', label: item.withoutRecipe ? 'sin receta' : 'por receta' };
     }
     const symbol = item.unitOfMeasure ? UNIT_OF_MEASURE_SYMBOLS[item.unitOfMeasure] : '';
     return { value: item.quantity?.toString() ?? '—', label: symbol };
