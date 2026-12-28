@@ -4,8 +4,8 @@ import { catchError, defer, finalize, map, Observable, of, retry, shareReplay, t
 
 import { environment } from '@environments/environment';
 
-/** El servidor se duerme sin uso y tarda unos 15 segundos en arrancar: pasado este tiempo es otra falla. */
-const MAX_WAIT_MS = 60_000;
+/** El servidor se duerme sin uso y en Railway tarda de 20 a 90 segundos en arrancar: pasado este tiempo es otra falla. */
+const MAX_WAIT_MS = 180_000;
 const RETRY_MS = 2_000;
 /** Un intento hecho durante el arranque puede quedar colgado: se abandona y se repite. */
 const TRY_MS = 10_000;
