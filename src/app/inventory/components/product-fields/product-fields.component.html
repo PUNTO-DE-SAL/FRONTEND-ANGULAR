@@ -17,7 +17,6 @@
       <select
         class="pds-select"
         [formField]="fields().typeId"
-        (change)="typeChange.emit()"
       >
         <option value="" disabled>Seleccionar categoría</option>
         @for (type of productTypes(); track type.id) {

@@ -17,6 +17,7 @@ export class ProductMapper {
       productTypeId: content.productTypeId,
       productTypeName: content.productTypeName,
       imageUrl: content.imageUrl,
+      withoutRecipe: content.withoutRecipe ?? false,
       stock: content.stock ?? null,
       minStock: content.minStock ?? null,
     };
