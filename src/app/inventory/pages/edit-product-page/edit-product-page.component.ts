@@ -143,7 +143,10 @@ export class EditProductPageComponent {
   }
 
   protected goBack() {
-    this.router.navigate(['/inventory']);
+    this.router.navigate(['/inventory/list'], {
+      queryParams: { photoFailed: null },
+      queryParamsHandling: 'merge',
+    });
   }
 
   protected askDelete() {

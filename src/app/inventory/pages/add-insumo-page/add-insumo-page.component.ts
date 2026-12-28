@@ -23,7 +23,7 @@ export class AddInsumoPageComponent {
   });
 
   protected goBack() {
-    this.router.navigate(['/inventory']);
+    this.router.navigate(['/inventory/list'], { queryParamsHandling: 'preserve' });
   }
 
   private async save() {

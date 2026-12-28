@@ -58,7 +58,7 @@ export class EditInsumoPageComponent {
   protected readonly deleteError = signal<string | null>(null);
 
   protected goBack() {
-    this.router.navigate(['/inventory']);
+    this.router.navigate(['/inventory/list'], { queryParamsHandling: 'preserve' });
   }
 
   protected askDelete() {
