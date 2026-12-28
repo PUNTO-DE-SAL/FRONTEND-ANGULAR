@@ -11,23 +11,35 @@
     }
   </div>
 
-  <!-- Info de mesa -->
-  <div class="mb-4 space-y-1.5 text-sm">
-    <div class="flex justify-between">
-      <span class="text-text-muted">Mesa</span>
-      <span class="font-semibold text-text-primary">{{
-        selectedTable().number || "N/A"
-      }}</span>
+  <!-- Mesa, o a nombre de quién si es para llevar -->
+  @if (selectedTable(); as table) {
+    <div class="mb-4 space-y-1.5 text-sm">
+      <div class="flex justify-between">
+        <span class="text-text-muted">Mesa</span>
+        <span class="font-semibold text-text-primary">{{ table.number || "N/A" }}</span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-text-muted">Estado</span>
+        <span
+          class="text-table-available text-sm font-semibold uppercase tracking-wide"
+        >
+          {{ tableStatus() | titlecase }}
+        </span>
+      </div>
     </div>
-    <div class="flex justify-between">
-      <span class="text-text-muted">Estado</span>
-      <span
-        class="text-table-available text-sm font-semibold uppercase tracking-wide"
-      >
-        {{ tableStatus() | titlecase }}
-      </span>
+  } @else {
+    <div class="mb-4">
+      <label for="order-customer" class="pds-label">Para llevar a nombre de</label>
+      <input
+        id="order-customer"
+        class="pds-input"
+        type="text"
+        autocomplete="off"
+        placeholder="Nombre del cliente"
+        [formField]="nameField"
+      />
     </div>
-  </div>
+  }
 
   <app-load-error
     [resource]="orderedProducts"
@@ -88,6 +100,10 @@
   <div class="mt-3">
     <app-order-summary-total />
   </div>
+
+  @if (needsName() && cartItems().length > 0) {
+    <p class="mt-3 text-sm text-text-secondary">Escribe el nombre del cliente para guardar.</p>
+  }
 
   <!-- Botón guardar -->
   <button

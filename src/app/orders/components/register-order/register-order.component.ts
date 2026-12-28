@@ -18,7 +18,8 @@ export interface OrderUpdated {
   templateUrl: './register-order.component.html',
 })
 export class RegisterOrderComponent {
-  readonly selectedTable = input.required<Table>();
+  /** `null`: pedido para llevar. */
+  readonly selectedTable = input.required<Table | null>();
   readonly activeOrder = input<ContentOrder | null>(null);
 
   readonly orderCreated = output<RequestOrder>();

@@ -65,6 +65,15 @@ export class OrderService {
       .pipe(map(({ content }) => content ?? []));
   }
 
+  /** Pedidos para llevar sin cerrar, los más nuevos primero. */
+  fetchOpenTakeaway(): Observable<ContentOrder[]> {
+    return this.http
+      .get<RESTOrder>(this.ordersUrl, {
+        params: { page: 1, limit: 100, ...NEWEST_FIRST, takeaway: true, status: OPEN_STATUSES.join() },
+      })
+      .pipe(map(({ content }) => content ?? []));
+  }
+
   createOrder(order: RequestOrder): Observable<ContentOrder> {
     return this.http.post<ContentOrder>(`${this.ordersUrl}/create`, order);
   }
