@@ -163,7 +163,7 @@ export class NotificationService {
 
   private _listenProducts(): void {
     this.ws.productEvents$.pipe(takeUntilDestroyed()).subscribe(ev => {
-      if (ev.type !== 'PRODUCT_AVAILABILITY') return;
+      if (ev.type !== 'PRODUCT_AVAILABILITY' || !ev.productName) return;
       if (ev.available) {
         this.add({ type: 'success', icon: 'fa-solid fa-circle-check', title: 'Disponible',      message: ev.productName, duration: DURATION.short  });
       } else {
