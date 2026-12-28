@@ -13,7 +13,7 @@
       <app-shift-active-card
         class="block"
         [shift]="currentShift()"
-        [loading]="currentShiftResource.isLoading()"
+        [loading]="shiftLoading()"
         (openShift)="showOpenModal.set(true)"
         (closeShift)="showCloseModal.set(true)" />
     }
@@ -22,7 +22,7 @@
       <app-shift-history-table
         class="block"
         [shifts]="shifts()"
-        [loading]="historyResource.isLoading()"
+        [loading]="historyLoading()"
         [hasActiveShift]="!!currentShift()"
         (openShift)="showOpenModal.set(true)" />
       @if (totalPages() > 1) {

@@ -6,11 +6,11 @@
     subtitle="Productos, ingredientes y stock del restaurante"
   >
     <div class="flex gap-2">
-      <a routerLink="/inventory/add-insumo" class="pds-btn-secondary btn-sm">
+      <a routerLink="/inventory/add-insumo" queryParamsHandling="preserve" class="pds-btn-secondary btn-sm">
         <span class="fa-solid fa-flask text-sm"></span>
         Ingrediente
       </a>
-      <a routerLink="/inventory/add-product" class="pds-btn-primary btn-sm">
+      <a routerLink="/inventory/add-product" queryParamsHandling="preserve" class="pds-btn-primary btn-sm">
         <span class="fa-solid fa-plus text-sm"></span>
         Producto
       </a>
@@ -183,3 +183,6 @@
     </div>
   }
 </main>
+
+<!-- Formularios de alta y edición, encima de la lista -->
+<router-outlet (deactivate)="reload()" />

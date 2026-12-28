@@ -9,7 +9,7 @@ import { ShiftActiveCardComponent } from '@shifts/components/shift-active-card/s
 import { ShiftHistoryTableComponent } from '@shifts/components/shift-history-table/shift-history-table.component';
 import { OpenShiftModalComponent, EmployeeOption } from '@shifts/components/open-shift-modal/open-shift-modal.component';
 import { CloseShiftModalComponent } from '@shifts/components/close-shift-modal/close-shift-modal.component';
-import { valueOr } from '@shared/utils/resource.utils';
+import { isFirstLoad, valueOr } from '@shared/utils/resource.utils';
 import { RESTShift, Shift } from '@shifts/interfaces/shift.interface';
 import { environment } from '@environments/environment';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
@@ -53,6 +53,9 @@ export default class ShiftsPageComponent {
     ),
   });
   employees = computed(() => valueOr<EmployeeOption[]>(this.employeesResource, []));
+
+  protected readonly shiftLoading = computed(() => isFirstLoad(this.currentShiftResource));
+  protected readonly historyLoading = computed(() => isFirstLoad(this.historyResource));
 
   showOpenModal  = signal(false);
   showCloseModal = signal(false);

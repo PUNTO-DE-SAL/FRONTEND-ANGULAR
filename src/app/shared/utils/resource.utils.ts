@@ -9,6 +9,14 @@ export function valueOr<T>(resource: Resource<T | undefined>, fallback: T): T {
 }
 
 /**
+ * Está cargando y todavía no hay nada que mostrar. Al recargar tras guardar es `false`:
+ * la lista sigue en pantalla, sin perder su posición, hasta que llegan los datos nuevos.
+ */
+export function isFirstLoad(resource: Resource<unknown>): boolean {
+  return resource.isLoading() && !resource.hasValue();
+}
+
+/**
  * Último valor cargado: se conserva mientras se recarga y si la recarga falla.
  * `key` identifica lo que se pidió (página, filtros): si cambia, lo anterior ya no sirve.
  */

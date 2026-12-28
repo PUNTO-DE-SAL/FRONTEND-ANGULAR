@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
 
 import { InventoryService } from '../../services/inventory.service';
 import { ProductService } from '@src/app/products/services/product.service';
@@ -13,7 +13,7 @@ import {
 } from '../../interfaces/inventory.interface';
 import { Product, ProductType } from '@src/app/products/interfaces/product.type';
 import { errorMessage } from '@shared/utils/http-error.utils';
-import { valueOr } from '@shared/utils/resource.utils';
+import { isFirstLoad, valueOr } from '@shared/utils/resource.utils';
 import { ListStateComponent } from '@src/app/shared/components/list-state/list-state.component';
 import { PageHeaderComponent } from '@src/app/shared/components/page-header/page-header.component';
 import { KpiCardComponent } from '@src/app/shared/components/kpi-card/kpi-card.component';
@@ -31,7 +31,7 @@ const isLow = ({ quantity, minStock }: UnifiedInventoryItem) =>
 
 @Component({
   selector: 'app-inventory-page',
-  imports: [RouterLink, ListStateComponent, PageHeaderComponent, KpiCardComponent, PaginationComponent],
+  imports: [RouterLink, RouterOutlet, ListStateComponent, PageHeaderComponent, KpiCardComponent, PaginationComponent],
   templateUrl: './inventory-page.component.html',
 })
 export class InventoryPageComponent {
@@ -47,8 +47,11 @@ export class InventoryPageComponent {
   viewFilter            = linkedSignal<ViewFilter>(() => this.view() ?? 'all');
   productCategoryFilter = signal<number | null>(null);
 
-  // Paginación local (usa PaginationService como fuente de verdad)
-  currentPage = computed(() => this.paginationService.currentPage());
+  // Paginación local (usa PaginationService como fuente de verdad).
+  // Se limita a la última página: eliminar un ítem puede dejar vacía la actual.
+  currentPage = computed(() =>
+    Math.min(this.paginationService.currentPage(), Math.max(this.totalPages(), 1)),
+  );
 
   readonly viewTabs: { value: ViewFilter; label: string }[] = [
     { value: 'all',      label: 'Todos'     },
@@ -158,8 +161,7 @@ export class InventoryPageComponent {
   });
 
   isLoading = computed(() =>
-    (this.inventoryResource.isLoading()  && !this.inventoryResource.error()) ||
-    (this.productsResource.isLoading()   && !this.productsResource.error())
+    isFirstLoad(this.inventoryResource) || isFirstLoad(this.productsResource)
   );
 
   loadError = computed(() => {
@@ -242,9 +244,9 @@ export class InventoryPageComponent {
 
   editItem(item: UnifiedInventoryItem): void {
     if (item.itemType === 'inventory') {
-      this.router.navigate(['/inventory/edit-insumo', item.id]);
+      this.router.navigate(['/inventory/edit-insumo', item.id], { queryParamsHandling: 'preserve' });
     } else {
-      this.router.navigate(['/inventory/edit-product', item.id]);
+      this.router.navigate(['/inventory/edit-product', item.id], { queryParamsHandling: 'preserve' });
     }
   }
 

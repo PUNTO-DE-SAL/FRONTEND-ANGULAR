@@ -4,7 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { PensionistaService } from '@pensionistas/services/pensionista.service';
 import { Pensionista, RESTPensionista } from '@pensionistas/interfaces/pensionista.interface';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
-import { valueOr } from '@shared/utils/resource.utils';
+import { isFirstLoad, valueOr } from '@shared/utils/resource.utils';
 import { PageHeaderComponent } from '@shared/components/page-header/page-header.component';
 import { KpiCardComponent } from '@shared/components/kpi-card/kpi-card.component';
 import { PensionistaCardComponent } from '@pensionistas/components/pensionista-card/pensionista-card.component';
@@ -38,6 +38,8 @@ export default class PensionistasPageComponent {
   private service = inject(PensionistaService);
 
   pensionistasResource = rxResource({ stream: () => this.service.findAll() });
+
+  protected readonly isLoading = computed(() => isFirstLoad(this.pensionistasResource));
 
   pensionistas = computed(() => valueOr<RESTPensionista | null>(this.pensionistasResource, null)?.content ?? []);
   activos      = computed(() => this.pensionistas().filter(p => p.active).length);
