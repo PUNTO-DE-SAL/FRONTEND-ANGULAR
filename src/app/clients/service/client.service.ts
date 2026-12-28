@@ -137,7 +137,8 @@ export class ClientService {
       );
   }
 
-  quickCreate(name: string, lastname?: string, phone?: string): Observable<Client> {
-    return this.http.post<Client>(`${this.baseUrl}/customers`, { name, lastname, phone });
+  /** Solo el nombre es obligatorio. */
+  quickCreate(name: string, extra: Partial<CreateClientRequest> = {}): Observable<Client> {
+    return this.http.post<Client>(`${this.baseUrl}/customers`, { ...extra, name });
   }
 }

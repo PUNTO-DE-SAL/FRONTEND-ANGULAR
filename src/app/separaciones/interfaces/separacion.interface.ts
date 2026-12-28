@@ -41,6 +41,7 @@ export interface ProductoParaSeparacion {
   productPrice:      number;
   productType:       string;
   imageUrl:          string | null;
+  /** Porciones o unidades que quedan; null si no tiene límite. */
   remainingPortions: number | null;
   soldOut:           boolean;
 }
