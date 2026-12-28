@@ -9,6 +9,7 @@ export class KitchenOrderMapper {
       tableId: restOrder.tableId,
       tableNumber: restOrder.tableNumber,
       customerName: restOrder.customerName,
+      separacionId: restOrder.separacionId,
       createdAt: restOrder.createdAt,
       updatedAt: restOrder.updatedAt,
       productOrders: restOrder.productOrders,

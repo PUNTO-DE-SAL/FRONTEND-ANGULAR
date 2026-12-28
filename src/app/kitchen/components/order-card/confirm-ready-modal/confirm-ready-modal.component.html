@@ -6,7 +6,7 @@
         <span
           class="fa-solid fa-circle-check text-status-to-ready text-lg shrink-0"
         ></span>
-        <h3 class="pds-modal-title">Confirmar pedido listo</h3>
+        <h3 class="pds-modal-title">{{ heading() }}</h3>
         <button
           class="btn btn-ghost btn-sm btn-circle text-text-muted hover:text-text-primary"
           (click)="onCancel()"
@@ -19,11 +19,11 @@
       <!-- Body -->
       <div class="pds-modal-body">
         <p class="text-sm text-text-secondary">
-          ¿Está seguro que desea marcar este pedido como listo?
+          {{ question() }}
         </p>
         <p class="text-sm text-amber-400 font-medium">
           <span class="fa-solid fa-info-circle mr-1"></span>
-          Todos los platos quedarán como preparados y se avisará para llevarlos a la mesa.
+          {{ detail() }}
         </p>
       </div>
 

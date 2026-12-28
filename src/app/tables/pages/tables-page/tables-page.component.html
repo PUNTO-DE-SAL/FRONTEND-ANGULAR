@@ -4,6 +4,19 @@
   <app-table-header-status [selectedStatus]="status()" (selectedStatusChange)="onStatusFilter($event)"
     [canCreate]="canManage()" (create)="editing.set('new')" />
 
+  <!-- Pedidos sin mesa -->
+  <app-load-error
+    class="mt-4"
+    [resource]="takeawayResource"
+    [stale]="takeawayOrders() !== undefined"
+    fallback="No se pudieron cargar los pedidos para llevar"
+  />
+  <app-takeaway-orders
+    [orders]="takeawayOrders() ?? []"
+    (orderCreated)="onOrderCreated($event)"
+    (orderUpdated)="onOrderUpdated($event)"
+  />
+
   <!-- Grid de mesas -->
   @if (isReady()) {
     <app-load-error class="mt-4" [resource]="failedResource()" [stale]="true" />

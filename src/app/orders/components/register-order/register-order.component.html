@@ -106,8 +106,12 @@
         <div class="pds-modal-body">
           <p class="text-sm text-text-secondary">
             ¿Estás seguro de que deseas
-            {{ activeOrder() ? 'guardar los cambios del pedido de' : 'crear una nueva orden para' }}
-            la <strong class="text-text-primary">Mesa {{ selectedTable().number }}</strong>?
+            {{ activeOrder() ? (selectedTable() ? 'guardar los cambios del pedido de' : 'guardar los cambios del pedido para') : 'crear una nueva orden para' }}
+            @if (selectedTable(); as table) {
+              la <strong class="text-text-primary">Mesa {{ table.number }}</strong>?
+            } @else {
+              llevar a nombre de <strong class="text-text-primary wrap-break-word">{{ order.customerName }}</strong>?
+            }
           </p>
 
           <div class="pds-info-panel mt-3">

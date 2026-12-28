@@ -59,14 +59,17 @@ export default class SeparacionesPageComponent {
     const menuMap = this.menuItemsMap();
     return this.availableProducts().map(p => {
       const menu = menuMap.get(p.id);
+      // Platos: porciones del día. Bebidas y descartables: su stock.
+      const limits = [menu?.remainingPortions, p.stock].filter((limit) => limit != null);
+      const remaining = limits.length ? Math.max(0, Math.floor(Math.min(...limits))) : null;
       return {
         productId:         p.id,
         productName:       p.name,
         productPrice:      p.price,
         productType:       p.productTypeName,
         imageUrl:          p.imageUrl ?? null,
-        remainingPortions: menu?.remainingPortions ?? null,
-        soldOut:           menu?.soldOut ?? false,
+        remainingPortions: remaining,
+        soldOut:           (menu?.soldOut ?? false) || remaining === 0,
       };
     });
   });

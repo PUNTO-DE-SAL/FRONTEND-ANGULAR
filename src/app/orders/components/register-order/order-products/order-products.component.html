@@ -1,7 +1,12 @@
 <div class="flex justify-between items-center mb-4 sm:mb-6 gap-2">
   <h1 class="pds-page-title flex items-center gap-2">
-    <span class="fa-solid fa-table text-brand text-lg"></span>
-    Mesa {{ selectedTable().number }}
+    @if (selectedTable(); as table) {
+      <span class="fa-solid fa-table text-brand text-lg"></span>
+      Mesa {{ table.number }}
+    } @else {
+      <span class="fa-solid fa-bag-shopping text-brand text-lg"></span>
+      Para llevar
+    }
   </h1>
   <button type="button" class="pds-btn-icon" aria-label="Cerrar" (click)="closeModal.emit()">
     <span class="fa-solid fa-xmark"></span>
