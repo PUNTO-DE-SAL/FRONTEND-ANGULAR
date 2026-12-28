@@ -1,23 +1,25 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { firstValueFrom, Observable } from 'rxjs';
+import { debounceTime, filter, firstValueFrom, merge, Observable } from 'rxjs';
 
-import { KitchenNavComponent } from '@kitchen/components/kitchen-nav/kitchen-nav.component';
+import { KitchenNavComponent, KitchenView } from '@kitchen/components/kitchen-nav/kitchen-nav.component';
 import { KitchenOrderListComponent } from '@kitchen/components/order-list/kitchen-order-list.component';
+import { KitchenSeparacionListComponent } from '@kitchen/components/separacion-list/kitchen-separacion-list.component';
 import { KitchenService } from '@kitchen/services/kitchen.service';
 import { OrderStatus, UUID } from '@orders/interfaces/order.interface';
 import { OrderService } from '@orders/services/order.service';
+import { SeparacionService } from '@separaciones/services/separacion.service';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
-import { PaginationService } from '@shared/components/pagination/pagination.service';
 import { NotificationService } from '@shared/services/notification.service';
 import { OrderSyncService } from '@shared/services/order-sync.service';
+import { WebSocketService } from '@shared/services/websocket.service';
 import { errorMessage } from '@shared/utils/http-error.utils';
-import { debouncedSignal, lastValue } from '@shared/utils/resource.utils';
+import { lastValue } from '@shared/utils/resource.utils';
 import { ServedProductOrder } from '../../components/order-card/order-card.component';
 
 @Component({
   selector: 'app-kitchen-page',
-  imports: [LoadErrorComponent, KitchenOrderListComponent, KitchenNavComponent],
+  imports: [LoadErrorComponent, KitchenOrderListComponent, KitchenSeparacionListComponent, KitchenNavComponent],
   templateUrl: './kitchen-page.component.html',
 })
 export default class KitchenPageComponent {
@@ -25,31 +27,48 @@ export default class KitchenPageComponent {
   private readonly orderService = inject(OrderService);
   private readonly orderSync = inject(OrderSyncService);
   private readonly notifications = inject(NotificationService);
-  private readonly pagination = inject(PaginationService);
+  private readonly separacionService = inject(SeparacionService);
+  private readonly ws = inject(WebSocketService);
 
-  protected readonly currentPage = this.pagination.currentPage;
+  protected readonly view = signal<KitchenView>('orders');
   protected readonly tableNumber = signal<number | null>(null);
-  private readonly searchedTable = debouncedSignal(this.tableNumber, 500);
 
-  protected readonly ordersResource = rxResource({
-    params: () => ({ page: this.currentPage(), table: this.searchedTable() }),
-    stream: ({ params: { page, table } }) =>
-      table
-        ? this.orderService.fetchByTableNumber(table, { page, limit: 8 })
-        : this.kitchenService.fetchActiveOrders(page),
+  protected readonly ordersResource = rxResource({ stream: () => this.kitchenService.fetchActiveOrders() });
+  private readonly loadedOrders = lastValue(this.ordersResource, () => null);
+  /** Con los pedidos ya en pantalla, un fallo no los quita: cocina sigue trabajando con ellos. */
+  protected readonly hasOrders = computed(() => this.loadedOrders() !== undefined);
+  protected readonly orders = computed(() => this.loadedOrders() ?? []);
+  protected readonly visibleOrders = computed(() => {
+    const table = this.tableNumber();
+    return table === null
+      ? this.orders()
+      : this.orders().filter(({ tableNumber }) => Number(tableNumber) === table && tableNumber !== null);
   });
 
-  private readonly result = lastValue(this.ordersResource, () => [
-    this.currentPage(),
-    this.searchedTable(),
-  ]);
-  /** Con los pedidos ya en pantalla, un fallo no los quita: cocina sigue trabajando con ellos. */
-  protected readonly hasOrders = computed(() => this.result() !== undefined);
-  protected readonly orders = computed(() => this.result()?.content ?? []);
-  protected readonly totalPages = computed(() => this.result()?.totalPages ?? 0);
+  protected readonly separacionesResource = rxResource({ stream: () => this.separacionService.findToday() });
+  private readonly loadedSeparaciones = lastValue(this.separacionesResource, () => null);
+  protected readonly hasSeparaciones = computed(() => this.loadedSeparaciones() !== undefined);
+  /** Primero lo que falta preparar; cada grupo llega del servidor de la más antigua a la más nueva. */
+  protected readonly separaciones = computed(() => {
+    const all = this.loadedSeparaciones() ?? [];
+    return [
+      ...all.filter(({ status }) => status === 'PENDIENTE'),
+      ...all.filter(({ status }) => status === 'LISTA'),
+    ];
+  });
+  protected readonly pendingSeparaciones = computed(
+    () => this.separaciones().filter(({ status }) => status === 'PENDIENTE').length,
+  );
+  /** Separaciones con una petición en curso: un doble toque no la repite. */
+  protected readonly busy = signal<ReadonlySet<number>>(new Set());
+
   protected readonly loadError = computed(() => {
     const error = this.ordersResource.error();
     return error ? errorMessage(error, 'Error al cargar las órdenes de cocina') : null;
+  });
+  protected readonly separacionesError = computed(() => {
+    const error = this.separacionesResource.error();
+    return error ? errorMessage(error, 'No se pudieron cargar las separaciones') : null;
   });
 
   constructor() {
@@ -57,6 +76,12 @@ export default class KitchenPageComponent {
       // Las acciones de esta pantalla ya recargan la lista por su cuenta
       if (type === 'created' || remote) this.ordersResource.reload();
     });
+    merge(
+      this.ws.separacionEvents$,
+      this.orderSync.orderUpdates$.pipe(filter(({ type }) => type === 'reconnected')),
+    )
+      .pipe(debounceTime(300), takeUntilDestroyed())
+      .subscribe(() => this.separacionesResource.reload());
   }
 
   protected async onStatusChange(orderId: UUID, status: OrderStatus) {
@@ -75,13 +100,22 @@ export default class KitchenPageComponent {
     if (done) this.orderSync.notifyProductChange(served.orderId);
   }
 
-  protected onTableSearch(table: number | null) {
-    this.tableNumber.set(table);
-    this.pagination.resetPage();
+  protected async onSeparacionReady(id: number) {
+    if (this.busy().has(id)) return;
+    this.busy.update((ids) => new Set(ids).add(id));
+    try {
+      await firstValueFrom(this.separacionService.changeStatus(id, 'LISTA'));
+    } catch (error) {
+      this.notifications.showError('Cocina', errorMessage(error, 'Error al marcar la separación'));
+    } finally {
+      this.busy.update((ids) => new Set([...ids].filter((current) => current !== id)));
+      this.separacionesResource.reload();
+    }
   }
 
   protected onRefresh() {
     this.ordersResource.reload();
+    this.separacionesResource.reload();
   }
 
   /** Tras un error también recarga: las tarjetas vuelven a lo que tiene el servidor. */

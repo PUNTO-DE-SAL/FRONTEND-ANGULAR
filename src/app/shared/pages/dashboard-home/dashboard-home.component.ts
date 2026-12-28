@@ -16,7 +16,7 @@ import {
   ORDER_STATUS_BG_CLASS,
   ORDER_STATUS_LABELS,
 } from '../../utils/order-status.utils';
-import { OrderPlacePipe } from '@orders/utils/order-place.pipe';
+import { OrderPlaceIconPipe, OrderPlacePipe } from '@orders/utils/order-place.pipe';
 
 /** Intervalo de seguridad (fallback si WebSocket no funciona) */
 const REFRESH_INTERVAL = 60_000; // 60 s — el WS se encarga de las actualizaciones frecuentes
@@ -25,7 +25,7 @@ const DEBOUNCE_MS = 1_200;
 
 @Component({
   selector: 'app-dashboard-home',
-  imports: [OrderPlacePipe, RouterLink, DatePipe, LowerCasePipe, TitleCasePipe, StatusBadgeComponent, LowStockAlertComponent, VoucherAlertComponent],
+  imports: [OrderPlaceIconPipe, OrderPlacePipe, RouterLink, DatePipe, LowerCasePipe, TitleCasePipe, StatusBadgeComponent, LowStockAlertComponent, VoucherAlertComponent],
   templateUrl: './dashboard-home.component.html',
 })
 export default class DashboardHomeComponent {

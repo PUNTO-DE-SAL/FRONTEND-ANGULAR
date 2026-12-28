@@ -16,7 +16,7 @@ import { OrderSyncService } from '@shared/services/order-sync.service';
 import { errorMessage } from '@shared/utils/http-error.utils';
 import { valueOr } from '@shared/utils/resource.utils';
 import { ContentOrder, OPEN_STATUSES, OrderStatus } from '../../interfaces/order.interface';
-import { IgvBreakdownComponent } from '../igv-breakdown/igv-breakdown.component';
+import { OrderTotalComponent } from '../order-total/order-total.component';
 import { OrderService } from '../../services/order.service';
 import { CancelOrderModalComponent } from '../cancel-order-modal/cancel-order-modal.component';
 import { ConfirmModifyModalComponent } from '../confirm-modify-modal/confirm-modify-modal.component';
@@ -27,7 +27,7 @@ const QR_LIFETIME_MS = 10 * 60 * 1000;
 @Component({
   selector: 'app-order-view',
   imports: [
-    OrderPlacePipe, IgvBreakdownComponent,
+    OrderPlacePipe, OrderTotalComponent,
     TitleCasePipe,
     DatePipe,
     ConfirmModifyModalComponent,
@@ -93,6 +93,9 @@ export class OrderViewComponent {
   );
 
   protected readonly total = computed(() => this.activeOrder().totalPrice ?? 0);
+  protected readonly linesTotal = computed(() =>
+    this.activeOrder().productOrders.reduce((sum, { subtotal }) => sum + subtotal, 0),
+  );
 
   protected confirmModify() {
     this.showConfirmModifyModal.set(false);

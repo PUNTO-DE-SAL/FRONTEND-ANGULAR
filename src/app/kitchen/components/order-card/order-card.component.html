@@ -14,6 +14,9 @@
       <span class="text-sm text-text-muted">
         {{ order().createdAt | date: "HH:mm" }}
       </span>
+      @if (order().returnedToKitchenAt; as returnedAt) {
+        <span class="text-sm font-semibold text-status-pending">Agregado {{ returnedAt | date: "HH:mm" }}</span>
+      }
     </div>
   </div>
 

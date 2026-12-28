@@ -82,7 +82,7 @@
           <thead class="bg-background-secondary border-b border-border/50">
             <tr class="text-text-muted text-xs uppercase tracking-wider">
               <th class="px-3 sm:px-4 py-3 text-left font-medium">Producto</th>
-              <th class="px-1.5 sm:px-4 py-3 text-center font-medium sm:w-16">Cant.</th>
+              <th class="px-1.5 sm:px-4 py-3 text-center font-medium sm:w-16">Cantidad</th>
               <th class="px-1.5 sm:px-4 last:pr-3 sm:last:pr-4 py-3 text-right font-medium sm:w-24">Precio</th>
               <th class="px-1.5 sm:px-4 last:pr-3 sm:last:pr-4 py-3 text-right font-medium sm:w-24">Subtotal</th>
             </tr>
@@ -112,7 +112,7 @@
 
       <!-- Totales -->
       <section class="flex justify-end">
-        <app-igv-breakdown class="block w-full sm:w-72" [total]="total()" />
+        <app-order-total class="block w-full sm:w-80" [total]="total()" [linesTotal]="linesTotal()" />
       </section>
 
       <!-- Botones de acción -->
@@ -205,9 +205,9 @@
         <p class="pds-alert-info text-sm">
           <span class="fa-solid fa-circle-info shrink-0"></span>
           @if (inKitchen()) {
-            En cocina. Se podrá cobrar cuando se entregue en la mesa.
+            En cocina. Se podrá cobrar cuando se entregue{{ activeOrder().tableId ? ' en la mesa' : ' al cliente' }}.
           } @else if (activeOrder().orderStatus === orderStatus.READY) {
-            Listo en cocina: falta llevarlo a la mesa.
+            Listo en cocina: falta {{ activeOrder().tableId ? 'llevarlo a la mesa' : 'entregarlo al cliente' }}.
           } @else {
             Entregado: falta cobrarlo en caja.
           }

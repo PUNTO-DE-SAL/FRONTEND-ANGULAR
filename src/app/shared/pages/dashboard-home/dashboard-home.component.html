@@ -182,7 +182,7 @@
                     @if (order.tableNumber) {
                       {{ order.tableNumber }}
                     } @else {
-                      <i class="fa-solid fa-bookmark"></i>
+                      <i class="fa-solid" [class]="order | orderPlaceIcon"></i>
                     }
                   </span>
                 </div>

@@ -121,7 +121,7 @@
         <label
           class="block text-sm font-ui font-medium text-text-secondary mb-2"
         >
-          Platos disponibles hoy
+          Productos de hoy
         </label>
         @if (menuLoading() || productsLoading()) {
           <app-skeleton [count]="3" label="Cargando platos..." />
@@ -136,73 +136,96 @@
             </p>
           </div>
         } @else {
-          <div class="space-y-1.5">
-            @for (item of productosParaModal(); track item.productId) {
-              <div
-                class="flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all duration-fast"
-                [class]="
-                  item.soldOut
-                    ? 'bg-background-secondary border-red-500/20 opacity-55'
-                    : quantityOf(item.productId) > 0
-                      ? 'bg-brand/5 border-brand/30'
-                      : 'bg-background-secondary border-border'
-                "
+          <nav aria-label="Tipos de producto" class="sticky -top-4 z-10 -mx-5 px-5 py-2 flex flex-wrap gap-1.5 bg-surface">
+            @for (group of groups(); track group.type) {
+              <button
+                type="button"
+                class="btn btn-xs pointer-coarse:btn-sm font-ui capitalize bg-background-secondary text-text-secondary border-border"
+                (click)="goTo($index)"
               >
-                <div class="flex-1 min-w-0">
-                  <p class="text-sm font-ui text-text-primary truncate">
-                    {{ item.productName }}
-                  </p>
-                  <p class="text-sm text-text-muted">
-                    <span class="font-mono"
-                      >S/ {{ item.productPrice | number: "1.2-2" }}</span
-                    >
-                    @if (item.remainingPortions != null) {
-                      <span
-                        class="ml-1.5"
-                        [class]="
-                          item.remainingPortions <= 2 ? 'text-amber-400' : ''
-                        "
-                      >
-                        · {{ item.remainingPortions }} disponibles
-                      </span>
-                    }
-                  </p>
-                </div>
-
-                @if (item.soldOut) {
-                  <span
-                    class="text-sm text-red-400 font-ui font-medium shrink-0"
-                    >Agotado</span
-                  >
-                } @else {
-                  <div class="flex items-center gap-0.5 shrink-0">
-                    <button
-                      type="button"
-                      class="w-7 h-7 pointer-coarse:w-10 pointer-coarse:h-10 rounded-lg flex items-center justify-center text-text-muted hover:bg-background hover:text-text-primary transition-colors"
-                      (click)="changeQuantity(item, -1)"
-                    >
-                      <i class="fa-solid fa-minus text-[10px]"></i>
-                    </button>
-                    <span
-                      class="w-7 text-center font-mono text-sm font-semibold"
+                {{ group.type.toLowerCase() }}
+              </button>
+            }
+          </nav>
+          <div class="space-y-4">
+            @for (group of groups(); track group.type) {
+              <section #section class="scroll-mt-24" [attr.aria-label]="group.type">
+                <h3 class="flex items-center justify-between mb-1.5 text-sm font-ui font-semibold text-text-primary">
+                  <span class="capitalize">{{ group.type.toLowerCase() }}</span>
+                  <span class="font-normal text-text-muted">{{ group.available }} de {{ group.products.length }} disponibles</span>
+                </h3>
+                <div class="space-y-1.5">
+                  @for (item of group.products; track item.productId) {
+                    <div
+                      class="flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all duration-fast"
                       [class]="
-                        quantityOf(item.productId) > 0
-                          ? 'text-brand'
-                          : 'text-text-muted'
+                        item.soldOut
+                          ? 'bg-background-secondary border-red-500/20 opacity-55'
+                          : quantityOf(item.productId) > 0
+                            ? 'bg-brand/5 border-brand/30'
+                            : 'bg-background-secondary border-border'
                       "
                     >
-                      {{ quantityOf(item.productId) }}
-                    </span>
-                    <button
-                      type="button"
-                      class="w-7 h-7 pointer-coarse:w-10 pointer-coarse:h-10 rounded-lg flex items-center justify-center text-text-muted hover:bg-background hover:text-text-primary transition-colors"
-                      (click)="changeQuantity(item, 1)"
-                    >
-                      <i class="fa-solid fa-plus text-[10px]"></i>
-                    </button>
-                  </div>
-                }
-              </div>
+                      <div class="flex-1 min-w-0">
+                        <p class="text-sm font-ui text-text-primary break-words">
+                          {{ item.productName }}
+                        </p>
+                        <p class="text-sm text-text-muted">
+                          <span class="font-mono"
+                            >S/ {{ item.productPrice | number: "1.2-2" }}</span
+                          >
+                          @if (item.remainingPortions != null && !item.soldOut) {
+                            <span
+                              class="ml-1.5"
+                              [class]="
+                                item.remainingPortions <= 2 ? 'text-amber-400' : ''
+                              "
+                            >
+                              · {{ item.remainingPortions }} disponibles
+                            </span>
+                          }
+                        </p>
+                      </div>
+
+                      @if (item.soldOut) {
+                        <span
+                          class="text-sm text-red-400 font-ui font-medium shrink-0"
+                          >Agotado</span
+                        >
+                      } @else {
+                        <div class="flex items-center gap-0.5 shrink-0">
+                          <button
+                            type="button"
+                            class="w-7 h-7 pointer-coarse:w-10 pointer-coarse:h-10 rounded-lg flex items-center justify-center text-text-muted hover:bg-background hover:text-text-primary transition-colors"
+                            [attr.aria-label]="'Quitar ' + item.productName"
+                            (click)="changeQuantity(item, -1)"
+                          >
+                            <i class="fa-solid fa-minus text-[10px]"></i>
+                          </button>
+                          <span
+                            class="w-7 text-center font-mono text-sm font-semibold"
+                            [class]="
+                              quantityOf(item.productId) > 0
+                                ? 'text-brand'
+                                : 'text-text-muted'
+                            "
+                          >
+                            {{ quantityOf(item.productId) }}
+                          </span>
+                          <button
+                            type="button"
+                            class="w-7 h-7 pointer-coarse:w-10 pointer-coarse:h-10 rounded-lg flex items-center justify-center text-text-muted hover:bg-background hover:text-text-primary transition-colors"
+                            [attr.aria-label]="'Agregar ' + item.productName"
+                            (click)="changeQuantity(item, 1)"
+                          >
+                            <i class="fa-solid fa-plus text-[10px]"></i>
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              </section>
             }
           </div>
         }

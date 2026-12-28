@@ -37,7 +37,7 @@ export interface ContentOrder {
   orderStatus: OrderStatus;
   comment: string;
   paid: boolean;
-  /** Sin mesa cuando el pedido cobra una separación. */
+  /** Sin mesa cuando es para llevar o cobra una separación. */
   tableId: number | null;
   /** Lo que ve el usuario. El id no coincide con el número en las mesas nuevas o renumeradas. */
   tableNumber: string | null;
@@ -50,6 +50,8 @@ export interface ContentOrder {
   createdAt: Date;
   updatedAt: Date;
   paidAt: Date | null;
+  /** Última vez que volvió a cocina porque le agregaron platos. */
+  returnedToKitchenAt?: Date | null;
   cancelReason?: string | null;
   cancelledBy?: string | null;
   cancelledAt?: Date | null;
@@ -97,7 +99,9 @@ export const OPEN_STATUSES: OrderStatus[] = [
 export interface RequestOrder {
   comment: string;
   revision?: number;
-  tableId: number;
+  /** Sin mesa el pedido es para llevar y necesita `customerName`. */
+  tableId?: number;
+  customerName?: string;
   productOrders: RequestProductOrder[];
   orderEmployees: RequestOrderEmployee[];
 }

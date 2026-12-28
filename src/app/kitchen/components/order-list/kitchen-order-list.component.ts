@@ -9,8 +9,10 @@ export interface StatusChange {
   newStatus: OrderStatus;
 }
 
-const oldestFirst = (a: ContentOrder, b: ContentOrder) =>
-  new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+/** Desde cuándo espera: si volvió a cocina por platos agregados, desde ese momento. */
+const waitingSince = ({ createdAt, returnedToKitchenAt }: ContentOrder) =>
+  new Date(returnedToKitchenAt ?? createdAt).getTime();
+const oldestFirst = (a: ContentOrder, b: ContentOrder) => waitingSince(a) - waitingSince(b);
 
 @Component({
   selector: 'app-kitchen-order-list',
@@ -21,6 +23,7 @@ export class KitchenOrderListComponent {
   readonly orders = input.required<ContentOrder[]>();
   readonly isLoading = input(false);
   readonly errorMessage = input<string | null>(null);
+  readonly emptyMessage = input('Todas las órdenes han sido completadas');
   readonly retry = output<void>();
 
   readonly statusChange = output<StatusChange>();
