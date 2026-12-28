@@ -16,7 +16,7 @@ import { WebSocketService } from '@shared/services/websocket.service';
         class="flex items-center justify-center gap-2 px-4 py-2 bg-status-pending text-status-text-pending text-sm font-semibold"
       >
         <span class="loading loading-spinner loading-xs shrink-0" aria-hidden="true"></span>
-        <span>El sistema se está iniciando. Puede tardar unos 20 segundos.</span>
+        <span>El sistema se está iniciando. Puede tardar uno o dos minutos; no cierres esta pantalla.</span>
       </div>
     } @else if (offlineSince(); as since) {
       <div
