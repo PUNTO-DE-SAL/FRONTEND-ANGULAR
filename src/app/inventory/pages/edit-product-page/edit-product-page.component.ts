@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, linkedSignal, numberAttribute, signal } from '@angular/core';
+import { booleanAttribute, Component, computed, inject, input, linkedSignal, numberAttribute, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { form, FormRoot } from '@angular/forms/signals';
 import { Router } from '@angular/router';
@@ -9,9 +9,10 @@ import { ProductService } from '@products/services/product.service';
 import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
 import { FieldErrorComponent } from '@shared/components/field-error/field-error.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
-import { errorMessage, serverError } from '@shared/utils/http-error.utils';
+import { errorMessage } from '@shared/utils/http-error.utils';
 import { valueOr } from '@shared/utils/resource.utils';
 import { ProductFieldsComponent } from '../../components/product-fields/product-fields.component';
+import { ProductPhotoComponent } from '../../components/product-photo/product-photo.component';
 import { RecipeModalComponent } from '../../components/recipe-modal/recipe-modal.component';
 import { RecipeSectionComponent } from '../../components/recipe-section/recipe-section.component';
 import { StockSectionComponent } from '../../components/stock-section/stock-section.component';
@@ -41,6 +42,7 @@ interface ProductDetail {
     FormRoot,
     RecipeModalComponent,
     ProductFieldsComponent,
+    ProductPhotoComponent,
     RecipeSectionComponent,
     StockSectionComponent,
     FieldErrorComponent,
@@ -56,6 +58,9 @@ export class EditProductPageComponent {
 
   /** Parámetro `:id` de la ruta. */
   readonly id = input.required({ transform: numberAttribute });
+
+  /** Llega desde el alta: el producto se creó, pero su foto no se pudo subir. */
+  readonly photoFailed = input(false, { transform: booleanAttribute });
 
   protected readonly detailResource = rxResource({
     params: () => this.id(),
@@ -92,6 +97,7 @@ export class EditProductPageComponent {
       typeId: String(product.productTypeId),
       quantity: this.stock()?.inventoryQuantityAvailable ?? 0,
       minStock: product.minStock ?? 0,
+      withoutRecipe: product.withoutRecipe ?? false,
       recipe: this.hadOwnStock()
         ? []
         : recipe.map(({ inventoryId, inventoryName, quantity, unitOfMeasure }) => ({
@@ -120,6 +126,9 @@ export class EditProductPageComponent {
     { submission: { action: () => this.save() } },
   );
 
+  /** Fuera del formulario: un error devuelto por la acción lo dejaría inválido y no se podría reintentar. */
+  protected readonly saveError = signal<string | null>(null);
+  protected readonly photo = signal<Blob | null>(null);
   protected readonly showRecipeModal = signal(false);
   protected readonly confirmingDelete = signal(false);
   protected readonly isDeleting = signal(false);
@@ -159,11 +168,17 @@ export class EditProductPageComponent {
   }
 
   private async save() {
-    const { name, price, description, typeId, quantity, minStock, recipe } = this.product();
+    const { name, price, description, typeId, quantity, minStock, withoutRecipe, recipe } = this.product();
+    this.saveError.set(null);
     const original = this.originalProduct();
     const stock = this.stock();
 
     try {
+      // Primero la foto: si falla, reintentar no vuelve a aplicar el cambio de stock
+      const photo = this.photo();
+      if (photo) {
+        await firstValueFrom(this.productService.updatePhoto(this.id(), photo));
+      }
       await firstValueFrom(
         this.productService.updateProductFull(this.id(), {
           name: name.trim(),
@@ -174,7 +189,7 @@ export class EditProductPageComponent {
           available: original?.available ?? true,
           ...(this.ownStock()
             ? { initialQuantity: quantity ?? 0, minStock: minStock ?? 0 }
-            : { recipe: toRecipeRequest(recipe) }),
+            : { withoutRecipe, recipe: toRecipeRequest(recipe) }),
         }),
       );
       // El stock existente se actualiza aparte; el de un plato convertido lo crea el backend
@@ -189,9 +204,8 @@ export class EditProductPageComponent {
         );
       }
       this.goBack();
-      return null;
     } catch (error) {
-      return serverError(error, 'Error al actualizar el producto');
+      this.saveError.set(errorMessage(error, 'Error al actualizar el producto'));
     }
   }
 }

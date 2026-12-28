@@ -28,12 +28,22 @@
       </div>
     } @else {
       <div class="pds-modal-body space-y-4">
-        <app-field-error [state]="productForm()" />
+        @if (saveError(); as message) {
+          <div role="alert" class="pds-alert-error">
+            <span class="fa-solid fa-exclamation-triangle shrink-0"></span>
+            <span>{{ message }}</span>
+          </div>
+        }
 
         <!-- Campos básicos -->
         <app-product-fields
           [fields]="productForm"
           [productTypes]="productTypes()"
+        />
+
+        <app-product-photo
+          [disabled]="productForm().submitting()"
+          [(photo)]="photo"
         />
 
         <!-- Stock (bebidas/descartables) -->
@@ -50,6 +60,7 @@
         @if (!ownStock()) {
           <app-recipe-section
             [items]="productForm.recipe().value()"
+            [withoutRecipe]="productForm.withoutRecipe"
             (openModal)="showRecipeModal.set(true)"
             (removeItem)="removeRecipeItem($event)"
           />

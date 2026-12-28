@@ -62,6 +62,15 @@ export class ProductService {
     );
   }
 
+  updatePhoto(id: number, photo: Blob): Observable<Product> {
+    const body = new FormData();
+    body.append('file', photo, 'foto.jpg');
+    return this.http.post<RestProductContent>(`${this.productsUrl}/${id}/image`, body).pipe(
+      map(ProductMapper.mapRestProductToProduct),
+      tap(() => this.notifyChange()),
+    );
+  }
+
   /** El backend responde con texto, no con JSON. */
   deleteProduct(id: number): Observable<string> {
     return this.http

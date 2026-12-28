@@ -11,17 +11,34 @@
         </span>
       }
     </p>
-    <button
-      type="button"
-      (click)="openModal.emit()"
-      class="pds-btn-secondary btn-sm gap-1"
-    >
-      <span class="fa-solid fa-pen-to-square text-[10px]"></span>
-      Gestionar
-    </button>
+    @if (!withoutRecipe()().value()) {
+      <button
+        type="button"
+        (click)="openModal.emit()"
+        class="pds-btn-secondary btn-sm gap-1"
+      >
+        <span class="fa-solid fa-pen-to-square text-[10px]"></span>
+        Gestionar
+      </button>
+    }
   </div>
 
-  @if (items().length > 0) {
+  <label class="flex items-start gap-3 cursor-pointer mb-3">
+    <input type="checkbox" class="toggle toggle-sm mt-0.5" [formField]="withoutRecipe()" />
+    <span>
+      <span class="block text-sm font-medium text-text-primary">Vender sin receta</span>
+      <span class="block text-sm text-text-muted">
+        No descuenta ingredientes ni se bloquea si se acaban.
+        @if (withoutRecipe()().value() && items().length > 0) {
+          La receta queda guardada para cuando lo desmarques.
+        }
+      </span>
+    </span>
+  </label>
+
+  @if (withoutRecipe()().value()) {
+    <!-- La receta no se usa mientras esté marcado -->
+  } @else if (items().length > 0) {
     <div class="space-y-1.5 max-h-40 overflow-y-auto custom-dropdown-scrollbar">
       @for (item of items(); track $index) {
         <div

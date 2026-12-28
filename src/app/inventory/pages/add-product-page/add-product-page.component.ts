@@ -4,13 +4,14 @@ import { form, FormRoot } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
-import { ProductType } from '@products/interfaces/product.type';
+import { Product, ProductType } from '@products/interfaces/product.type';
 import { ProductService } from '@products/services/product.service';
 import { FieldErrorComponent } from '@shared/components/field-error/field-error.component';
 import { LoadErrorComponent } from '@shared/components/load-error/load-error.component';
-import { serverError } from '@shared/utils/http-error.utils';
+import { errorMessage } from '@shared/utils/http-error.utils';
 import { valueOr } from '@shared/utils/resource.utils';
 import { ProductFieldsComponent } from '../../components/product-fields/product-fields.component';
+import { ProductPhotoComponent } from '../../components/product-photo/product-photo.component';
 import { RecipeModalComponent } from '../../components/recipe-modal/recipe-modal.component';
 import { RecipeSectionComponent } from '../../components/recipe-section/recipe-section.component';
 import { StockSectionComponent } from '../../components/stock-section/stock-section.component';
@@ -32,6 +33,7 @@ import { SkeletonComponent } from '@shared/components/skeleton/skeleton.componen
     FormRoot,
     RecipeModalComponent,
     ProductFieldsComponent,
+    ProductPhotoComponent,
     RecipeSectionComponent,
     StockSectionComponent,
     FieldErrorComponent,
@@ -64,6 +66,9 @@ export class AddProductPageComponent {
     { submission: { action: () => this.save() } },
   );
 
+  /** Fuera del formulario: un error devuelto por la acción lo dejaría inválido y no se podría reintentar. */
+  protected readonly saveError = signal<string | null>(null);
+  protected readonly photo = signal<Blob | null>(null);
   protected readonly showRecipeModal = signal(false);
 
   protected setRecipe(recipe: RecipeItem[]) {
@@ -79,9 +84,11 @@ export class AddProductPageComponent {
   }
 
   private async save() {
-    const { name, price, description, typeId, quantity, minStock, recipe } = this.product();
+    const { name, price, description, typeId, quantity, minStock, withoutRecipe, recipe } = this.product();
+    this.saveError.set(null);
+    let created: Product;
     try {
-      await firstValueFrom(
+      created = await firstValueFrom(
         this.productService.createProduct({
           name: name.trim(),
           price: round2(price!),
@@ -89,13 +96,26 @@ export class AddProductPageComponent {
           productTypeId: Number(typeId),
           ...(this.ownStock()
             ? { initialQuantity: quantity!, minStock: minStock ?? 0 }
-            : { recipe: toRecipeRequest(recipe) }),
+            : { withoutRecipe, recipe: toRecipeRequest(recipe) }),
         }),
       );
-      this.goBack();
-      return null;
     } catch (error) {
-      return serverError(error, 'Error al crear el producto');
+      this.saveError.set(errorMessage(error, 'Error al crear el producto'));
+      return;
     }
+
+    const photo = this.photo();
+    if (photo) {
+      try {
+        await firstValueFrom(this.productService.updatePhoto(created.id, photo));
+      } catch {
+        // El producto ya existe: repetir el alta fallaría, así que la foto se reintenta al editarlo
+        this.router.navigate(['/inventory/edit-product', created.id], {
+          queryParams: { photoFailed: true },
+        });
+        return;
+      }
+    }
+    this.goBack();
   }
 }

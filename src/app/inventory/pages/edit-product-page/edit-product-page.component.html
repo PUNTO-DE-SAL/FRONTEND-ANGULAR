@@ -28,13 +28,30 @@
       </div>
 
       <div class="pds-modal-body space-y-4">
-        <app-field-error [state]="productForm()" />
+        @if (saveError(); as message) {
+          <div role="alert" class="pds-alert-error">
+            <span class="fa-solid fa-exclamation-triangle shrink-0"></span>
+            <span>{{ message }}</span>
+          </div>
+        }
+        @if (photoFailed() && !photo()) {
+          <div role="alert" class="pds-alert-warning">
+            <span class="fa-solid fa-triangle-exclamation shrink-0"></span>
+            <p class="text-sm">El producto se creó, pero la foto no se pudo subir. Vuelve a elegirla.</p>
+          </div>
+        }
 
         <!-- Campos básicos -->
         <app-product-fields
           [fields]="productForm"
           [productTypes]="productTypes()"
           [categoryChangeWarning]="categoryChangeWarning()"
+        />
+
+        <app-product-photo
+          [currentUrl]="originalProduct()?.imageUrl"
+          [disabled]="productForm().submitting()"
+          [(photo)]="photo"
         />
 
         <!-- Stock (bebidas/descartables) -->
@@ -52,6 +69,7 @@
         @if (!ownStock()) {
           <app-recipe-section
             [items]="productForm.recipe().value()"
+            [withoutRecipe]="productForm.withoutRecipe"
             (openModal)="showRecipeModal.set(true)"
             (removeItem)="removeRecipeItem($event)"
           />
