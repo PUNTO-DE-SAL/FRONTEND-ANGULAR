@@ -34,10 +34,12 @@ const FALLBACK_VISUAL: CategoryVisual = {
 export class OrderProductItemComponent {
   product  = input.required<Product>();
   isKitchen = input<boolean>(false);
+  /** Sin stock, insumos o porciones del día. */
+  soldOut = input(false);
   isUpdating = input(false);
   updateProductStatus = output<PartialProductUpdate>();
 
-  isProductAvailable = computed(() => this.product().available);
+  isProductAvailable = computed(() => this.product().available && !this.soldOut());
 
   visual = computed<CategoryVisual>(() => {
     const type = this.product().productTypeName?.toUpperCase();

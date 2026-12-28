@@ -94,6 +94,11 @@ export class ProductService {
     return this.http.post<Product[]>(`${this.productsUrl}/find-by-ids`, ids);
   }
 
+  /** Ids de los productos sin stock, insumos o porciones del día para vender ni una unidad. */
+  fetchSoldOut(): Observable<number[]> {
+    return this.http.get<number[]>(`${this.productsUrl}/sold-out`);
+  }
+
   fetchProductsType(): Observable<ProductType[]> {
     return this.cached(
       'types',

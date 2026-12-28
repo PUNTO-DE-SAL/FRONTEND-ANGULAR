@@ -48,7 +48,7 @@
         <span class="fa-solid fa-ban text-xl text-status-cancelled"></span>
         <span
           class="text-[10px] font-bold text-text-muted uppercase tracking-wider"
-          >No disponible</span
+          >{{ product().available ? 'Agotado' : 'No disponible' }}</span
         >
       </div>
     }
