@@ -48,12 +48,6 @@ export class OrderService {
     });
   }
 
-  fetchByTableNumber(number: number, options: PageOptions): Observable<RESTOrder> {
-    return this.http.get<RESTOrder>(`${this.ordersUrl}/by-table-number/${number}`, {
-      params: { ...options, ...NEWEST_FIRST },
-    });
-  }
-
   /** Pedidos abiertos de las mesas indicadas, los más nuevos primero. */
   fetchActiveByTables(tableIds: number[]): Observable<ContentOrder[]> {
     return this.http

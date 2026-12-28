@@ -50,6 +50,8 @@ export interface ContentOrder {
   createdAt: Date;
   updatedAt: Date;
   paidAt: Date | null;
+  /** Última vez que volvió a cocina porque le agregaron platos. */
+  returnedToKitchenAt?: Date | null;
   cancelReason?: string | null;
   cancelledBy?: string | null;
   cancelledAt?: Date | null;

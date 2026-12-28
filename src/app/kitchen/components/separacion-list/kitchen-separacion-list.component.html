@@ -1,0 +1,74 @@
+<div class="px-3 sm:px-6 pt-4 pb-6">
+  <app-list-state
+    [loading]="isLoading()"
+    [error]="errorMessage()"
+    (retry)="retry.emit()"
+    [empty]="separaciones().length === 0"
+    emptyIcon="bookmark"
+    emptyTitle="No hay separaciones por preparar"
+    emptyMessage="Las que registre el salón aparecerán aquí"
+    skeleton="cards"
+    loadingMessage="Cargando separaciones..."
+  >
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pb-4">
+      @for (separacion of separaciones(); track separacion.id) {
+        <article class="min-w-0 bg-surface rounded-xl font-poppins-medium shadow-md p-4 flex flex-col gap-3">
+          <header class="flex justify-between items-start gap-2">
+            <h2 class="font-fira-bold text-2xl text-text-primary min-w-0 wrap-break-word">{{ separacion.clientName }}</h2>
+            <div class="flex flex-col items-end gap-1 shrink-0">
+              @if (separacion.status === "PENDIENTE") {
+                <span class="badge text-sm font-bold bg-status-pending text-status-text-pending">Pendiente</span>
+              } @else {
+                <span class="badge text-sm font-bold bg-status-ready text-status-text-ready">Lista</span>
+              }
+              <span class="text-sm text-text-muted">{{ separacion.createdAt | date: "HH:mm" }}</span>
+              @if (separacion.date !== today) {
+                <span class="text-sm font-semibold text-status-pending">Del {{ separacion.date | date: "dd/MM" }}</span>
+              }
+            </div>
+          </header>
+
+          <ul class="flex-1 text-sm text-text-secondary space-y-3">
+            @for (item of separacion.items; track item.id) {
+              <li>{{ item.quantity }}× {{ item.productName | titlecase }}</li>
+            }
+          </ul>
+
+          <footer class="space-y-2 pt-2 border-t border-border">
+            @if (separacion.notes) {
+              <p class="flex items-start gap-1.5 text-sm text-amber-400 italic">
+                <span class="fa-solid fa-comment mt-0.5 shrink-0"></span>
+                <span class="min-w-0 wrap-break-word">{{ separacion.notes }}</span>
+              </p>
+            }
+            @if (separacion.status === "PENDIENTE") {
+              <button
+                type="button"
+                class="btn btn-sm w-full bg-status-to-ready hover:opacity-90 text-white border-0 font-semibold gap-2"
+                [disabled]="busy().has(separacion.id)"
+                (click)="confirming.set(separacion.id)"
+              >
+                <span class="fa-solid fa-check text-sm"></span>
+                Marcar lista
+              </button>
+            } @else {
+              <button type="button" class="btn btn-sm w-full btn-disabled font-semibold gap-2" disabled>
+                <span class="fa-solid fa-clock text-sm"></span>
+                Esperando entrega
+              </button>
+            }
+          </footer>
+        </article>
+      }
+    </div>
+  </app-list-state>
+</div>
+
+<app-confirm-ready-modal
+  [isOpen]="confirming() !== null"
+  heading="Confirmar separación lista"
+  question="¿Marcar esta separación como lista?"
+  detail="No podrá volver a estar pendiente. Quedará esperando que se la entreguen al cliente."
+  (confirm)="confirmReady()"
+  (cancel)="confirming.set(null)"
+/>
