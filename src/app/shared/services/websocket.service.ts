@@ -32,11 +32,14 @@ export interface WsTableEvent {
 }
 
 export interface WsProductEvent {
-  /** PRODUCT_CHANGED: se creó, editó o eliminó. */
-  type: 'PRODUCT_AVAILABILITY' | 'PRODUCT_CHANGED';
-  productId: number;
-  productName: string;
-  available: boolean;
+  /**
+   * PRODUCT_CHANGED: se creó, editó o eliminó.
+   * SOLD_OUT_CHANGED: alguien cambió el stock o las porciones del día; llega sin producto.
+   */
+  type: 'PRODUCT_AVAILABILITY' | 'PRODUCT_CHANGED' | 'SOLD_OUT_CHANGED';
+  productId: number | null;
+  productName: string | null;
+  available: boolean | null;
   timestamp: string;
   updatedBy?: string;
 }

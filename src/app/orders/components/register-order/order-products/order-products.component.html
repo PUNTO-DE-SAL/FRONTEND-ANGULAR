@@ -24,7 +24,7 @@
   />
   <app-load-error [resource]="catalog.productsResource" fallback="Error al cargar productos" />
 
-  @if (catalog.isLoading()) {
+  @if (catalog.isLoading() || (catalog.isReady() && !soldOut())) {
     <app-skeleton variant="products" [count]="9" label="Cargando productos..." />
   } @else if (catalog.isReady()) {
     <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
@@ -32,6 +32,7 @@
         <app-order-product-item
           (click)="onProductClick(product)"
           [product]="product"
+          [soldOut]="!!soldOut()?.has(product.id)"
           [isKitchen]="false"
           class="cursor-pointer transition-transform duration-150 hover:scale-[0.98] active:scale-95"
         />
