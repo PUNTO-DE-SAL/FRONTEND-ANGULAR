@@ -45,9 +45,9 @@ describe('ServerWakeService', () => {
     expect(wake.waking()).toBe(false);
   });
 
-  it('si no despierta en un minuto deja pasar las peticiones para que muestren su error', () => {
+  it('si no despierta en tres minutos deja pasar las peticiones para que muestren su error', () => {
     const { ready, backend } = setup();
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 90; i++) {
       backend.expectOne(isHealth).error(new ProgressEvent('error'));
       vi.advanceTimersByTime(2_000);
     }
